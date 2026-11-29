@@ -2200,6 +2200,7 @@ class GpuTest(BaseModel):
 def diag_gpu_test(b: GpuTest):
     ckpt, lora_dir = _paths(b.checkpoint)
     from . import local_runtime as lr
+    if gen._lock.locked():raise HTTPException(409,"GPU busy; finish the active job before running the benchmark")
     if lr.route(ckpt):raise HTTPException(400,"This GPU benchmark is for SDXL; use the local worker readiness in the model picker and a small generation for a live check.")
     try:
         return gen.smoke_test(ckpt, b.lora, lora_dir)
@@ -3040,7 +3041,7 @@ def queue_state():
 
 @app.post("/api/queue/pause")
 def queue_pause(body: dict = Body(...)):
-    return {"paused": _jobmgr().set_paused(body.get("paused", True))}
+    return {"paused": _job(_jobmgr().set_paused,body.get("paused", True))}
 
 
 @app.post("/api/queue/cancel_all")
