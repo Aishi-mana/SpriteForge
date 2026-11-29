@@ -101,4 +101,9 @@ The implementation baseline is **Phase 61Q-F**, merged 2026-11-27 at `0f3df14f42
 
 ## Phase 66 — Full-system usability, performance and stability (2026-11-29 PHT)
 
-66A–I merged with CPU validation. 66J integration stress and desktop acceptance checklist prepared; CPU validation for final PR pending. Actual Windows desktop/GPU/quality, performance and native engine import acceptance not yet executed. See [Phase 66J](docs/phases/PHASE66J.md) and [living diary](docs/IMPLEMENTATION_DIARY.md). Packaging remains on hold.
+66A–J merged with CPU validation; final PR #188 run 46211531535 passed and merged at 0686e3b. Actual Windows desktop/GPU/quality, performance and native engine import acceptance not yet executed. See [Phase 66J](docs/phases/PHASE66J.md) and [living diary](docs/IMPLEMENTATION_DIARY.md). Packaging remains on hold.
+
+
+## Phase 67 — Modular character production
+
+The existing Modular workspace now has a guided production workflow (67A feature branch): body, joints, separate hair/equipment, assembly, standard modular animation, and save/export. Custom shared timeline and body-part separation are later phases. See [Phase 67A](docs/phases/PHASE67A.md).
