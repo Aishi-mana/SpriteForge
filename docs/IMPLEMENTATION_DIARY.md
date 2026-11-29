@@ -1294,3 +1294,8 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 66D — Resource optimization (2026-11-29 PHT)
 
 66B PR #180 CPU run 46183202512 passed, merged at 6af2a9f; 66C PR #181 CPU run 46183309896 passed, retargeted and merged at 8d7020e. Added active adapter directory cache identity, stale ControlNet metadata clearing, optional psutil RAM/system/worker RSS reporting and unused allocator reserve, clearer release versus unload labels. Interpolation decodes rolling pairs and hold skips internal array decode; temporal inspection retains metrics only. Existing validation, sampling/offload/defaults and correction algorithm unchanged. Added CPU regressions and phase note. JS syntax preflight passed; Python CPU execution and Windows/GPU measurement pending. No manual CI dispatch.
+
+
+### Phase 66E — Generation speed and backend optimization (2026-11-29 PHT)
+
+66D PR #182 CPU run 46185450788 passed and merged at 4bfe58e. Reuse prepared local Qwen/Neta request across seed variations, avoid unused Qwen JPEG output, hoist native static sampling arguments/signature inspection, targeted Wan workflow node validation with older-runtime fallback. Added bounded in-session last-run stage timing to GPU/RAM panel including native pipeline reuse and Wan startup/render/shutdown. Kept isolated workers, per-image cache release, sampling and quality defaults unchanged (Standard four steps). Added CPU regression cases and phase documentation. JavaScript syntax preflight passed; Python suite and GPU/desktop benchmark pending. No manual CI dispatch. No measured speedup claimed.

@@ -29,4 +29,7 @@ with patch.dict(os.environ,{"SPRITEFORGE_COMFY_ROOT":str(runtime),"SPRITEFORGE_C
         ok(alt["qwenFiles"]["clip"]==req["qwenFiles"]["clip"] and alt["qwenFiles"]["vae"]==req["qwenFiles"]["vae"],"both Qwen routes reuse shared components")
     try:lr.run(py,{},cancelled=lambda:True);ok(False,"cancel preflight")
     except RuntimeError:ok(True,"cancel prevents worker launch")
+template={"seed":5,"reference":"same","qwenFiles":{"model":"same"}}
+v=lr.variation_request(template,2**32+7)
+ok(v["seed"]==7 and template["seed"]==5 and v["reference"]==template["reference"],"seed-only variation preserves prepared reference")
 done("test_local_runtime")

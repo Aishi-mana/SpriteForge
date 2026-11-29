@@ -2,7 +2,8 @@
 import json, os, secrets, socket, subprocess, tempfile, time, urllib.request, urllib.error, shutil, logging
 from contextlib import contextmanager
 from pathlib import Path
-from . import local_runtime, full_frame_guidance as G, world, wan_control as C
+from . import local_runtime, full_frame_guidance as G, world, wan_control as C, backend_timing
+from urllib.parse import quote
 
 HIGH="Wan2.2-I2V-A14B-HighNoise-Q3_K_M.gguf"
 LOW="Wan2.2-I2V-A14B-LowNoise-Q3_K_M.gguf"
@@ -103,6 +104,22 @@ def http(port,path,body=None,timeout=10):
         with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=timeout) as res:return json.load(res)
     except urllib.error.HTTPError as e:raise RuntimeError("ComfyUI rejected request: "+e.read(4000).decode(errors="replace")) from e
 
+def validate_nodes(port, workflow):
+    """Ask only about used classes; older Comfy builds can fall back to the full registry."""
+    required = sorted({v["class_type"] for v in workflow.values()})
+    try:
+        for name in required:
+            info = http(port, "/object_info/" + quote(name, safe=""), timeout=15)
+            if not isinstance(info, dict) or name not in info:
+                raise ValueError("Targeted node information unavailable")
+        return
+    except (OSError, ValueError, RuntimeError):
+        info = http(port, "/object_info", timeout=60)
+        absent = sorted(set(required)-set(info))
+        if absent:
+            raise RuntimeError("ComfyUI missing workflow nodes: " + ", ".join(absent))
+
+
 @contextmanager
 def workspace():
     """Cleanup is best effort and must never override a render result or error."""
@@ -154,6 +171,8 @@ def run(root,body):
         q.update(spatial,control_weight=ready["weight"],control_vae=ready["vae"])
     else:q=settings(body)
     if not gen._lock.acquire(blocking=False):raise RuntimeError("GPU busy; finish the current job first")
+    trace=backend_timing.Trace("wan-control" if control else "wan")
+    success=False
     try:
         import torch,gc
         if not torch.cuda.is_available():raise RuntimeError("CUDA GPU required")
@@ -175,6 +194,7 @@ def run(root,body):
             args=[str(python.resolve()),"main.py","--listen","127.0.0.1","--port",str(port),"--disable-auto-launch",
                   "--disable-all-custom-nodes","--extra-model-paths-config",str(d/"paths.yaml")]
             if nodes:args.extend(["--whitelist-custom-nodes",*nodes])
+            trace.mark("reference_and_runtime_preparation")
             for name in ("input","output","temp","user"):args.extend(["--"+name+"-directory",str(d/name)])
             env=dict(os.environ,HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",PYTHONUNBUFFERED="1",PYTHONIOENCODING="utf-8")
             with (d/"engine.log").open("w",encoding="utf-8") as log:
@@ -188,11 +208,11 @@ def run(root,body):
                         except (OSError,ValueError,RuntimeError):pass
                         if time.monotonic()>deadline:raise RuntimeError("ComfyUI startup timed out")
                         time.sleep(1)
+                    trace.mark("runtime_startup")
                     g=C.graph(q,CLIP) if control else graph(q)
-                    info=http(port,"/object_info",timeout=60)
-                    absent=sorted({v["class_type"] for v in g.values()}-set(info))
-                    if absent:raise RuntimeError("ComfyUI missing workflow nodes: "+", ".join(absent))
+                    validate_nodes(port,g)
                     pid=http(port,"/prompt",{"prompt":g,"client_id":"spriteforge"},60)["prompt_id"]
+                    trace.mark("workflow_validation_and_submission")
                     STATUS["stage"]="Generating spatially guided Wan motion" if control else ("Generating Wan first/last motion" if q["conditioning"]=="flf" else "Generating Wan motion")
                     deadline=time.monotonic()+3600
                     while time.monotonic()<deadline:
@@ -205,7 +225,10 @@ def run(root,body):
                                 files=list((d/"output").rglob("*.mp4"))
                                 if len(files)!=1:raise RuntimeError("Wan did not return exactly one MP4")
                                 if files[0].stat().st_size>64_000_000:raise RuntimeError("Generated video exceeds 64 MB")
-                                return files[0].read_bytes()
+                                raw=files[0].read_bytes()
+                                trace.mark("model_loading_sampling_encoding")
+                                success=True
+                                return raw
                         time.sleep(1)
                     raise RuntimeError("Wan generation timed out")
                 finally:
@@ -217,5 +240,9 @@ def run(root,body):
                     except subprocess.TimeoutExpired as exc:
                         logging.warning("Wan process shutdown timed out: %s",exc)
     finally:
-        STATUS["stage"]="Idle"
-        gen._lock.release()
+        try:
+            if success:trace.mark("runtime_shutdown_and_cleanup")
+            trace.finish(success)
+        finally:
+            STATUS["stage"]="Idle"
+            gen._lock.release()

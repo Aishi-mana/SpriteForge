@@ -89,7 +89,6 @@ def generate_qwen(request,directory,status):
             raise RuntimeError(f'Expected one RGB image, received {tuple(decoded.shape)}')
         image=(decoded[0].detach().cpu().clamp(0,1)*255).to(torch.uint8).numpy()
         Image.fromarray(image).save(output/'image.png')
-        Image.fromarray(image).save(output/'image.jpg',quality=92)
         metadata={key:value for key,value in request.items() if key!='reference'}
         metadata.update(sampler='res_multistep',scheduler='simple',shift=3.1,cfg_norm=1.25,pre_cfg=True,lora_strength=request.get('loraWeight',0) if request.get('lora') else 0,reference_method='index_timestep_zero',denoise=1,reference_used=reference is not None or current_avatar is not None,reference_source='avatar' if current_avatar is not None else 'sheet' if reference is not None else 'none',elapsed_seconds=round(time.monotonic()-started,2))
         (output/'generation.json').write_text(json.dumps(metadata,indent=2))
