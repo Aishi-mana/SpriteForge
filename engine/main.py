@@ -2009,6 +2009,13 @@ def custom_skeleton_ik(body: dict=Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/modular/custom_binding")
+def modular_custom_binding(body: dict=Body(...)):
+    from . import modular_binding
+    try:return modular_binding.bind(body.get("recipe"),body.get("preset"),body.get("previous"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/custom_skeleton/pose")
 def custom_skeleton_pose(body: dict=Body(...)):
     try:

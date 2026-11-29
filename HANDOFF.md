@@ -111,3 +111,5 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 67F merged at aa6bbc93 (CPU passed). 67G individual equipment profiles and joint-relative anchor review on feature branch; [67G](docs/phases/PHASE67G.md). CPU and desktop/GPU pending; persistent slots, custom cutout equipment binding and physics remain later phases. 67H equipment slots/presets next.
 
 67G merged at 222c8da8 (CPU passed). 67H stable slots and compatible visibility presets on feature branch; [67H](docs/phases/PHASE67H.md). CPU and desktop pending; next 67I custom joint animation and modular timeline integration.
+
+67H merged at 7681bb40 (CPU passed). 67I equipped modular snapshot integrated with registered Custom Rig timeline on feature branch; [67I](docs/phases/PHASE67I.md). CPU and desktop pending. Rigid template path only; 67J secondary motion, deformation and occlusion next.

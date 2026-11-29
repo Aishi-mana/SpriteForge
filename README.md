@@ -121,3 +121,5 @@ The existing Modular workspace now has a guided production workflow (67A feature
 67G adds individual equipment profiles, joint-relative guides and manual grip/mount alignment through staged review; see [67G](docs/phases/PHASE67G.md). CPU and desktop acceptance pending; existing modular rig attachments are used.
 
 67H adds equipment slots, stable layer IDs and body-compatible outfit visibility presets; see [67H](docs/phases/PHASE67H.md). CPU and desktop acceptance pending.
+
+67I adds an equipped modular snapshot bridge to the registered custom skeleton and timeline, including same-template outfit refresh without losing animation keys; see [67I](docs/phases/PHASE67I.md). CPU and desktop acceptance pending; rigid equipment only.

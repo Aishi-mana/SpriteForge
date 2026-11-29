@@ -78,7 +78,13 @@ def render(image,profile,padding=32,preview=True,frame=None,include_bones=False)
     if pixels*len(profile["bones"])>48_000_000 or (not weighted and pixels*len(profile["bones"])*len(indices)>240_000_000):
         raise ValueError("Clip exceeds CPU work budget; reduce size, bone count or frames")
     binding=None
-    if "body_template" in profile:
+    if "modular_recipe" in profile:
+        from . import modular_binding
+        binding=modular_binding.prepare(im,profile)
+        surfaces=modular_binding.work_surfaces(binding)
+        if pixels*surfaces>48_000_000 or pixels*surfaces*len(indices)>240_000_000:
+            raise ValueError("Modular custom clip exceeds CPU work budget; reduce visible layers, padding or frames")
+    elif "body_template" in profile:
         from . import body_binding
         binding=body_binding.prepare(im,profile["body_template"])
     elif weighted:
@@ -86,7 +92,7 @@ def render(image,profile,padding=32,preview=True,frame=None,include_bones=False)
         binding=custom_skin.build_weights(profile,im.size,segments)
     frames=[];joints=[]
     for i in indices:
-        rendered,points=cs.render(im,pose(profile,i),pad,binding=binding,frame=i)
+        rendered,points=cs.render(im,pose(profile,i),pad,binding=binding,frame=i,_validated=True)
         frames.append(rendered)
         if include_bones:joints.append(points)
     # Fixed rest root-head pivot, independent of each frame's pose.
