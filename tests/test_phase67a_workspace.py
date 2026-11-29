@@ -20,7 +20,7 @@ const nodes={};const get=id=>nodes[id]||(nodes[id]={disabled:false,value:'',tagN
 globalThis.$=get;globalThis.WS58={focus:false};globalThis.MD={recipe:mk([body]),selected:0,revision:1,previewRevision:0,preview:null};
 globalThis.H67={busy:false};globalThis.G67={busy:false};globalThis.MA={busy:false,candidate:null};globalThis.MR={busy:false,stamp:null};globalThis.BB61={busy:false,image:null};
 globalThis.document={querySelectorAll(){return []}};
-globalThis.maProfiles=()=>{};globalThis.libPickFor=t=>{globalThis.picked=t};
+globalThis.mi67ModularControls=()=>{};globalThis.maProfiles=()=>{};globalThis.libPickFor=t=>{globalThis.picked=t};
 mp67Refresh();assert(!get('mp67RigAction').disabled&&get('mp67UseDraft').disabled);H67.busy=true;mp67Refresh();assert(get('maGo').disabled);H67.busy=false;
 mp67Asset('hair_front');assert(get('maCategory').value==='hair_front'&&get('maDescription').focused);
 mp67Library('body');assert(picked==='modular'&&get('mdcategory').value==='body');

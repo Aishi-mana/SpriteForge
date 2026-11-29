@@ -55,6 +55,11 @@ def prepare(image,profile):
     original=modular.composite(clean,images)
     if image.size!=original.size or image.tobytes()!=original.tobytes():
         raise ValueError("Custom modular source differs from the registered outfit snapshot; refresh from Modular")
+    # Bound the preparation allocation before generating up to ten surfaces
+    # per auto-assigned layer. A large HD outfit should fail clearly, not OOM.
+    estimate=14+sum(len(rig.BONES) if l["attachment"]=="auto" else 1 for k,l in enumerate(clean["layers"]) if k!=idx)
+    if body.width*body.height*estimate>32_000_000:
+        raise ValueError("Custom modular attachment surfaces exceed memory budget; reduce canvas or auto-split layers")
     body_parts=body_binding.prepare(body,profile["body_template"])
     order=modular.layer_order(clean["layers"],[i for i in range(len(images)) if i!=idx],idx)
     behind=[];front=[]

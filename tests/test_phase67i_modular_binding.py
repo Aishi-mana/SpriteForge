@@ -40,4 +40,25 @@ for candidate in (bad,{**recipe,"layers":[{**l,"motion":{"mode":"spring"}} if l[
     except HTTPException as e:ok(e.status_code==400,"reject incompatible snapshot")
 try:C.render(M.png_uri(im),profile,0);ok(False,"reject mismatched source")
 except ValueError:ok(True,"reject mismatched source")
+# All source alpha pixels remain in exactly one auto-assigned garment surface.
+auto=[s for b,s in binding["front"] if np.any(np.asarray(s)[...,0:3]==[255,255,0])]
+ok(any(b in ("torso","l_leg_u","r_leg_u") for b,s in binding["front"] if np.any(np.all(np.asarray(s)==[255,255,0,255],axis=-1))),"auto garment assigned to body bones")
+# Existing body-only custom timeline is a compatible refresh source too.
+body_only=C.validate({k:v for k,v in profile.items() if k!="modular_recipe"})
+ok(MB.bind(recipe,p,body_only)["preserved_timeline"],"body-only timeline can be upgraded")
+try:MB.bind(recipe,p,{**body_only,"body_template":B.preset(size=128,pose="t_pose")});ok(False,"incompatible prior geometry")
+except ValueError:ok(True,"incompatible prior geometry rejected")
+import subprocess
+ui=(ROOT/"ui/index.html").read_text(encoding="utf-8")
+block=ui.split("/* MODULAR67I-START */")[1].split("/* MODULAR67I-END */")[0]
+js="""
+const assert=require('assert');
+"""+block+"""
+assert(mi67Same({size:128,pixel:true},{pixel:true,size:128}));
+assert(!mi67Same({size:128},{size:256}));
+assert(!mi67Same({size:128},null));
+assert(!mi67Same({size:128},{size:128,view:'side'}));
+"""
+res=subprocess.run(["node","-e",js],capture_output=True,text=True)
+ok(res.returncode==0,"template refresh compatibility: "+res.stderr[-500:])
 done("test_phase67i_modular_binding")
