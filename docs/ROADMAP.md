@@ -171,8 +171,8 @@ Build on existing Modular, Custom rig, asset generation and Unified Asset Librar
 - 67A — Unified modular production workspace (merged; CPU passed).
 - 67B — Base body generation and proportions (merged; CPU passed).
 - 67C — Body-part separation and hidden-region reconstruction (procedural template path merged; CPU passed; edited artwork segmentation pending).
-- 67D — Shared skeleton, joint placement and automatic binding (procedural cutout rig; feature branch; equipment binding later).
-- 67E — AI hair generation and segmented hair layouts.
+- 67D — Shared skeleton, joint placement and automatic binding (procedural cutout rig merged; CPU passed; equipment binding later).
+- 67E — AI hair generation and segmented hair layouts (two registered passes, geometric front partition; feature branch).
 - 67F — AI clothing generation and garment separation.
 - 67G — Weapons, armor and accessory attachments.
 - 67H — Equipment slots, outfit presets and compatibility.

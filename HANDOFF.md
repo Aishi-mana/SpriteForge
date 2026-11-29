@@ -103,3 +103,5 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 67B merged at 9661ac2b (CPU passed). 67C template-only 14-part separation and procedural hidden geometry, inspection and ZIP on feature branch; [67C notes](docs/phases/PHASE67C.md). CPU/desktop pending; imported/edited artwork segmentation and binding remain outstanding. 67D shared skeleton next.
 
 67C merged at 01d2ec8c (CPU passed). 67D geometry-derived template cutout skeleton and custom pose/timeline binding on feature branch; [67D](docs/phases/PHASE67D.md). CPU and desktop pending; equipment binding and edited artwork remain outstanding. 67E hair next.
+
+67D merged at a6f8d3a0 (CPU passed). 67E staged rear/front AI hair and adjustable geometric sections on feature branch; [67E](docs/phases/PHASE67E.md). CPU and desktop/GPU pending; semantic segmentation, custom cutout equipment binding and physics later. 67F clothing next.

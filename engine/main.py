@@ -1122,6 +1122,21 @@ def modular_generate_asset(b: ModularAsset):
         raise HTTPException(500,str(e))
 
 
+@app.post("/api/modular/hair/plan")
+def modular_hair_plan(body: dict = Body(...)):
+    from . import hair_layout
+    try:return hair_layout.plan(body.get("recipe"))
+    except ValueError as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/hair/stage")
+def modular_hair_stage(body: dict = Body(...)):
+    from . import hair_layout
+    try:return hair_layout.stage(body.get("recipe"),body.get("rear"),body.get("front"),
+                                 body.get("side_width",25),body.get("replace",True),body.get("name","Hairstyle"))
+    except ValueError as e:raise HTTPException(400,str(e))
+
+
 class ModularCandidateReview(BaseModel):
     recipe: dict
     layer: dict
