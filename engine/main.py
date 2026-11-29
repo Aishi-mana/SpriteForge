@@ -2118,6 +2118,23 @@ def modular_preset_preview(body: dict = Body(...)):
     except ValueError as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/modular/variants/preview")
+def modular_variants_preview(body: dict = Body(...)):
+    from . import modular_variants
+    try:return {"variants":modular_variants.preview(body.get("recipe"),body.get("names"))}
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/variants/export")
+def modular_variants_export(body: dict = Body(...)):
+    from . import modular_variants
+    try:
+        data=modular_variants.bundle(body.get("recipe"),body.get("names"),body.get("motion"))
+        return StreamingResponse(io.BytesIO(data),media_type="application/zip",
+                                 headers={"Content-Disposition":'attachment; filename="character_variants.zip"'})
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/modular/validate")
 def modular_validate(body: dict = Body(...)):
     try:return modular.validate(body)[0]
