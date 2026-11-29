@@ -13,6 +13,15 @@ ok(P.load(root,"hero")["settings"]=={"step":1} and from_url(P.load(root,"hero")[
 P.save(root,"hero",{"images":{"ref":b},"settings":{"step":2}})
 ok(P.list_sprites(root,"hero")[0]["id"]==sid,"saved sprites retained")
 ok(P.recovery_status(root,"hero")["available"],"previous complete project available")
+# Failure after moving the live directory rolls back the old folder.
+rename=Path.rename
+def reject_publish(self,target):
+    if self.name=="project" and Path(target).name=="hero":raise OSError("publication failed")
+    return rename(self,target)
+with patch.object(Path,"rename",reject_publish):
+    try:P.save(root,"hero",{"images":{"ref":a},"settings":{"step":3}});ok(False,"publish failure")
+    except OSError:ok(True,"publish failure propagated")
+ok(P.load(root,"hero")["settings"]=={"step":2},"failed rename restores live folder")
 P.recover_previous(root,"hero","hero recovered")
 ok(P.load(root,"hero recovered")["settings"]=={"step":1} and P.load(root,"hero")["settings"]=={"step":2},"recovery as independent copy")
 try:P.recover_previous(root,"hero","hero");ok(False,"overwrite")

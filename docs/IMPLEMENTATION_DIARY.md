@@ -1314,3 +1314,5 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 66H — Storage and integrity (2026-11-29 PHT)
 
 66G PR #185 CPU run 46208766930 passed, merged at b707f2d. Stage complete project replacements on same volume, retain previous directory in recovery with explicit copy-only recovery UI, preserve saved sprites and unmanaged files; rollback ordinary publish failure. One previous complete save retained after successful replacement; crash gap recoverable by original name, not fsync/power-loss atomic. New library immutable file checksums and read-only integrity scan with legacy structural verification, bounded model header LRU, failed worker reference/metadata cleanup. Added regression and phase note; JS syntax preflight passed; Python CPU and actual Windows storage validation pending. No manual CI dispatch or model/user asset migration.
+
+- Added ignored local recovery/staging directories and mocked failure after the live folder rename to cover rollback, not only pre-publication failure.
