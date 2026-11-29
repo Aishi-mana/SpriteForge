@@ -1245,7 +1245,8 @@ def custom_cleanup_mask(body: dict=Body(...)):
     try:
         frame,mask,opts,meta=custom_cleanup.prepare(body)
         return {"original":b64(frame),"mask":b64(Image.fromarray(mask.astype("uint8")*255,"L")),
-                "fingerprint":meta["fingerprint"],"frame":meta["indices"][0],"pixels":int(mask.sum())}
+                "fingerprint":meta["fingerprint"],"frame":meta["indices"][0],"pixels":int(mask.sum()),
+                "seam_suggestions":meta.get("seam_suggestions",[])}
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
@@ -1276,9 +1277,13 @@ def custom_cleanup_frame(body: dict=Body(...)):
         if style not in styles.PRESETS or (not pixel and style=="pixel"):style="custom"
         gen.set_sampler(body.get("sampler","euler_a"))
         text="preserve same character identity, costume, pose, proportions, colors and linework; repair local joint seams and malformed folds"
+        if opts["mode"] in ("seams","seams_brush"):
+            text+=", repair only visible local cutout joins, small seam artifacts and garment folds; preserve intended costume outlines, equipment, silhouette and pose"
         if prompt.strip():text+=", "+prompt.strip()
         out,info=custom_cleanup.cleanup(frame,mask,opts,gen.inpaint,ckpt,lora,lw,lora_dir,text,negative,strength,steps,guidance,seed,size,pixel,style)
-        return {"sprite":b64(out),"original":b64(frame),"fingerprint":meta["fingerprint"],"frame":meta["indices"][0],"info":info}
+        return {"sprite":b64(out),"original":b64(frame),"mask":b64(Image.fromarray(mask.astype("uint8")*255,"L")),
+                "fingerprint":meta["fingerprint"],"frame":meta["indices"][0],"info":info,
+                "seam_suggestions":meta.get("seam_suggestions",[])}
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
     except RuntimeError as e:raise HTTPException(500,"Cleanup failed: "+str(e))
 
