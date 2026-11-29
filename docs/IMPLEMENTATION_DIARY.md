@@ -1381,3 +1381,8 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### 2026-11-30 PHT — Phase 67M
 
 67L PR #200 CPU run 46318062207 passed; squash merged at e16d70a. 67M branch phase-67m-batch-variants: added engine/modular_variants.py (db0b33c), API endpoints (b609aa7), Modular batch comparison/download UI (b2cb0b4), CPU regression test (bad7cf8) and phase notes. Reuse compatible saved outfit presets, frozen review and numbered ZIP entries, optional common standard rig clip, bounded output. No new AI generation, custom timeline batch or directional batch. Source assets unchanged. CPU workflow pending PR; no local full CPU or desktop/GPU checks performed. No manual CI dispatch.
+
+
+### Phase 67N — Modular game-ready exports and runtime integration (2026-11-30 PHT)
+
+67M PR #201 CPU run 46321088997 passed and squash merged at dbbf59b. Initial merge request returned SHA validation error; retry with freshly fetched head succeeded. 67N branch phase-67n-game-ready from merged main: extended layer manifest with stable IDs, slots and compatible preset mappings (299b0ef); bounded multi-clip package exporter (22dced0), Godot/Unity named clip and slot/preset APIs (e44195d, 32f9d1b), API and UI (555b0ed, 377d28c), CPU regression (b5de21c). Existing single-clip schema and category equip retained. Standard baked motion only; custom/directional packages and native verification pending. Local checks not executed; automatic CPU workflow pending PR. No manual CI dispatch.
