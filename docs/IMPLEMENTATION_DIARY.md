@@ -1391,3 +1391,8 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 67O — Asset Library integration, optimization and desktop acceptance (2026-11-30 PHT)
 
 67N PR #202 CPU run 46321729155 passed; squash merged at 6e375df. 67O branch phase-67o-library-acceptance: shared validated preset helper and batch decode reuse (ce43796, 53e056e), skip unused layer export previews (b5d3b9e), independent outfit Library save and saved-character package export (efef412, 4b13a82), direct UI actions for outfits, standard animation snapshots and game export (25ebe02), CPU regression (82a21c3). Existing Library storage and integrity reused. Added desktop/GPU/native acceptance checklist; no local full CPU, actual desktop, GPU, native engine or performance benchmark performed. Pivot rounded/bounded to existing animation schema. No manual CI dispatch. Automatic CPU validation pending PR.
+
+
+### Phase 68A — AI-first Modular entry (2026-11-30 PHT)
+
+67O PR #203 CPU run 46322493180 passed; squash merged at c871c51. User reported mannequin-first Modular did not match Create artwork. Added primary result transfer, optional collapsed mannequin, dedicated Modular prompt and shared Create generation settings/queue, staged candidates and explicit guarded body import (c9d60dc), inline cancellation and next-step focus (2fbedae), mocked UI/queue regression (e0298a9). No semantic separation, hidden region reconstruction or advanced arbitrary artwork binding; inline generation is text-based, existing reference workflows can transfer results. Local full-suite and Windows/GPU validation not performed; automatic CPU pending PR. No manual CI dispatch.
