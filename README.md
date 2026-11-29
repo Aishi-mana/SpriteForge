@@ -109,3 +109,5 @@ The implementation baseline is **Phase 61Q-F**, merged 2026-11-27 at `0f3df14f42
 The existing Modular workspace now has a guided production workflow (67A feature branch): body, joints, separate hair/equipment, assembly, standard modular animation, and save/export. Custom shared timeline and body-part separation are later phases. See [Phase 67A](docs/phases/PHASE67A.md).
 
 67B adds adjustable deterministic body templates, rectangular canvases, template joint guides and preset interchange; see [67B](docs/phases/PHASE67B.md). CPU and desktop acceptance pending.
+
+67C adds template-only registered body-part inspection, visible-source and reconstructed geometry PNGs, inferred masks and portable ZIP; see [67C](docs/phases/PHASE67C.md). CPU and desktop acceptance pending; edited artwork segmentation and binding are not implemented.

@@ -2387,6 +2387,23 @@ def character_body_base(p: BodyBaseParams):
     return {"sprite":b64(im),**guide}
 
 
+@app.post("/api/character/body_parts")
+def character_body_parts(body: dict = Body(...)):
+    from . import body_parts
+    try:return body_parts.preview(body.get("preset"),body.get("image"),body.get("part","head"))
+    except ValueError as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/character/body_parts/export")
+def character_body_parts_export(body: dict = Body(...)):
+    from . import body_parts
+    try:
+        data=body_parts.bundle(body.get("preset"),body.get("image"))
+        return StreamingResponse(io.BytesIO(data),media_type="application/zip",
+                                 headers={"Content-Disposition":'attachment; filename="body_parts.zip"'})
+    except ValueError as e:raise HTTPException(400,str(e))
+
+
 class CharacterArtParams(GenParams):
     identity: Optional[dict] = None
     view: str = "front"

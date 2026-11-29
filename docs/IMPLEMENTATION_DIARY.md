@@ -1336,3 +1336,7 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 67B — Base body generation and proportions (2026-11-29 10:22 PHT)
 
 67A PR #189 CPU run 46213502557 passed, merged at e2f7b51. Expanded existing deterministic featureless body template with square/portrait/tall canvas, five bounded proportion controls, geometry-derived joint guide and foot pivot, reusable preset JSON and project persistence. Same-size body alternatives confirmed; different canvas blocked in populated recipe, explicit sampling preserved on first use. AI refinement remains existing staged instruction editor; edits clear guide provenance. Added CPU geometry/persistence tests and phase notes, updated roadmap/handoff. JS syntax preflight passed; CPU and actual desktop/GPU pending. No automatic anatomical reconstruction, custom binding or new AI backend. No manual CI dispatch.
+
+### Phase 67C — Body-part separation and reconstruction (2026-11-30 PHT)
+
+67B PR #190 CPU run 46215778908 passed, merged at 9661ac2b. Added deterministic 14-part template extraction with exact visible-alpha partition, independent procedural joint geometry and inferred masks, full-canvas part pivots and portable ZIP, Modular draft inspection and stale-source guard. Original and current recipe unchanged; edited/imported art rejected, AI inpainting and binding not implemented. Added CPU regressions, phase notes and roadmap; CPU and desktop validation pending. No manual CI dispatch.

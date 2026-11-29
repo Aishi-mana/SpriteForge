@@ -169,8 +169,8 @@ User elected to implement 64 before 65. Both roadmaps retained for chat handoff.
 Build on existing Modular, Custom rig, asset generation and Unified Asset Library, not a new isolated studio. Fixed shared rest canvas and body identity; independent artwork parts, reusable joints and clips, non-destructive approval, and compatible equipment. Distinguish existing standard modular motion from future custom timeline and full-frame AI animation. Exact anatomical fit, hidden-region reconstruction and automatic segmentation require review.
 
 - 67A — Unified modular production workspace (merged; CPU passed).
-- 67B — Base body generation and proportions (feature branch).
-- 67C — Body-part separation and hidden-region reconstruction.
+- 67B — Base body generation and proportions (merged; CPU passed).
+- 67C — Body-part separation and hidden-region reconstruction (procedural template path; feature branch; edited artwork segmentation pending).
 - 67D — Shared skeleton, joint placement and automatic binding.
 - 67E — AI hair generation and segmented hair layouts.
 - 67F — AI clothing generation and garment separation.

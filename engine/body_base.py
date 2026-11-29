@@ -71,7 +71,7 @@ def describe(value):
             "pivot":[g["size"][0]/2,round(g["size"][1]*.95,3)],"preset":p}
 
 def render(build="androgynous",proportions="anime",view="front",pose="a_pose",size=128,color="#C6A58B",pixel=True,
-           aspect="square",head_scale=1.,shoulder_scale=1.,hip_scale=1.,leg_scale=1.,limb_scale=1.):
+           aspect="square",head_scale=1.,shoulder_scale=1.,hip_scale=1.,leg_scale=1.,limb_scale=1.,_part=None):
     p=preset(build,proportions,view,pose,size,color,pixel,aspect,head_scale,shoulder_scale,hip_scale,leg_scale,limb_scale)
     g=_geometry(p);w,h=g["size"];scale=g["scale"];ox,oy=g["offset"]
     rgb=tuple(int(color[i:i+2],16) for i in (1,3,5))
@@ -88,14 +88,36 @@ def render(build="androgynous",proportions="anime",view="front",pose="a_pose",si
             nx,ny=-dy/n,dx/n;ra,rb=radii[i],radii[i+1]
             d.polygon([pt(a[0]+nx*ra,a[1]+ny*ra),pt(b[0]+nx*rb,b[1]+ny*rb),pt(b[0]-nx*rb,b[1]-ny*rb),pt(a[0]-nx*ra,a[1]-ny*ra)],fill=c)
         for (x,y),r in zip(points,radii):ellipse(x,y,r,r,c)
-    for i,points in enumerate(g["legs"]):
-        foot=points[-1][0]
-        limb(points,[.047,.035,.025],shade if i==0 and view in ("side","three_quarter") else rgb)
-        ellipse(foot+(.018 if view=="side" else 0),.925,.041*limb_scale,.023,rgb)
+    if _part is not None:
+        # Isolated rest geometry, including the joint caps that other parts hide.
+        side=_part[:1]
+        i=0 if side=="l" else 1
+        tint=shade if i==0 and view in ("side","three_quarter") else rgb
+        if _part in ("l_leg_u","r_leg_u","l_leg_l","r_leg_l","l_foot","r_foot"):
+            points=g["legs"][i]
+            if _part.endswith("_u"):limb(points[:2],[.047,.035],tint)
+            elif _part.endswith("_l"):limb(points[1:],[.035,.025],tint)
+            else:
+                ellipse(*points[-1],.025*limb_scale,.025*limb_scale,tint)
+                ellipse(points[-1][0]+(.018 if view=="side" else 0),.925,.041*limb_scale,.023,rgb)
+        elif _part in ("l_arm_u","r_arm_u","l_arm_l","r_arm_l","l_hand","r_hand"):
+            points=g["arms"][i]
+            if _part.endswith("_u"):limb(points[:2],[.036,.027],tint)
+            elif _part.endswith("_l"):limb(points[1:],[.027,.022],tint)
+            else:ellipse(*points[-1],.022*limb_scale,.022*limb_scale,tint)
+        elif _part=="head":ellipse(.5,.07+head*.52,head*.39*(.82 if view=="side" else 1),head*.52,light)
+        elif _part!="torso":raise ValueError("Unknown body part")
+        if _part!="torso":return im.resize((w,h),Image.Resampling.NEAREST if pixel else Image.Resampling.LANCZOS)
+    if _part is None:
+        for i,points in enumerate(g["legs"]):
+            foot=points[-1][0]
+            limb(points,[.047,.035,.025],shade if i==0 and view in ("side","three_quarter") else rgb)
+            ellipse(foot+(.018 if view=="side" else 0),.925,.041*limb_scale,.023,rgb)
     d.polygon([pt(.5-sh,shoulder),pt(.5+sh,shoulder),pt(.5+waist,pelvis-.085),pt(.5+hip,pelvis),pt(.5+hip*.55,pelvis+.055),pt(.5-hip*.55,pelvis+.055),pt(.5-hip,pelvis),pt(.5-waist,pelvis-.085)],fill=rgb)
     ellipse(.5,shoulder,sh,.043,rgb);ellipse(.5,pelvis,hip,.055,rgb)
-    for i,points in enumerate(g["arms"]):
-        limb(points,[.036,.027,.022],shade if i==0 and view in ("side","three_quarter") else rgb)
+    if _part is None:
+        for i,points in enumerate(g["arms"]):
+            limb(points,[.036,.027,.022],shade if i==0 and view in ("side","three_quarter") else rgb)
     limb([(.5,neck-.015),(.5,shoulder)],[.035,.038],rgb)
-    ellipse(.5,.07+head*.52,head*.39*(.82 if view=="side" else 1),head*.52,light)
+    if _part is None:ellipse(.5,.07+head*.52,head*.39*(.82 if view=="side" else 1),head*.52,light)
     return im.resize((w,h),Image.Resampling.NEAREST if pixel else Image.Resampling.LANCZOS)
