@@ -55,6 +55,9 @@ def validate(profile):
     if profile.get("skin") is not None:clean["skin"]=validate_skin(profile["skin"],ids)
     if profile.get("timeline") is not None:clean["timeline"]=custom_timeline.validate(profile["timeline"],ids)
     if profile.get("ik") is not None:clean["ik"]=custom_ik.validate(profile["ik"],ordered,clean.get("timeline",{}).get("count",0))
+    if profile.get("body_template") is not None:
+        from . import body_binding
+        clean["body_template"]=body_binding.validate_geometry(clean,profile["body_template"])
     return clean
 
 def validate_skin(skin,ids):
@@ -123,6 +126,11 @@ def render(image,profile,padding=32,binding=None,frame=None):
     matrices,segments=transforms(profile,im.size)
     shift=np.array([[1.,0,padding],[0,1.,padding],[0,0,1.]])
     posed={k:[(shift@matrices[k]@np.r_[p,1])[:2].tolist() for p in segment] for k,segment in segments.items()}
+    if "body_template" in profile:
+        from . import body_binding
+        if binding is None:binding=body_binding.prepare(im,profile["body_template"])
+        if any(b["angle"]!=0 for b in profile["bones"]):
+            return body_binding.deform(im,profile,matrices,shift,padding,binding),posed
     if all(b["angle"]==0 for b in profile["bones"]):
         out=Image.new("RGBA",(W,H));out.paste(im,(padding,padding));return out,posed
     if profile.get("skin",{}).get("mode")=="weighted":

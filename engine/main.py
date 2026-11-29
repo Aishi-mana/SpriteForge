@@ -2394,6 +2394,13 @@ def character_body_parts(body: dict = Body(...)):
     except ValueError as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/character/body_binding")
+def character_body_binding(body: dict = Body(...)):
+    from . import body_binding
+    try:return body_binding.bind(body.get("image"),body.get("preset"))
+    except ValueError as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/character/body_parts/export")
 def character_body_parts_export(body: dict = Body(...)):
     from . import body_parts
