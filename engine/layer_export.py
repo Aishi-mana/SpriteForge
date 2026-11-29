@@ -7,7 +7,7 @@ import re
 import tempfile
 from pathlib import Path
 from PIL import Image
-from . import modular, modular_rig, rig
+from . import modular, modular_rig, rig, equipment_presets
 
 MAX_PIXELS=32_000_000
 MAX_AXIS=16384
@@ -55,8 +55,15 @@ def export(recipe,anim,count,fps,facing,near,weapon,amp,pad,softness,name,root,c
         if l["visible"]:assembled=Image.alpha_composite(assembled,sheets[i])
         layers.append({"id":f"layer_{i:02d}","source_index":i,"name":l["name"],"category":l["category"],
                        "z":z,"visible":l["visible"],"attachment":l["attachment"],"motion":l["motion"],
+                       "stable_id":l.get("id",""),"slot":l.get("slot","none"),
                        "occlusion":l.get("occlusion",{"depth":"stack","bones":[]}),
                        "sheet":f"layers/layer_{i:02d}.png"})
+    presets=[]
+    by_id={l["stable_id"]:l["id"] for l in layers if l["stable_id"] and l["category"]!="body"}
+    for p in clean.get("outfit_presets",[]):
+        result=equipment_presets.preview(clean,p["name"])
+        if result["compatible"] and all(key in by_id for key in p["layers"]):
+            presets.append({"name":p["name"],"layers":[by_id[key] for key in p["layers"]]})
     pivot=list(meta["pivot"])
     manifest={"version":1,"format":"spriteforge_modular_animation","animation":anim,"character_id":character_id(clean),"frame_count":count,"fps":fps,
               "loop":anim not in rig.ONE_SHOT,"cell":{"w":w,"h":h},"sheet":{"w":sw,"h":sh,"columns":columns},
@@ -64,7 +71,7 @@ def export(recipe,anim,count,fps,facing,near,weapon,amp,pad,softness,name,root,c
               "sampling":"nearest" if clean["pixel"] else "linear","alpha":"straight",
               "facing":facing,"near":near,"weapon":weapon,"amplitude":amp,"padding":margin,"body_softness":softness,
               "frames":regions,"layers":layers,"assembled_sheet":"assembled.png","individual_frames":individual,
-              "body_layer":f"layer_{body_idx:02d}"}
+              "body_layer":f"layer_{body_idx:02d}","outfit_presets":presets}
     # Unique export directory avoids stale layers from previous exports.
     safe=re.sub(r"[^A-Za-z0-9_-]+","_",str(name))[:60].strip("_") or "character"
     parent=Path(root)/"exports";parent.mkdir(parents=True,exist_ok=True)
