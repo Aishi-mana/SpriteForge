@@ -40,7 +40,7 @@ const assert=require('assert');
 const nodes={};
 const $=id=>nodes[id]||(nodes[id]={value:25,checked:true,disabled:false,removeAttribute(){},replaceChildren(){}});
 const MD={epoch:1,revision:1,recipe:{layers:[{category:'body',visible:true,opacity:100}]}};
-const MA={busy:false};const maStamp=()=>JSON.stringify(MD.recipe);const show=()=>{};const mdRefresh=()=>{};
+const MA={busy:false};const G67={busy:false};const maStamp=()=>JSON.stringify(MD.recipe);const show=()=>{};const mdRefresh=()=>{};
 """+block+"""
 H67.epoch=1;H67.revision=1;H67.stamp=maStamp();H67.candidate={width:25,replace:true};
 hair67Refresh();assert(!$('hair67Accept').disabled);

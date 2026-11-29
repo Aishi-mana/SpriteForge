@@ -1137,6 +1137,21 @@ def modular_hair_stage(body: dict = Body(...)):
     except ValueError as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/modular/garment/plan")
+def modular_garment_plan(body: dict = Body(...)):
+    from . import garment_layout
+    try:return garment_layout.plan(body.get("recipe"),body.get("mode","continuous"))
+    except ValueError as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/garment/stage")
+def modular_garment_stage(body: dict = Body(...)):
+    from . import garment_layout
+    try:return garment_layout.stage(body.get("recipe"),body.get("source"),body.get("mode","continuous"),
+                                    body.get("waist_shift",0),body.get("sleeve_bias",100),body.get("replace",True),body.get("name","Outfit"))
+    except ValueError as e:raise HTTPException(400,str(e))
+
+
 class ModularCandidateReview(BaseModel):
     recipe: dict
     layer: dict
