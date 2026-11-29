@@ -18,7 +18,7 @@ def character_id(clean):
     return hashlib.sha256(json.dumps({**clean,"layers":rows},sort_keys=True,separators=(",",":")).encode()).hexdigest()
 
 def export(recipe,anim,count,fps,facing,near,weapon,amp,pad,softness,name,root,columns=8,include_hidden=True,individual=False):
-    clean,_=modular.validate(recipe)
+    clean,images=modular.validate(recipe)
     count=modular.integer(count,1,32,"frame count")
     fps=modular.integer(fps,1,60,"FPS")
     columns=min(count,modular.integer(columns,1,32,"columns"))
@@ -61,7 +61,7 @@ def export(recipe,anim,count,fps,facing,near,weapon,amp,pad,softness,name,root,c
     presets=[]
     by_id={l["stable_id"]:l["id"] for l in layers if l["stable_id"] and l["category"]!="body"}
     for p in clean.get("outfit_presets",[]):
-        result=equipment_presets.preview(clean,p["name"])
+        result=equipment_presets.preview_validated(clean,images,p["name"],render=False)
         if result["compatible"] and all(key in by_id for key in p["layers"]):
             presets.append({"name":p["name"],"layers":[by_id[key] for key in p["layers"]]})
     pivot=list(meta["pivot"])
