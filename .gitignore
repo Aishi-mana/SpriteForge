@@ -14,3 +14,8 @@ local-image-jobs/
 character-library/
 
 history/
+
+# Private project recovery snapshots and interrupted staging (never commit)
+/.sf-project-recovery/
+/sf-save-*/
+/projects/sf-recover-*/

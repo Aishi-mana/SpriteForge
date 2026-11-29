@@ -1309,3 +1309,10 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 66G — Job coordination and cancellation (2026-11-29 PHT)
 
 66F PR #184 CPU run 46206588516 passed, merged at 52f08f6. Added global queue/GPU/video status, identity-bound transient full-frame video cancellation, Wan cooperative stop via owned runtime cleanup, native video finish/discard, queue capacity and late cancellation publication locking, partial output cleanup and recorded random seed retry, cancellable GPU waiting for queued generation. Existing persistent image queue preserved; no persistent video queue or generic cancellation of other studio GPU calls. Added mocked regression and phase notes; JS syntax preflight passed, CPU and actual Windows/GPU testing pending. No manual CI dispatch or model setting changes.
+
+
+### Phase 66H — Storage and integrity (2026-11-29 PHT)
+
+66G PR #185 CPU run 46208766930 passed, merged at b707f2d. Stage complete project replacements on same volume, retain previous directory in recovery with explicit copy-only recovery UI, preserve saved sprites and unmanaged files; rollback ordinary publish failure. One previous complete save retained after successful replacement; crash gap recoverable by original name, not fsync/power-loss atomic. New library immutable file checksums and read-only integrity scan with legacy structural verification, bounded model header LRU, failed worker reference/metadata cleanup. Added regression and phase note; JS syntax preflight passed; Python CPU and actual Windows storage validation pending. No manual CI dispatch or model/user asset migration.
+
+- Added ignored local recovery/staging directories and mocked failure after the live folder rename to cover rollback, not only pre-publication failure.

@@ -1,0 +1,8 @@
+# Phase 66H — Storage, caching and data integrity
+
+Project saves stage a complete replacement folder on the same volume, including existing saved sprites and non-managed files. All new data is prepared before publishing. Rename old folder into .sf-project-recovery/<name>/snapshot-* then publish new folder; ordinary publication failure attempts rollback. Keep latest previous complete save after successful replacement; older app-created snapshots pruned best effort. Crash between renames may leave project missing in normal list, but previous folder remains and can be recovered by original name into a new project. Recovery never overwrites. No fsync/power-loss guarantee; temporary extra disk space and full copy overhead; recovery folders excluded from normal list and ZIP. Explicit delete of live project does not delete recovery snapshot.
+
+New library entries record SHA-256 and sizes for immutable payload, preview and MP4. Read-only explicit scan detects missing, modified or invalid files; legacy/restored entries without hashes receive structural decode validation. Pending directories reported, never auto-deleted. Library metadata edits preserve hashes. Backups remain separate. Bound model header cache to 256 entries with lock. Failed local image worker removes reference JPEG and generation metadata in addition to inputs/output, retains log.
+
+## Acceptance
+Mocked staged-write failure, recovery copy, sprite retention, checksum mutation and cache cap regression. JS syntax passed; CPU execution and real Windows disk failure/large project performance pending. No existing user files migrated or deleted by implementation. Verify backup/recovery after saving twice, failure under low space, library scan and ordinary repeated generation.
