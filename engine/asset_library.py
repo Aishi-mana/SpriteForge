@@ -1,5 +1,6 @@
 """Local cross-project asset snapshots. No model files are copied or changed."""
 import json
+import hashlib
 import math
 import re
 import shutil
@@ -114,6 +115,54 @@ def list_entries(root,kind="",query=""):
             except (OSError,ValueError,KeyError,TypeError):continue
     return sorted(rows,key=lambda m:m["created"],reverse=True)
 
+def _file_digest(path):
+    h=hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda:stream.read(1024*1024),b""):h.update(chunk)
+    return h.hexdigest()
+
+def _seal(folder,meta):
+    names=["payload.json","preview.png"]+(["video.mp4"] if meta["kind"]=="video" else [])
+    meta["integrity"]={name:{"bytes":(folder/name).stat().st_size,"sha256":_file_digest(folder/name)} for name in names}
+    (folder/"meta.json").write_text(json.dumps(meta,ensure_ascii=False),encoding="utf-8")
+
+def integrity(root):
+    """Explicit read-only scan; legacy entries receive structural checks, not a historical checksum claim."""
+    from . import library_backup as B
+    issues=[];verified=legacy=checked=0;used=0;pending=0
+    with _LOCK:
+        base=folder(root)
+        if base.is_dir():
+            for p in sorted(base.iterdir()):
+                if p.name.startswith((".pending-",".restore-")):
+                    pending+=1;continue
+                if not re.fullmatch(r"[a-f0-9]{32}",p.name):continue
+                checked+=1
+                try:
+                    if p.is_symlink() or not p.is_dir():raise ValueError("Invalid asset directory")
+                    mf=p/"meta.json"
+                    if not mf.is_file() or mf.is_symlink() or mf.stat().st_size>B.LIMITS["meta.json"]:raise ValueError("Missing or invalid metadata")
+                    meta=json.loads(mf.read_text(encoding="utf-8"))
+                    if meta.get("id")!=p.name or meta.get("kind") not in KINDS:raise ValueError("Invalid asset ID or type")
+                    names=B._names(meta)[1:]
+                    for name in names:
+                        file=p/name
+                        if not file.is_file() or file.is_symlink() or not 0<file.stat().st_size<=B.LIMITS[name]:raise ValueError("Missing or invalid "+name)
+                        used+=file.stat().st_size
+                    recorded=meta.get("integrity")
+                    if recorded is not None:
+                        if not isinstance(recorded,dict) or set(recorded)!=set(names):raise ValueError("Invalid checksum manifest")
+                        for name in names:
+                            file=p/name
+                            if recorded[name]!={"bytes":file.stat().st_size,"sha256":_file_digest(file)}:raise ValueError("Checksum mismatch: "+name)
+                    else:
+                        B._validate(p,p.name)
+                    if recorded is None:legacy+=1
+                    else:verified+=1
+                except Exception as exc:
+                    issues.append({"id":p.name,"error":str(exc)[:180]})
+    return {"checked":checked,"verified":verified,"legacy":legacy,"issues":issues,"bytes":used,"pending":pending}
+
 def _capacity(base,size):
     existing=[p for p in base.iterdir() if p.is_dir() and not p.is_symlink() and re.fullmatch(r"[a-f0-9]{32}",p.name)]
     used=sum((p/name).stat().st_size for p in existing for name in ("payload.json","video.mp4") if (p/name).is_file())
@@ -146,8 +195,8 @@ def save_video(root,raw,data):
             try:
                 shutil.copyfile(source,tmp/"video.mp4")
                 (tmp/"payload.json").write_bytes(payload)
-                (tmp/"meta.json").write_text(json.dumps(meta,ensure_ascii=False),encoding="utf-8")
                 preview.thumbnail((128,128),Image.Resampling.LANCZOS);preview.save(tmp/"preview.png")
+                _seal(tmp,meta)
                 tmp.rename(base/entry_id)
             finally:
                 if tmp.exists():shutil.rmtree(tmp,ignore_errors=True)
@@ -172,9 +221,9 @@ def save(root,data):
         tmp=Path(tempfile.mkdtemp(prefix=".pending-",dir=base))
         try:
             (tmp/"payload.json").write_bytes(encoded)
-            (tmp/"meta.json").write_text(json.dumps(meta,ensure_ascii=False),encoding="utf-8")
             thumb=preview.copy();thumb.thumbnail((128,128),Image.Resampling.LANCZOS)
             thumb.save(tmp/"preview.png")
+            _seal(tmp,meta)
             tmp.rename(base/entry_id)
         finally:
             if tmp.exists():shutil.rmtree(tmp,ignore_errors=True)

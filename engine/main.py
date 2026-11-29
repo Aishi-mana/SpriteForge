@@ -2061,6 +2061,11 @@ def library_save_video(file: UploadFile=File(...), metadata: str=Form(...)):
     except (ValueError,OSError,RuntimeError) as e:raise HTTPException(400,str(e))
 
 
+@app.get("/api/library/integrity")
+def library_integrity():
+    return asset_library.integrity(ROOT)
+
+
 @app.get("/api/library/backup")
 def library_backup_download(entry_id: Optional[str]=None):
     import tempfile
@@ -2672,6 +2677,16 @@ def projects_save(body: dict = Body(...)):
 @app.post("/api/projects/duplicate")
 def projects_duplicate(body: dict = Body(...)):
     return _proj(projects.duplicate, body.get("source"), body.get("destination"))
+
+
+@app.get("/api/projects/{name}/recovery")
+def projects_recovery(name: str):
+    return _proj(projects.recovery_status,name)
+
+
+@app.post("/api/projects/recover")
+def projects_recover(body: dict=Body(...)):
+    return _proj(projects.recover_previous,body.get("source"),body.get("destination"))
 
 
 @app.get("/api/projects/{name}/bundle")

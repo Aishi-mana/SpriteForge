@@ -1,6 +1,6 @@
 """Project save/load: one folder per character under <app>/projects/<name>/
    project.json (all settings + rig + skeleton), ref.png, anim.png, sprites/*.png (saved results)."""
-import base64, io, json, re, shutil, time, tempfile, zipfile, stat
+import base64, io, json, re, shutil, time, tempfile, zipfile, stat, uuid
 from threading import RLock
 from pathlib import Path
 from PIL import Image
@@ -145,12 +145,15 @@ def _load_tileset(d):
 
 
 def list_projects(root):
+    with _PROJECT_LOCK:return _list_projects(root)
+
+def _list_projects(root):
     base = Path(root) / "projects"
     out = []
     if base.exists():
         for d in base.iterdir():
             f = d / "project.json"
-            if f.exists():
+            if f.exists() and not d.is_symlink():
                 try:
                     out.append({"name": d.name, "saved_at": json.loads(f.read_text()).get("saved_at", 0)})
                 except Exception:
@@ -180,6 +183,48 @@ def save(root, name, data):
         return _save(root, name, data)
 
 
+def _recovery_folder(root,name):
+    base=Path(root)/".sf-project-recovery"
+    if base.is_symlink():raise ProjectError("Recovery folder must not be a symbolic link")
+    folder=base/safe_name(name)
+    if folder.is_symlink():raise ProjectError("Recovery folder must not be a symbolic link")
+    return folder
+
+def _previous(root,name):
+    folder=_recovery_folder(root,name)
+    if not folder.is_dir():return []
+    return sorted((v for v in folder.iterdir() if re.fullmatch(r"snapshot-[0-9]{20}-[0-9a-f]{32}",v.name)
+                   and v.is_dir() and not v.is_symlink() and (v/"project.json").is_file()),key=lambda v:v.name,reverse=True)
+
+def _copy_project(source,target):
+    # Reject links rather than following external files during a save or recovery.
+    if source.is_symlink() or any(v.is_symlink() for v in source.rglob("*")):
+        raise ProjectError("Project contains a symbolic link; remove it before saving or recovering")
+    shutil.copytree(source,target)
+
+def recover_previous(root,name,destination):
+    """Restore a previous complete folder to a new name, never overwrite."""
+    with _PROJECT_LOCK:
+        dest=_dir(root,destination)
+        if dest.exists():raise ProjectError("Destination already exists; choose a new name")
+        rows=_previous(root,name)
+        if not rows:raise ProjectError("No previous project save is available")
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="sf-recover-",dir=dest.parent) as work:
+            stage=Path(work)/"project"
+            _copy_project(rows[0],stage)
+            doc=json.loads((stage/"project.json").read_text(encoding="utf-8"))
+            if not isinstance(doc,dict) or doc.get("version")!=1:raise ProjectError("Invalid recovery project")
+            doc.update(name=dest.name,saved_at=time.time())
+            (stage/"project.json").write_text(json.dumps(doc),encoding="utf-8")
+            stage.rename(dest)
+        return {"name":dest.name}
+
+def recovery_status(root,name):
+    with _PROJECT_LOCK:
+        rows=_previous(root,name)
+        return {"available":bool(rows),"snapshots":len(rows),"project_exists":(_dir(root,name)/"project.json").is_file()}
+
 def _save(root, name, data):
     from . import modular, custom_skeleton, custom_cleanup, scenes, character_identity, world, system_assets, full_frame
     identity = character_identity.validate(data.get('character_identity'))
@@ -199,29 +244,43 @@ def _save(root, name, data):
     keys=("ref", "anim", "tpl", "tplref", "tile", "terra", "terrb", "terrc", "terrd", "animstart", "animend", "characterref", "charvariant", "customrig", "characterart", "charactersprite", "bodybase")
     # Reject malformed input before replacing any image from an existing project.
     staged={key:_decode_png(images[key]) for key in keys if images.get(key)}
-    # Validate and stage all secondary assets before touching an existing project.
-    with tempfile.TemporaryDirectory(prefix="sf-save-") as stage:
-        temp=Path(stage)
+    # Stage the complete replacement on the same filesystem. Keep existing
+    # sprites and other non-managed files; no live file changes before publication.
+    d.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="sf-save-",dir=d.parent.parent) as stage:
+        temp=Path(stage)/"project"
+        if d.exists():_copy_project(d,temp)
+        else:temp.mkdir()
+        for key in keys:
+            target=temp/f"{key}.png"
+            if key in staged:target.write_bytes(staged[key])
+            elif target.exists():target.unlink()
         _save_results(temp,data.get("results"))
         _save_portrait(temp,data.get("portrait"))
         _save_tileset(temp,data.get("tileset"))
-    d.mkdir(parents=True, exist_ok=True)
-    for key in keys:
-        f = d / f"{key}.png"
-        if key in staged:
-            tmp=f.with_suffix(".png.tmp");tmp.write_bytes(staged[key]);tmp.replace(f)
-        elif f.exists():
-            f.unlink()
-    _save_results(d, data.get("results"))
-    _save_portrait(d, data.get("portrait"))
-    _save_tileset(d, data.get("tileset"))
-    doc = {"version": 1, "name": d.name, "saved_at": time.time(),
-           "settings": data.get("settings", {}), "character_identity": identity, "modular": clean_recipe, "custom_skeleton": clean_profile, "custom_clips": clean_clips, "custom_cleanup": clean_cleanup, "scene": clean_scene, "world": clean_world, "system_theme": clean_system, "full_frame": clean_full, "rig": data.get("rig"), "skeleton": data.get("skeleton"),
-           "anim_params": data.get("anim_params", {}), "tab": data.get("tab", 1), "palette": data.get("palette"), "template": data.get("template"), "directions": data.get("directions"),
-           "has_ref": (d / "ref.png").exists(), "has_anim": (d / "anim.png").exists()}
-    tmp = d / "project.json.tmp"
-    tmp.write_text(json.dumps(doc, indent=1))
-    tmp.replace(d / "project.json")  # atomic: a crash mid-save can't corrupt the previous save
+        doc = {"version": 1, "name": d.name, "saved_at": time.time(),
+               "settings": data.get("settings", {}), "character_identity": identity, "modular": clean_recipe, "custom_skeleton": clean_profile, "custom_clips": clean_clips, "custom_cleanup": clean_cleanup, "scene": clean_scene, "world": clean_world, "system_theme": clean_system, "full_frame": clean_full, "rig": data.get("rig"), "skeleton": data.get("skeleton"),
+               "anim_params": data.get("anim_params", {}), "tab": data.get("tab", 1), "palette": data.get("palette"), "template": data.get("template"), "directions": data.get("directions"),
+               "has_ref": (temp / "ref.png").exists(), "has_anim": (temp / "anim.png").exists()}
+        (temp/"project.json").write_text(json.dumps(doc,indent=1),encoding="utf-8")
+        # Previous live directory remains recoverable if interrupted between renames.
+        previous=None
+        if d.exists():
+            recovery=_recovery_folder(root,name);recovery.mkdir(parents=True,exist_ok=True)
+            previous=recovery/f"snapshot-{time.time_ns():020d}-{uuid.uuid4().hex}"
+            d.rename(previous)
+        try:
+            temp.rename(d)
+        except Exception:
+            if previous is not None and not d.exists():
+                try:previous.rename(d)
+                except OSError as exc:
+                    raise ProjectError("Save interrupted; previous project is retained in recovery. Restore it as a new project.") from exc
+            raise
+        # Keep the newest previous saved snapshot; never prune the live project.
+        if previous is not None and (previous/"project.json").is_file():
+            for stale in _previous(root,name):
+                if stale!=previous:shutil.rmtree(stale,ignore_errors=True)
     return {"name": d.name, "saved_at": doc["saved_at"]}
 
 
@@ -275,6 +334,9 @@ def replace_sprite(root,name,sid,data_url):
 
 
 def list_sprites(root, name, limit=200):
+    with _PROJECT_LOCK:return _list_sprites(root,name,limit)
+
+def _list_sprites(root,name,limit):
     d = _dir(root, name) / "sprites"
     if not d.exists():
         return []

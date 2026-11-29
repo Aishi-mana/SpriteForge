@@ -5,7 +5,10 @@ from importlib import metadata
 from pathlib import Path
 
 ERRORS = collections.deque(maxlen=30)
-_HDR = {}
+_HDR = collections.OrderedDict()
+_HDR_LIMIT = 256
+from threading import Lock
+_HDR_LOCK = Lock()
 
 
 def record_error(where, status, detail):
@@ -47,8 +50,10 @@ def inspect_file(path, is_lora=False):
     except OSError as e:
         return {"status": "bad", "msg": str(e), "kind": None}
     key = (str(p), st.st_mtime_ns, st.st_size, is_lora)
-    if key in _HDR:
-        return _HDR[key]
+    with _HDR_LOCK:
+        if key in _HDR:
+            _HDR.move_to_end(key)
+            return dict(_HDR[key])
     try:
         with open(p, "rb") as f:
             n = int.from_bytes(f.read(8), "little")
@@ -65,8 +70,11 @@ def inspect_file(path, is_lora=False):
                     res = {"status": "ok", "msg": "", "kind": _classify(h.keys(), is_lora)}
     except Exception as e:
         res = {"status": "bad", "msg": f"{type(e).__name__}: {e}", "kind": None}
-    _HDR[key] = res
-    return res
+    with _HDR_LOCK:
+        _HDR[key] = res
+        _HDR.move_to_end(key)
+        while len(_HDR)>_HDR_LIMIT:_HDR.popitem(last=False)
+    return dict(res)
 
 
 # ---------------- individual checks ----------------

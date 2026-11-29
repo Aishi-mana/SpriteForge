@@ -120,6 +120,6 @@ def run(python,req,progress=None,cancelled=None):
     finally:
         if ok:shutil.rmtree(job,ignore_errors=True)
         else:
-            for path in (input_path,job/"image.png"):
+            for path in (input_path,job/"image.png",job/"image.jpg",job/"reference.jpg",job/"generation.json"):
                 try:path.unlink(missing_ok=True)
                 except OSError:pass
