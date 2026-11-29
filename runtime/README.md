@@ -25,3 +25,25 @@ Copy unity/SpriteForgeCharacter.cs into Assets/Scripts once. Place clip folders 
 Use Play(), Pause(), Resume(), clipFinished. Save defaults to Application.persistentDataPath; supply distinct paths for multiple characters. Desktop synchronous filesystem loading only; Android/WebGL need an asynchronous loader.
 
 Equip hides alternatives in the same category; visibility can stack multiple accessories. Body cannot be unequipped. Only the active clip is retained, switching briefly holds two sets. Export all alternatives for consistent loadouts across clips. IDs refer to manifest indices, not names. No gameplay inventory/stats, state machine, collision, multiplayer or live skeletal rig. Godot/Unity loadout formats are engine-specific. Actual editor/runtime verification pending.
+
+## Phase 67N — Multi-clip packages
+
+Copy the complete exported game package folder into res:// (Godot) or Assets/StreamingAssets (Unity desktop). Keep package.json, clips/ and layer sheets together. Copy the relevant runtime script once into your project. Use the package API instead of manually finding each manifest:
+
+Godot:
+```gdscript
+$Character.load_package("res://characters/hero/package.json")
+$Character.apply_outfit("Travel gear")
+$Character.play_clip("walk")
+$Character.equip_slot("layer_04")
+```
+
+Unity:
+```csharp
+character.LoadPackage("characters/hero/package.json");
+character.ApplyOutfit("Travel gear");
+character.PlayClip("walk");
+character.EquipSlot("layer_04");
+```
+
+Use actual exported names and layer IDs from the manifests. Package loading resets equipment to defaults; subsequent named clip switches retain equipment. Slot-aware equip replaces exclusive slot competitors only; stackable or unassigned layers remain visible. Existing Equip still uses category replacement. Named presets are compatible exported visibility selections, not stored inventory items. The stable_id metadata is for external mapping; runtime methods still accept layer_XX. Incompatible or omitted presets are not exported. Native engine execution remains unverified.
