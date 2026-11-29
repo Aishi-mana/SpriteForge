@@ -107,3 +107,5 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 67D merged at a6f8d3a0 (CPU passed). 67E staged rear/front AI hair and adjustable geometric sections on feature branch; [67E](docs/phases/PHASE67E.md). CPU and desktop/GPU pending; semantic segmentation, custom cutout equipment binding and physics later. 67F clothing next.
 
 67E merged at a2c2c51f (CPU passed). 67F staged registered outfit and joint-guided sections on feature branch; [67F](docs/phases/PHASE67F.md). CPU and desktop/GPU pending; hidden fabric, physics and custom cutout attachments later. 67G weapons, armor and accessories next.
+
+67F merged at aa6bbc93 (CPU passed). 67G individual equipment profiles and joint-relative anchor review on feature branch; [67G](docs/phases/PHASE67G.md). CPU and desktop/GPU pending; persistent slots, custom cutout equipment binding and physics remain later phases. 67H equipment slots/presets next.
