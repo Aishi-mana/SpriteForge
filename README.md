@@ -129,3 +129,8 @@ The existing Modular workspace now has a guided production workflow (67A feature
 67K adds four independent registered direction recipes and shared custom timeline previews/retargeting, persisted with projects; see [67K](docs/phases/PHASE67K.md). CPU and desktop acceptance pending.
 
 67L adds geometry-guided modular seam suggestions, targeted masks and non-destructive SDXL frame cleanup; see [67L](docs/phases/PHASE67L.md). CPU and real-model acceptance pending.
+
+
+### Modular production — Phase 67O
+
+Save reviewed outfit variants and baked standard rig previews directly to the Unified Asset Library. Export game-ready multi-clip packages from a saved character without replacing the current workspace. See [Phase 67O workflow and acceptance checklist](docs/phases/PHASE67O.md). CPU and desktop/native acceptance tracked separately.
