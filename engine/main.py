@@ -2098,6 +2098,13 @@ def modular_export_layers(b: ModularLayerExport):
     except ValueError as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/modular/game_export")
+def modular_game_export(body: dict = Body(...)):
+    from . import modular_game
+    try:return modular_game.export(body.get("recipe"),body.get("clips"),body.get("motion"),ROOT,body.get("name","character"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/modular/render")
 def modular_render(body: dict = Body(...)):
     try:return {"sprite":modular.png_uri(modular.render(body))}
