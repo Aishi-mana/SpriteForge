@@ -123,3 +123,5 @@ The existing Modular workspace now has a guided production workflow (67A feature
 67H adds equipment slots, stable layer IDs and body-compatible outfit visibility presets; see [67H](docs/phases/PHASE67H.md). CPU and desktop acceptance pending.
 
 67I adds an equipped modular snapshot bridge to the registered custom skeleton and timeline, including same-template outfit refresh without losing animation keys; see [67I](docs/phases/PHASE67I.md). CPU and desktop acceptance pending; rigid equipment only.
+
+67J extends equipped custom timelines with existing spring, soft and weighted motion settings and moving body-bone occlusion; see [67J](docs/phases/PHASE67J.md). CPU and desktop acceptance pending.
