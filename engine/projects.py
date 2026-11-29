@@ -227,6 +227,8 @@ def recovery_status(root,name):
 
 def _save(root, name, data):
     from . import modular, custom_skeleton, custom_cleanup, scenes, character_identity, world, system_assets, full_frame
+    from . import body_base
+    body_preset=body_base.validate_saved(data.get("body_base_preset"))
     identity = character_identity.validate(data.get('character_identity'))
     scene=data.get('scene')
     clean_scene=scenes.validate(scene)[0] if scene is not None else None
@@ -259,7 +261,7 @@ def _save(root, name, data):
         _save_portrait(temp,data.get("portrait"))
         _save_tileset(temp,data.get("tileset"))
         doc = {"version": 1, "name": d.name, "saved_at": time.time(),
-               "settings": data.get("settings", {}), "character_identity": identity, "modular": clean_recipe, "custom_skeleton": clean_profile, "custom_clips": clean_clips, "custom_cleanup": clean_cleanup, "scene": clean_scene, "world": clean_world, "system_theme": clean_system, "full_frame": clean_full, "rig": data.get("rig"), "skeleton": data.get("skeleton"),
+               "settings": data.get("settings", {}), "body_base_preset":body_preset, "character_identity": identity, "modular": clean_recipe, "custom_skeleton": clean_profile, "custom_clips": clean_clips, "custom_cleanup": clean_cleanup, "scene": clean_scene, "world": clean_world, "system_theme": clean_system, "full_frame": clean_full, "rig": data.get("rig"), "skeleton": data.get("skeleton"),
                "anim_params": data.get("anim_params", {}), "tab": data.get("tab", 1), "palette": data.get("palette"), "template": data.get("template"), "directions": data.get("directions"),
                "has_ref": (temp / "ref.png").exists(), "has_anim": (temp / "anim.png").exists()}
         (temp/"project.json").write_text(json.dumps(doc,indent=1),encoding="utf-8")
@@ -294,6 +296,8 @@ def _load(root,name):
     if not f.exists():
         raise ProjectError(f"project not found: {name}")
     doc = json.loads(f.read_text())
+    from . import body_base
+    doc["body_base_preset"]=body_base.validate_saved(doc.get("body_base_preset"))
     if doc.get("system_theme") is not None:
         from . import system_assets
         doc["system_theme"]=system_assets.validate(doc["system_theme"])
@@ -440,6 +444,8 @@ def _restore(root, name, raw):
         if doc.get("full_frame") is not None: doc["full_frame"]=full_frame.validate(doc["full_frame"])
         if doc.get("modular") is not None: modular.validate(doc["modular"])
         custom_cleanup.validate_saved(doc.get("custom_cleanup"))
+        from . import body_base
+        doc["body_base_preset"]=body_base.validate_saved(doc.get("body_base_preset"))
         doc["name"] = dest.name
         doc["saved_at"] = time.time()
         (temp / "project.json").write_text(json.dumps(doc), encoding="utf-8")
