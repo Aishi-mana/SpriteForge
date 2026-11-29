@@ -2009,6 +2009,34 @@ def custom_skeleton_ik(body: dict=Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/modular/directions/capture")
+def modular_direction_capture(body: dict=Body(...)):
+    from . import modular_directions
+    try:return modular_directions.capture(body.get("collection"),body.get("recipe"),body.get("preset"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/directions/open")
+def modular_direction_open(body: dict=Body(...)):
+    from . import modular_directions
+    try:return modular_directions.open_view(body.get("collection"),body.get("view"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/directions/motion")
+def modular_direction_motion(body: dict=Body(...)):
+    from . import modular_directions
+    try:return modular_directions.motion(body.get("collection"),body.get("view"),body.get("profile"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/directions/render")
+def modular_direction_render(body: dict=Body(...)):
+    from . import modular_directions
+    try:return modular_directions.render(body.get("collection"),body.get("view"),body.get("profile"),body.get("padding",16),body.get("frame"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/modular/custom_binding")
 def modular_custom_binding(body: dict=Body(...)):
     from . import modular_binding
