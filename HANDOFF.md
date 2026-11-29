@@ -129,3 +129,8 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 ## Phase 67N handoff (2026-11-30 PHT)
 
 67M PR #201 merged after CPU pass at dbbf59b. 67N game-ready multi-clip packages and Godot/Unity slot-aware runtime implemented on phase-67n-game-ready. See docs/phases/PHASE67N.md. CPU/native/desktop acceptance pending. Next 67O after validation and merge.
+
+
+## Phase 67O handoff (2026-11-30 PHT)
+
+67N PR #202 CPU passed and merged at 6e375df. 67O Library integration and decode reuse implemented on phase-67o-library-acceptance; CPU pending. See docs/phases/PHASE67O.md for desktop/GPU/native acceptance checklist. Do not mark desktop acceptance complete until executed.
