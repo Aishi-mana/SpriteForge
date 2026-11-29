@@ -16,14 +16,14 @@ def selections(recipe, names):
         raise ValueError("Select distinct saved outfit names")
     if clean["width"]*clean["height"]*len(names)>8_000_000:
         raise ValueError("Too many large variants; select fewer outfits")
-    return clean, names
+    return clean, images, names
 
 def preview(recipe, names):
-    clean, names = selections(recipe, names)
+    clean, images, names = selections(recipe, names)
     results=[]
     for name in names:
         try:
-            d=ep.preview(clean,name)
+            d=ep.preview_validated(clean,images,name)
             results.append({"name":name,"compatible":d["compatible"],"errors":d["errors"],
                             **({"preview":d["preview"]} if d["compatible"] else {})})
         except ValueError as e:
@@ -33,7 +33,7 @@ def preview(recipe, names):
     return results
 
 def bundle(recipe, names, motion=None):
-    clean,names=selections(recipe,names)
+    clean,images,names=selections(recipe,names)
     if motion is not None:
         if not isinstance(motion,dict):raise ValueError("Invalid motion settings")
         count=modular.integer(motion.get("count",8),1,32,"frame count")
@@ -60,7 +60,7 @@ def bundle(recipe, names, motion=None):
         def png(path,im):
             b=io.BytesIO();im.save(b,"PNG");write(path,b.getvalue())
         for i,name in enumerate(names,1):
-            result=ep.preview(clean,name)
+            result=ep.preview_validated(clean,images,name)
             if not result["compatible"]:raise ValueError(name+": "+"; ".join(result["errors"]))
             variant=result["recipe"]
             # Keep only active layers in each portable variant, while retaining the body rig.
