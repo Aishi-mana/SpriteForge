@@ -115,3 +115,5 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 67H merged at 7681bb40 (CPU passed). 67I equipped modular snapshot integrated with registered Custom Rig timeline on feature branch; [67I](docs/phases/PHASE67I.md). CPU and desktop pending. Rigid template path only; 67J secondary motion, deformation and occlusion next.
 
 67I merged at 5771018a (CPU passed). 67J spring/soft/weighted motion and moving bone masks in custom timeline on feature branch; [67J](docs/phases/PHASE67J.md). CPU and desktop acceptance pending. Next 67K multi-direction modular sprites and animations.
+
+67J merged at 5f4b7341 (CPU passed). 67K four registered directional outfits and shared custom motion on feature branch; [67K](docs/phases/PHASE67K.md). CPU and desktop pending. Next 67L AI-assisted seam and joint correction.
