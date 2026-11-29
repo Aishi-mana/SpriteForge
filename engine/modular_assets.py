@@ -247,6 +247,7 @@ def edit_asset(body,guide,model,ckpt,lora_dir,category,description,view,**settin
 # Profiles map to existing portable recipe categories, not a new recipe schema.
 PROFILES = {
     "armor": ("outfit", "fitted armor plates, articulated joints, empty neck and limb openings", "front", "auto"),
+    "full_outfit": ("outfit", "one coordinated clothing set with upper and lower garments and sleeves as described, no shoes, hair, skin, body or accessories; preserve the pose and limb openings", "front", "auto"),
     "long_hair": ("hair_back", "long flowing rear hair, no face, scalp or body", "behind", "head"),
     "fringe": ("hair_front", "front fringe and bangs, preserve visible facial opening", "front", "head"),
     "full_front_hair": ("hair_front", "one coordinated front hairstyle piece with bangs and both side locks if appropriate, empty face opening, no rear hair or body", "front", "head"),
@@ -277,7 +278,7 @@ def asset_profile(category,profile="auto",hand="right"):
 def specialized_guide(body,category,profile="auto",hand="right"):
     spec=asset_profile(category,profile,hand)
     rect,guide,marks=placement_guide(body,category)
-    if profile not in ("wings","cape","long_hair","weapon","full_front_hair"):
+    if profile not in ("wings","cape","long_hair","weapon","full_front_hair","full_outfit"):
         return rect,guide,marks
     W,H=body.size
     x,y,r,b=marks["body"]; h=b-y; w=r-x
@@ -287,6 +288,8 @@ def specialized_guide(body,category,profile="auto",hand="right"):
         bounds=(x-round(w*.25),marks["shoulders"][1],r+round(w*.25),b)
     elif profile=="long_hair":
         bounds=(x-round(w*.15),y-round(h*.06),r+round(w*.15),b)
+    elif profile=="full_outfit":
+        bounds=(x-round(w*.18),marks["head"][3]-round(h*.05),r+round(w*.18),marks["feet"][1]+round(h*.04))
     elif profile=="full_front_hair":
         hx,hy,hr,hb=marks["head"];hw=hr-hx
         bounds=(hx-round(hw*.45),hy-round(h*.06),hr+round(hw*.45),min(b,hb+round(h*.35)))
