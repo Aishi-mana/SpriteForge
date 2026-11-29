@@ -119,3 +119,8 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 67J merged at 5f4b7341 (CPU passed). 67K four registered directional outfits and shared custom motion on feature branch; [67K](docs/phases/PHASE67K.md). CPU and desktop pending. Next 67L AI-assisted seam and joint correction.
 
 67K merged at e22c8c75 (CPU passed). 67L targeted modular seam masks and reviewed SDXL correction on feature branch; [67L](docs/phases/PHASE67L.md). CPU and desktop/GPU acceptance pending. Next 67M batch outfit and character variants.
+
+
+## Phase 67M handoff (2026-11-30 PHT)
+
+67L PR #200 merged after CPU pass. 67M batch outfit comparison and portable ZIP exports implemented on phase-67m-batch-variants; CPU pending. See docs/phases/PHASE67M.md. Next 67N after validation and merge. Desktop acceptance remains pending.
