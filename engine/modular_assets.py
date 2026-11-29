@@ -253,6 +253,14 @@ PROFILES = {
     "full_front_hair": ("hair_front", "one coordinated front hairstyle piece with bangs and both side locks if appropriate, empty face opening, no rear hair or body", "front", "head"),
     "boots": ("footwear", "paired boots matching each foot angle, no legs or skin", "front", "auto"),
     "weapon": ("accessory", "one held fantasy game weapon aligned to the selected hand, no hand or arm", "front", "r_arm_l"),
+    "shield": ("accessory", "one isolated shield, handle or grip aligned to the selected forearm or hand, no arm or skin", "front", "r_arm_l"),
+    "helmet": ("accessory", "one helmet or headwear piece fitted around the head, no head, face or hair", "front", "head"),
+    "chestplate": ("outfit", "one fitted torso chestplate, empty neck and arm openings, no sleeves or other armor", "front", "torso"),
+    "pauldron": ("outfit", "one shoulder armor plate on the selected canvas side, no arm or other armor", "front", "r_arm_u"),
+    "bracer": ("outfit", "one forearm bracer or gauntlet on the selected canvas side, no hand or skin", "front", "r_arm_l"),
+    "greave": ("outfit", "one lower leg armor greave on the selected canvas side, no leg or other armor", "front", "r_leg_l"),
+    "single_boot": ("footwear", "one boot fitted to the selected canvas-side foot, no leg or other shoe", "front", "r_leg_l"),
+    "belt": ("accessory", "one belt or waist accessory, fitted to pelvis, no clothing or skin", "front", "torso"),
     "wings": ("accessory", "paired wings attached behind the shoulders, no torso or arms", "behind", "torso"),
     "cape": ("accessory", "rear cape attached at shoulders, no neck or torso", "behind", "torso"),
 }
@@ -269,9 +277,13 @@ def asset_profile(category,profile="auto",hand="right"):
     cat,desc,depth,attachment=PROFILES[profile]
     if cat!=category:
         raise ValueError("Asset profile does not match category")
-    if profile=="weapon":
-        attachment="l_arm_l" if hand=="left" else "r_arm_l"
-        desc+="; align grip to the character's "+hand+" hand"
+    side=hand[0]
+    if profile in ("weapon","shield","bracer"):
+        attachment=side+"_arm_l"
+    elif profile=="pauldron":attachment=side+"_arm_u"
+    elif profile in ("greave","single_boot"):attachment=side+"_leg_l"
+    if profile in ("weapon","shield","pauldron","bracer","greave","single_boot"):
+        desc+="; use the "+hand+" side of the reference canvas (rig convention)"
     return {"category":cat,"description":desc,"attachment":attachment,"depth":depth,"profile":profile}
 
 

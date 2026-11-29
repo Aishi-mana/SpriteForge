@@ -1075,7 +1075,11 @@ def modular_generate_asset(b: ModularAsset):
         art="pixel" if recipe["pixel"] else _art_style(b.art_style if b.art_style!="pixel" else "anime")
         guide=None
         if b.fixed_canvas:
-            rect,guide,landmarks=modular_assets.specialized_guide(ref,b.category,b.profile,b.hand)
+            from . import equipment_layout
+            if b.profile in equipment_layout.TARGETS:
+                rect,guide,landmarks=equipment_layout.guide(recipe,ref,b.profile,b.hand)
+            else:
+                rect,guide,landmarks=modular_assets.specialized_guide(ref,b.category,b.profile,b.hand)
         else:
             rect=modular_assets.region(b.category,bb,(recipe["width"],recipe["height"]))
         if b.extraction:
@@ -1108,6 +1112,8 @@ def modular_generate_asset(b: ModularAsset):
         if b.profile!="auto":
             layer.update(attachment=spec["attachment"],occlusion={"depth":spec["depth"],"bones":[]})
         info.update(asset_profile=b.profile,attachment=spec["attachment"],depth=spec["depth"])
+        if b.fixed_canvas and landmarks.get("equipment_target"):
+            info["equipment_target"]=landmarks["equipment_target"]
         # Validate the resulting recipe budget before presenting an addable candidate.
         modular.validate({**recipe,"layers":recipe["layers"]+[layer]})
         preview=modular_assets.candidate_preview(recipe,images,layer,b.replace_category)
