@@ -2,6 +2,7 @@
 import gc
 import time
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 from PIL import Image
 from . import styles, model_families as mf, backend_timing
@@ -83,6 +84,19 @@ def _progress(done,total):
 def _check_cancelled():
     cb=getattr(_job_context,"cancelled",None)
     if cb and cb():raise RuntimeError("Generation cancelled")
+
+
+@contextmanager
+def _generation_slot():
+    """Queued image generation can be cancelled while waiting for another GPU job."""
+    while True:
+        _check_cancelled()
+        if _lock.acquire(timeout=0.2):break
+    try:
+        _check_cancelled()
+        yield
+    finally:
+        _lock.release()
 
 
 def _apply_sampler(pipe):
@@ -239,7 +253,7 @@ def generate(ckpt, lora, lora_w, lora_dir, prompt, negative="", steps=25, cfg=7.
              ip_image=None, ip_scale=0.7, n=1, control_image=None, cn_scale=0.8, cn_dir=None, kind="sprite", art_style="pixel"):
     """Returns [(PIL image, seed), ...]. ip_image = reference sprite, control_image = OpenPose skeleton render."""
     import torch
-    with _lock, backend_timing.measure("image") as timing:
+    with _generation_slot(), backend_timing.measure("image") as timing:
         from . import local_runtime as lr
         _check_cancelled()
         positive,neg=prompt_pair(prompt,negative,bg,kind,art_style)

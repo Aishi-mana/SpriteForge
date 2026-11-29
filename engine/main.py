@@ -12,6 +12,8 @@ import numpy as np
 import hashlib
 from fastapi import Body
 import atexit
+import threading
+from . import video_jobs
 from . import generate as gen, pixelize as px, rig, refine as refiner, projects, exporter, llm, portrait, diag, palettes, templates, directions, jobs, tiles, terrain
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1650,19 +1652,38 @@ def full_frame_video_status():
     return dict(animatediff_video.STATUS if animatediff_video.STATUS["stage"]!="Idle" else wan_video.STATUS)
 
 
+@app.post("/api/full-frame/video/cancel")
+def full_frame_video_cancel(body: dict=Body(...)):
+    try:
+        video_jobs.cancel(body.get("id"))
+        return {"ok":True}
+    except ValueError as e:raise HTTPException(409,str(e))
+
+
 @app.post("/api/full-frame/video/generate")
 def full_frame_video_generate(body: dict=Body(...)):
     from . import full_frame_video
     try:
         from . import wan_video, animatediff_video
         model=body.get("model")
-        if isinstance(model,str) and model.startswith(animatediff_video.PREFIX):
-            raw=animatediff_video.generate(cfg()["models_dir"],body)
-        elif model in (wan_video.MODEL,"wan22-fun5b"):
-            raw=wan_video.run(cfg()["models_dir"],body)
-        else:
-            raw=full_frame_video.generate(cfg()["models_dir"],body)
-        return StreamingResponse(io.BytesIO(raw),media_type="video/mp4")
+        with video_jobs.operation(model) as job:
+            previous=getattr(gen._job_context,"cancelled",None)
+            gen._job_context.cancelled=job["cancel"].is_set
+            try:
+                gen._check_cancelled()
+                if isinstance(model,str) and model.startswith(animatediff_video.PREFIX):
+                    raw=animatediff_video.generate(cfg()["models_dir"],body)
+                elif model in (wan_video.MODEL,"wan22-fun5b"):
+                    raw=wan_video.run(cfg()["models_dir"],body)
+                else:
+                    raw=full_frame_video.generate(cfg()["models_dir"],body)
+                video_jobs.commit(job)
+                return StreamingResponse(io.BytesIO(raw),media_type="video/mp4")
+            except RuntimeError:
+                if job["cancel"].is_set():raise video_jobs.Cancelled("Video generation cancelled; result discarded")
+                raise
+            finally:gen._job_context.cancelled=previous
+    except video_jobs.Cancelled as e:raise HTTPException(409,str(e))
     except ValueError as e:raise HTTPException(400,str(e))
     except RuntimeError as e:raise HTTPException(503,str(e))
     except Exception as e:raise HTTPException(500,"Video generation failed: "+str(e))
@@ -2913,15 +2934,17 @@ def _exec_job(kind, params, inputs, progress):
 
 
 _JOBS = None
+_JOBS_LOCK = threading.Lock()
 
 
 def _jobmgr():
     global _JOBS
-    if _JOBS is None or _JOBS.dir.parent != Path(ROOT):
-        if _JOBS is not None:
-            _JOBS.shutdown()
-        _JOBS = jobs.Manager(ROOT, _exec_job)
-    return _JOBS
+    with _JOBS_LOCK:
+        if _JOBS is None or _JOBS.dir.parent != Path(ROOT):
+            if _JOBS is not None:
+                _JOBS.shutdown()
+            _JOBS = jobs.Manager(ROOT, _exec_job)
+        return _JOBS
 
 
 def _job(fn, *a, **k):
@@ -2993,7 +3016,11 @@ def queue_add(body: dict = Body(...)):
 
 @app.get("/api/queue")
 def queue_state():
-    return _jobmgr().queue()
+    state=_jobmgr().queue()
+    video=video_jobs.snapshot()
+    if video:
+        video["stage"]=full_frame_video_status().get("stage","Idle")
+    return {**state,"video":video,"gpu_busy":gen._lock.locked()}
 
 
 @app.post("/api/queue/pause")

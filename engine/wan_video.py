@@ -175,6 +175,7 @@ def run(root,body):
     success=False
     try:
         import torch,gc
+        gen._check_cancelled()
         if not torch.cuda.is_available():raise RuntimeError("CUDA GPU required")
         gen._cache.update(key=None,pipe=None,cn_name=None);gc.collect();torch.cuda.empty_cache()
         with workspace() as d:
@@ -197,12 +198,14 @@ def run(root,body):
             trace.mark("reference_and_runtime_preparation")
             for name in ("input","output","temp","user"):args.extend(["--"+name+"-directory",str(d/name)])
             env=dict(os.environ,HF_HUB_OFFLINE="1",TRANSFORMERS_OFFLINE="1",PYTHONUNBUFFERED="1",PYTHONIOENCODING="utf-8")
+            gen._check_cancelled()
             with (d/"engine.log").open("w",encoding="utf-8") as log:
                 child=subprocess.Popen(args,cwd=comfy,env=env,stdin=subprocess.DEVNULL,stdout=log,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
                 try:
                     STATUS["stage"]="Starting shared ComfyUI runtime"
                     deadline=time.monotonic()+900
                     while True:
+                        gen._check_cancelled()
                         if child.poll() is not None:raise RuntimeError("ComfyUI startup failed: "+(d/"engine.log").read_text(errors="replace")[-1500:])
                         try:http(port,"/system_stats",timeout=3);break
                         except (OSError,ValueError,RuntimeError):pass
@@ -211,11 +214,13 @@ def run(root,body):
                     trace.mark("runtime_startup")
                     g=C.graph(q,CLIP) if control else graph(q)
                     validate_nodes(port,g)
+                    gen._check_cancelled()
                     pid=http(port,"/prompt",{"prompt":g,"client_id":"spriteforge"},60)["prompt_id"]
                     trace.mark("workflow_validation_and_submission")
                     STATUS["stage"]="Generating spatially guided Wan motion" if control else ("Generating Wan first/last motion" if q["conditioning"]=="flf" else "Generating Wan motion")
                     deadline=time.monotonic()+3600
                     while time.monotonic()<deadline:
+                        gen._check_cancelled()
                         if child.poll() is not None:raise RuntimeError("ComfyUI stopped during generation")
                         entry=http(port,"/history/"+pid).get(pid)
                         if entry:
