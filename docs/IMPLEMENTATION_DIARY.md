@@ -1304,3 +1304,8 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 66F — Animation and rendering performance (2026-11-29 PHT)
 
 66E PR #183 CPU run 46205068442 passed, merged at ba7ff2b. Reuse paired track DOM and selected-cell updates; elapsed-time preview clocks for scenes/custom rig/VFX and final paired hold. Canvas backing reuse and clear; onion scratch reuse with blend reset; lazy full-frame thumbs and decode error. Full-frame PNG/atlas single validation and per-source decoding; WebP list retained. Added mocked JS clock/DOM/canvas and exact pixel export tests, phase notes. JS syntax preflight passed; CPU execution and desktop performance measurement pending. No manual CI dispatch or model/export quality default changes.
+
+
+### Phase 66G — Job coordination and cancellation (2026-11-29 PHT)
+
+66F PR #184 CPU run 46206588516 passed, merged at 52f08f6. Added global queue/GPU/video status, identity-bound transient full-frame video cancellation, Wan cooperative stop via owned runtime cleanup, native video finish/discard, queue capacity and late cancellation publication locking, partial output cleanup and recorded random seed retry, cancellable GPU waiting for queued generation. Existing persistent image queue preserved; no persistent video queue or generic cancellation of other studio GPU calls. Added mocked regression and phase notes; JS syntax preflight passed, CPU and actual Windows/GPU testing pending. No manual CI dispatch or model setting changes.

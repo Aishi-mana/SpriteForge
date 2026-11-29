@@ -133,9 +133,13 @@ class Manager:
         images = images or {}
         if kind == "reference" and not images.get("ref"):
             raise JobError("a reference job needs a reference image")
-        if sum(1 for j in self._all() if j["status"] == "queued") >= MAX_QUEUED:
-            raise JobError(f"the queue is full ({MAX_QUEUED} waiting jobs): wait or cancel some")
         staged = {k: _png_bytes(v) for k, v in images.items() if v and k in ("ref", "pose")}
+        with self.cv:
+            if sum(1 for j in self._all() if j["status"] == "queued") >= MAX_QUEUED:
+                raise JobError(f"the queue is full ({MAX_QUEUED} waiting jobs): wait or cancel some")
+            return self._publish(kind,params,ui,staged,source)
+
+    def _publish(self,kind,params,ui,staged,source):
         jid = self._new_id()
         job = {"id": jid, "kind": kind, "status": "queued", "params": params, "ui": ui or {}, "created": time.time(),
                "started": None, "finished": None, "results": [], "error": None, "fav": False, "note": "",
@@ -189,7 +193,7 @@ class Manager:
                 return self._summary(j)
             if j["status"] == "running":
                 self._cancel_running.add(j["id"])
-                return {**self._summary(j), "note": "will be discarded when the current image finishes"}
+                return {**self._summary(j), "note": "Cancellation requested; stopping at a safe boundary"}
             raise JobError(f"job is already {j['status']}")
 
     def cancel_all(self):
@@ -220,6 +224,7 @@ class Manager:
         s["n_results"] = len(j.get("results") or [])
         s["seeds"] = [(r.get("info") or {}).get("seed") for r in (j.get("results") or [])]
         s["progress"] = self.progress.get(j["id"])
+        s["cancel_requested"] = j["id"] in self._cancel_running
         if thumb and j.get("results"):
             f = self._jdir(j["id"]) / "r0.png"
             s["thumb"] = _enc(f) if f.exists() else None
@@ -290,6 +295,9 @@ class Manager:
         params = json.loads(json.dumps(old["params"]))
         if new_seed:
             params["seed"] = -1
+        elif params.get("seed",-1) in (-1,"-1",None) and old.get("results"):
+            actual=old["results"][0].get("info",{}).get("seed")
+            if isinstance(actual,int) and actual>=0:params["seed"]=actual
         return self.add(old["kind"], params, old.get("ui"), old.get("images"), source=old["id"])
 
     def prune(self):
@@ -345,14 +353,25 @@ class Manager:
         except Exception as e:  # keep the readable message (HTTPException has .detail)
             job["status"] = "cancelled" if jid in self._cancel_running else "error"
             job["error"] = "cancelled while running (results discarded)" if job["status"]=="cancelled" else str(getattr(e, "detail", None) or f"{type(e).__name__}: {e}")
-        job["finished"] = time.time()
-        self._cancel_running.discard(jid)
-        self.progress.pop(jid, None)
-        self._write(job)
-        try:
-            self.prune()
-        except Exception:
-            pass
+        with self.cv:
+            # Cancel and final publication share the same lock; a late request cannot publish a result.
+            if jid in self._cancel_running:
+                job["status"],job["error"]="cancelled","cancelled while running (results discarded)"
+            if job["status"]!="done":
+                job["results"]=[]
+                for pattern in ("r[0-9]*.png","raw[0-9]*.png"):
+                    for path in d.glob(pattern):
+                        try:path.unlink(missing_ok=True)
+                        except OSError:pass
+            # Preserve notes/favourite edits made during the run.
+            current=self._read(jid)
+            job["fav"],job["note"]=current.get("fav",False),current.get("note","")
+            job["finished"] = time.time()
+            self._cancel_running.discard(jid)
+            self.progress.pop(jid, None)
+            self._write(job)
+            try:self.prune()
+            except Exception:pass
 
     def wait_idle(self, timeout=30):
         """Block until nothing is queued or running (used by tests and by 'run and follow')."""
