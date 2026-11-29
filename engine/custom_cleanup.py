@@ -15,7 +15,7 @@ MAX_STAMPS=128
 def settings(value):
     if not isinstance(value,dict):raise ValueError("Invalid cleanup settings")
     mode=value.get("mode","joints")
-    if mode not in ("joints","brush","both"):raise ValueError("Unknown cleanup mask mode")
+    if mode not in ("joints","brush","both","seams","seams_brush"):raise ValueError("Unknown cleanup mask mode")
     radius=modular.integer(value.get("radius",5),1,25,"mask radius")
     strokes=value.get("strokes",[])
     if not isinstance(strokes,list) or len(strokes)>MAX_STAMPS:raise ValueError("At most 128 mask stamps")
@@ -26,9 +26,15 @@ def settings(value):
         clean.append([number(s[0],0,1,"mask x"),number(s[1],0,1,"mask y"),number(s[2],.01,.25,"mask radius")])
     alpha=value.get("alpha_lock",True);palette=value.get("palette_lock",True)
     if not isinstance(alpha,bool) or not isinstance(palette,bool):raise ValueError("Invalid cleanup lock")
-    return dict(mode=mode,radius=radius,strokes=clean,alpha_lock=alpha,palette_lock=palette)
+    result=dict(mode=mode,radius=radius,strokes=clean,alpha_lock=alpha,palette_lock=palette)
+    if mode in ("seams","seams_brush"):
+        from . import modular_seams
+        target=value.get("target","all")
+        if target not in modular_seams.TARGETS:raise ValueError("Unknown modular seam target")
+        result["target"]=target
+    return result
 
-def mask_for(frame,points,opts):
+def mask_for(frame,points,opts,report=None):
     w,h=frame.size;alpha=np.asarray(frame)[...,3]>0
     Y,X=np.ogrid[:h,:w];mask=np.zeros((h,w),bool)
     def disc(x,y,r):return (X+.5-x)**2+(Y+.5-y)**2<=r*r
@@ -36,10 +42,17 @@ def mask_for(frame,points,opts):
         auto=np.zeros_like(mask);r=max(1,opts["radius"]*max(w,h)/100)
         for a,b in points.values():auto|=disc(*a,r);auto|=disc(*b,r)
         mask|=auto & ndi.binary_dilation(alpha,iterations=max(1,round(r/3)))
-    if opts["mode"] in ("brush","both"):
+    if opts["mode"] in ("seams","seams_brush"):
+        from . import modular_seams
+        suggested,rows=modular_seams.analyze(frame,points,opts)
+        mask|=suggested
+        if report is not None:report.extend(rows)
+    if opts["mode"] in ("brush","both","seams_brush"):
         for x,y,r in opts["strokes"]:mask|=disc(x*w,y*h,r*max(w,h))
     if opts["alpha_lock"]:mask&=alpha
-    if not mask.any():raise ValueError("Mask is empty; paint on the sprite or adjust joint radius")
+    if not mask.any():
+        if opts["mode"] in ("seams","seams_brush"):raise ValueError("No repair hints in selected region; try seams + brush, unlock alpha for small gaps, or adjust radius")
+        raise ValueError("Mask is empty; paint on the sprite or adjust joint radius")
     if mask.mean()>.55:raise ValueError("Mask covers more than 55% of frame; reduce brush or joint radius")
     return mask
 
@@ -52,7 +65,11 @@ def prepare(body):
     stamp=body.get("fingerprint")
     if stamp is not None and stamp!=meta["fingerprint"]:raise ValueError("Timeline changed; render again")
     opts=settings(body.get("mask",{}))
-    frame=frames[0];mask=mask_for(frame,meta["joints"][0],opts)
+    rows=[]
+    if opts["mode"] in ("seams","seams_brush") and not body.get("profile",{}).get("modular_recipe"):
+        raise ValueError("Seam suggestions require an equipped modular Custom Rig; use normal joint or brush masks otherwise")
+    frame=frames[0];mask=mask_for(frame,meta["joints"][0],opts,rows)
+    if opts["mode"] in ("seams","seams_brush"):meta["seam_suggestions"]=rows
     return frame,mask,opts,meta
 
 def cleanup(frame,mask,opts,inpaint_fn,ckpt,lora,lora_w,lora_dir,prompt,negative,strength,steps,cfg,seed,size,pixel,art_style):

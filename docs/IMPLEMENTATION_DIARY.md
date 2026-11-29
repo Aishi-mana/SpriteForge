@@ -1372,3 +1372,7 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 67K — Multi-direction modular sprites and animations (2026-11-30 PHT)
 
 67J PR #198 CPU run 46309604320 passed and merged at 5f4b7341. Added four project-persistent registered direction recipe snapshots, exact template identity validation, matching procedural view creation and view selector synchronization, independent equipment capture, same-view motion reuse or stable-ID local rotation/IK retarget, per-view clip preview/playback and first-frame comparison, confirmed Custom Rig handoff. Collection budget and stale result guards. No automatic AI cross-view asset synthesis, mirrored sides or combined directional sheets. CPU/UI regression tests and phase notes added; JS syntax passed, CPU and desktop acceptance pending. No manual CI dispatch.
+
+### Phase 67L — AI-assisted seam and joint correction (2026-11-30 PHT)
+
+67K PR #199 CPU run 46315116225 passed and merged at e22c8c75. Added modular posed-joint seam hints (local color edges/small gaps), eight targeted joint groups, seam+brush masks, report and exact mask overlay on generated candidates, existing guarded SDXL inpainting with seam guidance and mask freshness checks. Existing accepted baked-frame playback/export and undo preserved, source assets and keys unchanged. Heuristic hints only; no cross-frame propagation or source-layer repair. CPU regressions with mocked AI and phase notes added; JS syntax passed, CPU and desktop/GPU acceptance pending. No manual CI dispatch.

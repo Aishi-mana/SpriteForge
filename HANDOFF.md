@@ -117,3 +117,5 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 67I merged at 5771018a (CPU passed). 67J spring/soft/weighted motion and moving bone masks in custom timeline on feature branch; [67J](docs/phases/PHASE67J.md). CPU and desktop acceptance pending. Next 67K multi-direction modular sprites and animations.
 
 67J merged at 5f4b7341 (CPU passed). 67K four registered directional outfits and shared custom motion on feature branch; [67K](docs/phases/PHASE67K.md). CPU and desktop pending. Next 67L AI-assisted seam and joint correction.
+
+67K merged at e22c8c75 (CPU passed). 67L targeted modular seam masks and reviewed SDXL correction on feature branch; [67L](docs/phases/PHASE67L.md). CPU and desktop/GPU acceptance pending. Next 67M batch outfit and character variants.
