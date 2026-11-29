@@ -1340,3 +1340,7 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 67C — Body-part separation and reconstruction (2026-11-30 PHT)
 
 67B PR #190 CPU run 46215778908 passed, merged at 9661ac2b. Added deterministic 14-part template extraction with exact visible-alpha partition, independent procedural joint geometry and inferred masks, full-canvas part pivots and portable ZIP, Modular draft inspection and stale-source guard. Original and current recipe unchanged; edited/imported art rejected, AI inpainting and binding not implemented. Added CPU regressions, phase notes and roadmap; CPU and desktop validation pending. No manual CI dispatch.
+
+### Phase 67D — Shared skeleton and automatic binding (2026-11-30 PHT)
+
+67C PR #191 CPU run 46283058423 passed and merged at 01d2ec8c. Added geometry-derived 20-bone connected skeleton and explicit 14-part rigid binding via existing Custom Rig, exact original at zero rotation, independent reconstructed cutouts during motion, shared timeline renderer and project/profile persistence. Locked template geometry/source and mesh weights; existing modular recipe untouched, confirmation before replacing custom rig and clip library. Regression tests and phase notes added; CPU and desktop validation pending. Imported/edited art, equipment binding and dynamic depth not implemented. No manual CI dispatch.

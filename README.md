@@ -111,3 +111,5 @@ The existing Modular workspace now has a guided production workflow (67A feature
 67B adds adjustable deterministic body templates, rectangular canvases, template joint guides and preset interchange; see [67B](docs/phases/PHASE67B.md). CPU and desktop acceptance pending.
 
 67C adds template-only registered body-part inspection, visible-source and reconstructed geometry PNGs, inferred masks and portable ZIP; see [67C](docs/phases/PHASE67C.md). CPU and desktop acceptance pending; edited artwork segmentation and binding are not implemented.
+
+67D binds unchanged procedural body parts to a geometry-derived Custom Rig and existing timeline, retaining the rest source and template profile; see [67D](docs/phases/PHASE67D.md). CPU and desktop acceptance pending.
