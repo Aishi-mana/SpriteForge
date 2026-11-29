@@ -197,3 +197,59 @@ func load_loadout(path: String = "user://spriteforge_loadout.json") -> bool:
 	visibility=next
 	_apply()
 	return true
+
+# Load named clips from one exported package, retaining equipment across switches.
+var package: Dictionary = {}
+var package_dir: String = ""
+
+func load_package(path: String) -> bool:
+	var m = _json(path)
+	if not m is Dictionary or m.get("format")!="spriteforge_modular_game" or m.get("version")!=1 or not m.get("clips") is Array:
+		return false
+	var entries: Dictionary = {}
+	for entry in m.clips:
+		if not entry is Dictionary or not entry.get("name") is String:
+			return false
+		var key: String = entry.name
+		if not key.is_valid_identifier() or entries.has(key) or entry.get("manifest")!="clips/"+key+"/manifest.json":
+			return false
+		entries[key]=entry.manifest
+	if not entries.has(m.get("default_clip","")):
+		return false
+	var folder = path.get_base_dir()
+	if not load_clip(folder.path_join(entries[m.default_clip]),false):
+		return false
+	package=entries
+	package_dir=folder
+	return true
+
+func play_clip(name: String) -> bool:
+	return package.has(name) and load_clip(package_dir.path_join(package[name]))
+
+func apply_outfit(name: String) -> bool:
+	for preset in clip.get("outfit_presets",[]):
+		if preset.name!=name:
+			continue
+		for id in preset.layers:
+			if not nodes.has(id) or id==clip.body_layer:
+				return false
+		for id in nodes:
+			visibility[id]=id==clip.body_layer or id in preset.layers
+		_apply()
+		return true
+	return false
+
+func equip_slot(id: String) -> bool:
+	if not nodes.has(id) or id==clip.get("body_layer"):
+		return false
+	var slot = "none"
+	for l in clip.layers:
+		if l.id==id:
+			slot=l.get("slot","none")
+	if slot not in ["none","hair","clothing","accessory"]:
+		for l in clip.layers:
+			if l.id!=clip.body_layer and l.get("slot","none")==slot:
+				visibility[l.id]=false
+	visibility[id]=true
+	_apply()
+	return true
