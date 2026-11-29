@@ -2368,6 +2368,12 @@ class BodyBaseParams(BaseModel):
     size: int = 128
     color: str = "#C6A58B"
     pixel: bool = True
+    aspect: str = "square"
+    head_scale: float = 1.
+    shoulder_scale: float = 1.
+    hip_scale: float = 1.
+    leg_scale: float = 1.
+    limb_scale: float = 1.
 
 
 @app.post("/api/character/body_base")
@@ -2375,9 +2381,10 @@ def character_body_base(p: BodyBaseParams):
     from . import body_base
     try:
         im=body_base.render(**p.model_dump())
+        guide=body_base.describe(p.model_dump())
     except ValueError as e:
         raise HTTPException(400,str(e))
-    return {"sprite":b64(im),"size":list(im.size),"preset":p.model_dump()}
+    return {"sprite":b64(im),**guide}
 
 
 class CharacterArtParams(GenParams):

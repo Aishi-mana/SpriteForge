@@ -97,3 +97,5 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 ## Phase 67 — Modular production
 
 67A guided workspace on feature branch; CPU and desktop acceptance pending. Existing recipe and endpoints retained. See [67A](docs/phases/PHASE67A.md) and roadmap; 67B base generation/proportions next.
+
+67A merged at e2f7b51 (CPU passed). 67B body templates/proportions on feature branch; see [67B](docs/phases/PHASE67B.md). CPU and desktop acceptance pending. 67C separation next.
