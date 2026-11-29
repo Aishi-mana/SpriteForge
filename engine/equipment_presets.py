@@ -79,6 +79,11 @@ def capture(recipe,name):
 
 def preview(recipe,name):
     clean,images=modular.validate(recipe)
+    return preview_validated(clean,images,name)
+
+def preview_validated(clean,images,name,render=True):
+    """Internal helper: validated inputs only; reuse decoded images without mutating source."""
+    clean={**clean,"layers":[dict(l) for l in clean["layers"]]}
     if not isinstance(name,str):raise ValueError("Choose an outfit preset")
     p=next((p for p in clean.get("outfit_presets",[]) if p["name"]==name),None)
     if p is None:raise ValueError("Outfit preset not found")
@@ -97,5 +102,6 @@ def preview(recipe,name):
     issues=conflicts(clean["layers"])
     for item in issues:errors.append("Exclusive slot conflict: "+item["slot"]+" ("+", ".join(item["layers"])+")")
     if errors:return {"compatible":False,"errors":errors,"conflicts":issues}
-    return {"compatible":True,"errors":[],"conflicts":[],"recipe":clean,
-            "preview":modular.png_uri(modular.composite(clean,images))}
+    result={"compatible":True,"errors":[],"conflicts":[],"recipe":clean}
+    if render:result["preview"]=modular.png_uri(modular.composite(clean,images))
+    return result
