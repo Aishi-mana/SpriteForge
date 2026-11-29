@@ -32,10 +32,16 @@ def export(root,output,entry_id=None):
         with zipfile.ZipFile(output,"w",compression=zipfile.ZIP_STORED) as z:
             for meta in rows:
                 key=meta["id"];p=L._entry(root,key);files={}
-                for name in _names(meta):
+                names=_names(meta)
+                recorded=meta.get("integrity")
+                if recorded is not None and (not isinstance(recorded,dict) or set(recorded)!=set(names[1:])):
+                    raise ValueError("Invalid stored asset checksum manifest: "+key)
+                for name in names:
                     f=p/name
-                    if not f.is_file() or f.is_symlink() or f.stat().st_size>LIMITS[name]:raise ValueError("Invalid stored asset file")
+                    if not f.is_file() or f.is_symlink() or not 0<f.stat().st_size<=LIMITS[name]:raise ValueError("Invalid stored asset file: "+key+"/"+name)
                     files[name]={"bytes":f.stat().st_size,"sha256":_digest(f)}
+                    if name!="meta.json" and recorded is not None and recorded[name]!=files[name]:
+                        raise ValueError("Stored asset checksum mismatch: "+key+"/"+name+"; run Check library integrity")
                     z.write(f,key+"/"+name)
                 manifest["entries"][key]=files
             z.writestr("manifest.json",json.dumps(manifest,separators=(",",":")))
@@ -143,7 +149,7 @@ def restore(root,source):
                 elif parent:
                     m.pop("parent_id");m.pop("relation");detached+=1
                 m["id"]=mapping[key]
-                (stage/key/"meta.json").write_text(json.dumps(m,ensure_ascii=False),encoding="utf-8")
+                L._seal(stage/key,m)
             published=[]
             try:
                 for key,new in mapping.items():

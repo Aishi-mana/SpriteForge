@@ -97,3 +97,8 @@ The implementation baseline is **Phase 61Q-F**, merged 2026-11-27 at `0f3df14f42
 ## Unified Asset Library milestone (Phase 65)
 
 65A–H merged, including backup PR #177 (CPU run 46176698217 successful). 65I integration fixes and desktop acceptance checklist on feature branch; CPU and actual Windows desktop/GPU verification pending. See [65I acceptance](docs/phases/PHASE65I.md) and [living diary](docs/IMPLEMENTATION_DIARY.md). Packaging remains on hold.
+
+
+## Phase 66 — Full-system usability, performance and stability (2026-11-29 PHT)
+
+66A–I merged with CPU validation. 66J integration stress and desktop acceptance checklist prepared; CPU validation for final PR pending. Actual Windows desktop/GPU/quality, performance and native engine import acceptance not yet executed. See [Phase 66J](docs/phases/PHASE66J.md) and [living diary](docs/IMPLEMENTATION_DIARY.md). Packaging remains on hold.
