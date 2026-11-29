@@ -161,4 +161,25 @@ User elected to implement 64 before 65. Both roadmaps retained for chat handoff.
 
 ## Phase 66 — Full-system usability, performance and stability (2026-11-29 PHT)
 
-66A–I merged with CPU validation. 66J integration stress and desktop acceptance checklist prepared; CPU validation for final PR pending. Actual Windows desktop/GPU/quality, performance and native engine import acceptance not yet executed. See [Phase 66J](phases/PHASE66J.md) and [living diary](IMPLEMENTATION_DIARY.md). Packaging remains on hold.
+66A–J merged with CPU validation; final PR #188 run 46211531535 passed and merged at 0686e3b. Actual Windows desktop/GPU/quality, performance and native engine import acceptance not yet executed. See [Phase 66J](phases/PHASE66J.md) and [living diary](IMPLEMENTATION_DIARY.md). Packaging remains on hold.
+
+
+## Phase 67 — Modular character production & animation (user-approved)
+
+Build on existing Modular, Custom rig, asset generation and Unified Asset Library, not a new isolated studio. Fixed shared rest canvas and body identity; independent artwork parts, reusable joints and clips, non-destructive approval, and compatible equipment. Distinguish existing standard modular motion from future custom timeline and full-frame AI animation. Exact anatomical fit, hidden-region reconstruction and automatic segmentation require review.
+
+- 67A — Unified modular production workspace (feature branch).
+- 67B — Base body generation and proportions.
+- 67C — Body-part separation and hidden-region reconstruction.
+- 67D — Shared skeleton, joint placement and automatic binding.
+- 67E — AI hair generation and segmented hair layouts.
+- 67F — AI clothing generation and garment separation.
+- 67G — Weapons, armor and accessory attachments.
+- 67H — Equipment slots, outfit presets and compatibility.
+- 67I — Custom joint animation and modular timeline integration.
+- 67J — Hair and clothing secondary motion, deformation and occlusion.
+- 67K — Multi-direction modular sprites and animations.
+- 67L — AI-assisted seam and joint correction.
+- 67M — Batch outfit and character variants.
+- 67N — Modular game-ready exports and runtime integration.
+- 67O — Asset Library integration, optimization and desktop validation.

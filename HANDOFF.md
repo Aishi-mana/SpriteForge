@@ -91,4 +91,9 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 
 ## Phase 66 — Full-system usability, performance and stability (2026-11-29 PHT)
 
-66A–I merged with CPU validation. 66J integration stress and desktop acceptance checklist prepared; CPU validation for final PR pending. Actual Windows desktop/GPU/quality, performance and native engine import acceptance not yet executed. See [Phase 66J](docs/phases/PHASE66J.md) and [living diary](docs/IMPLEMENTATION_DIARY.md). Packaging remains on hold.
+66A–J merged with CPU validation; final PR #188 run 46211531535 passed and merged at 0686e3b. Actual Windows desktop/GPU/quality, performance and native engine import acceptance not yet executed. See [Phase 66J](docs/phases/PHASE66J.md) and [living diary](docs/IMPLEMENTATION_DIARY.md). Packaging remains on hold.
+
+
+## Phase 67 — Modular production
+
+67A guided workspace on feature branch; CPU and desktop acceptance pending. Existing recipe and endpoints retained. See [67A](docs/phases/PHASE67A.md) and roadmap; 67B base generation/proportions next.
