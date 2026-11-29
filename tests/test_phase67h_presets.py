@@ -31,4 +31,27 @@ with zipfile.ZipFile(io.BytesIO(M.bundle(clean))) as z:
 bad=copy.deepcopy(clean);bad["layers"][1]["id"]=bad["layers"][0]["id"]
 try:M.validate(bad);ok(False,"duplicate layer ID")
 except ValueError:ok(True,"duplicate ID rejected")
+asset=asset_library.save(root,{"kind":"asset","name":"Sword copy","recipe":clean,"index":next(i for i,l in enumerate(clean["layers"]) if l["name"]=="Renamed sword")})
+copied=asset_library.apply(root,asset["id"],clean,True)
+ok(len(copied["layers"])==len(clean["layers"])+1 and any(l.get("slot")=="right_hand" and "id" not in l for l in copied["layers"]),"library copy preserves slot but receives new ID in UI")
+legacy={"layers":[{"category":"body","name":"legacy","image":recipe["layers"][0]["image"]}]}
+ok("id" not in M.validate(legacy)[0]["layers"][0],"legacy recipe accepted unchanged")
+import subprocess
+ui=(ROOT/"ui/index.html").read_text(encoding="utf-8")
+block=ui.split("/* SLOT67-START */")[1].split("/* SLOT67-END */")[0]
+js="""
+const assert=require('assert');const crypto=require('crypto').webcrypto;
+const nodes={slot67List:{value:'travel'}};
+const $=id=>nodes[id]||(nodes[id]={value:'',disabled:false});
+const MD={revision:1,epoch:1,recipe:{layers:[{category:'body',visible:true,opacity:100},{category:'accessory',name:'sword',slot:'right_hand',visible:true,opacity:100},{category:'accessory',name:'shield',slot:'right_hand',visible:true,opacity:100}]}};
+const maStamp=()=>JSON.stringify(MD.recipe);
+"""+block+"""
+slot67Ids();const ids=MD.recipe.layers.map(l=>l.id);assert(new Set(ids).size===3);slot67Ids();assert.deepStrictEqual(ids,MD.recipe.layers.map(l=>l.id));
+assert(slot67Conflicts(MD.recipe.layers).length===1);
+MD.recipe.layers[2].visible=false;assert(slot67Conflicts(MD.recipe.layers).length===0);
+const p={rev:1,epoch:1,name:'travel',stamp:maStamp()};assert(slot67Fresh(p));
+MD.recipe.layers[1].name='changed';assert(!slot67Fresh(p));
+"""
+res=subprocess.run(["node","-e",js],capture_output=True,text=True)
+ok(res.returncode==0,"stable UI IDs and compatibility freshness: "+res.stderr[-500:])
 done("test_phase67h_presets")

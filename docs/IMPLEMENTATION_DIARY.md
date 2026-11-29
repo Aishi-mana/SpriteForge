@@ -1356,3 +1356,7 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 67G — Weapons, armor and accessory attachments (2026-11-30 PHT)
 
 67F PR #194 CPU run 46305078837 passed and merged at aa6bbc93. Added individual equipment profiles, matching saved or estimated modular joint targets, canvas-side selection, registered guide and source-anchor click/numeric alignment with existing staged review (scale/flip-aware). Equipment selection defaults to independent add; explicit category hide remains. Existing recipe stores standard attachment and reviewed transforms, not anchor metadata; no new AI model, slot system, shared custom rig binding or physics. Regression tests and phase notes added; JS syntax passed, CPU and desktop/GPU validation pending. No manual CI dispatch.
+
+### Phase 67H — Equipment slots, outfit presets and compatibility (2026-11-30 PHT)
+
+67G PR #195 CPU run 46305629578 passed and merged at 222c8da8. Added optional stable layer IDs, suggested/manual equipment slots, exclusive conflict summary and slot-aware equip, named body-specific visibility loadouts with compatibility preview and stale-review guard, project/recipe/character library persistence. Imported asset copies preserve slots but receive new IDs. Presets reference existing artwork, not historical transforms or independent snapshots; geometry collision/retargeting not implemented. CPU/UI regression tests and phase notes added; JS syntax passed, CPU and desktop pending. No manual CI dispatch.
