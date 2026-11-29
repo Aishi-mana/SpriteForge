@@ -2316,8 +2316,8 @@ function hair67Reset(){H67.ticket++;H67.passes=null;H67.candidate=null;H67.stamp
 function hair67Refresh(){const ready=!!H67.candidate,fresh=hair67Fresh(),settings=ready&&H67.candidate.width===Number($('hair67Width').value)&&H67.candidate.replace===$('hair67Replace').checked;
  const body=MD.recipe.layers.filter(l=>l.category==='body'&&l.visible&&l.opacity>0).length===1;
  $('hair67Go').disabled=H67.busy||MA.busy||G67.busy||!body||MD.recipe.layers.length>20;
- $('hair67Cancel').disabled=!H67.busy;$('hair67Accept').disabled=H67.busy||!ready||!fresh||!settings;
- $('hair67Resplit').disabled=H67.busy||!H67.passes||!fresh;$('hair67Discard').disabled=H67.busy;
+ $('hair67Cancel').disabled=!H67.busy;$('hair67Accept').disabled=H67.busy||G67.busy||!ready||!fresh||!settings;
+ $('hair67Resplit').disabled=H67.busy||G67.busy||!H67.passes||!fresh;$('hair67Discard').disabled=H67.busy;
  show('hair67Review',ready);
  if(ready&&!fresh)$('hair67Status').textContent='Recipe changed; discard or regenerate hairstyle.';
 }
@@ -2346,8 +2346,8 @@ async function hair67Generate(){if(H67.busy||MA.busy||G67.busy)return;await plCa
  }catch(e){if(live())$('hair67Status').textContent='Hairstyle failed: '+e.message}
  finally{H67.busy=false;if(!live()){$('hair67Status').textContent='Hairstyle request cancelled or recipe changed; nothing applied.'}hair67Refresh();maShow()}
 })}
-async function hair67Resplit(){if(H67.busy||!H67.passes||!hair67Fresh())return;const ticket=H67.ticket;H67.busy=true;hair67Refresh();try{await hair67Stage(ticket)}catch(e){if(ticket===H67.ticket)$('hair67Status').textContent='Split review failed: '+e.message}finally{H67.busy=false;hair67Refresh();maShow()}}
-function hair67Accept(){const c=H67.candidate;if(!c||H67.busy||!hair67Fresh()||c.width!==Number($('hair67Width').value)||c.replace!==$('hair67Replace').checked)return;
+async function hair67Resplit(){if(H67.busy||G67.busy||!H67.passes||!hair67Fresh())return;const ticket=H67.ticket;H67.busy=true;hair67Refresh();try{await hair67Stage(ticket)}catch(e){if(ticket===H67.ticket)$('hair67Status').textContent='Split review failed: '+e.message}finally{H67.busy=false;hair67Refresh();maShow()}}
+function hair67Accept(){const c=H67.candidate;if(!c||H67.busy||G67.busy||!hair67Fresh()||c.width!==Number($('hair67Width').value)||c.replace!==$('hair67Replace').checked)return;
  MD.recipe=c.recipe;MD.selected=MD.recipe.layers.findIndex(l=>l.visible&&l.name===c.layers[0].name);hair67Reset();mdRefresh();$('hair67Status').textContent='Hairstyle accepted. Edit each section in the normal layer stack.';
 }
 $('hair67Width').oninput=hair67Refresh;$('hair67Replace').onchange=hair67Refresh;

@@ -31,6 +31,11 @@ d=G.stage(recipe,source,mode="pants",waist_shift=10,sleeve_bias=130,replace=Fals
 ok(d["info"]["waist"]>plan["joints"]["pelvis"][1],"adjustable waist")
 ok(next(l for l in d["recipe"]["layers"] if l["name"]=="old outfit")["visible"],"keep old outfit option")
 ok(A.asset_profile("outfit","full_outfit")["attachment"]=="auto","generation profile")
+parts,_=G.split(outfit,plan["joints"],plan["body"],"pants")
+ok(all(parts[n].getpixel((30,110))[3]==0 for n in G.ARMS),"distant hem not assigned to sleeves")
+ok(sum(parts[n].getpixel((30,110))[3] for n in G.LEGS)==180,"lower garment pixel assigned once")
+stale={**recipe,"rig":{**recipe["rig"],"body_key":"0"*64}}
+ok(G.plan(stale)["joint_source"]=="estimated_joints","stale saved joints not used")
 for bad in ({**recipe,"layers":[]},{**recipe,"layers":recipe["layers"]*6}):
     try:main.modular_garment_plan({"recipe":bad,"mode":"pants"});ok(False,"reject invalid plan")
     except HTTPException as e:ok(e.status_code==400,"reject invalid plan")

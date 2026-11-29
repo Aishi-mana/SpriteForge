@@ -57,9 +57,16 @@ def split(outfit,joints,body_box,mode="continuous",waist_shift=0,sleeve_bias=100
     for n in ARMS:
         _,a,b,_,_,_=rig.BONES[rig.BONE_IDX[n]]
         d=dist(a,b,bias)
-        take=d<best;labels[take]=names.index(n);best[take]=d[take]
-    # The lower section takes non-sleeve pixels below the waist. Arms may extend below it.
-    lower=(y>=waist)&(labels==0)
+        # A sleeve must be near its own joint segment, not simply the
+        # closest arm in a distant skirt hem or trouser leg.
+        limit=(body_box[3]-body_box[1])*.14
+        take=(d<best)&(d<=limit*limit);labels[take]=names.index(n);best[take]=d[take]
+    # Arms can extend below the waist; compare with leg guides before assigning.
+    leg_distance=np.full((h,w),np.inf,np.float32)
+    for n in LEGS:
+        _,a,b,_,_,weight=rig.BONES[rig.BONE_IDX[n]]
+        leg_distance=np.minimum(leg_distance,dist(a,b,weight))
+    lower=(y>=waist)&((labels==0)|(leg_distance<best))
     if mode=="continuous":
         labels[lower]=names.index("lower")
     else:
