@@ -124,3 +124,8 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 ## Phase 67M handoff (2026-11-30 PHT)
 
 67L PR #200 merged after CPU pass. 67M batch outfit comparison and portable ZIP exports implemented on phase-67m-batch-variants; CPU pending. See docs/phases/PHASE67M.md. Next 67N after validation and merge. Desktop acceptance remains pending.
+
+
+## Phase 67N handoff (2026-11-30 PHT)
+
+67M PR #201 merged after CPU pass at dbbf59b. 67N game-ready multi-clip packages and Godot/Unity slot-aware runtime implemented on phase-67n-game-ready. See docs/phases/PHASE67N.md. CPU/native/desktop acceptance pending. Next 67O after validation and merge.
