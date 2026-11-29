@@ -5,7 +5,7 @@ import threading
 from contextlib import contextmanager
 from pathlib import Path
 from PIL import Image
-from . import styles, model_families as mf, backend_timing
+from . import styles, model_families as mf, backend_timing, recovery
 
 _lock = threading.Lock()
 _job_context = threading.local()
@@ -97,6 +97,23 @@ def _generation_slot():
         yield
     finally:
         _lock.release()
+
+
+@contextmanager
+def _recover_pipeline(torch,operation):
+    """Run inside the GPU lock, covering loading, setup and inference."""
+    try:
+        yield
+    except Exception as exc:
+        _cache.update(key=None,pipe=None,cn_name=None)
+        cleaned=True
+        try:
+            gc.collect()
+            torch.cuda.empty_cache()
+        except Exception:
+            cleaned=False
+        recovery.record(operation,exc,"cache cleared" if cleaned else "cache cleared; allocator cleanup failed")
+        raise
 
 
 def _apply_sampler(pipe):
@@ -253,7 +270,7 @@ def generate(ckpt, lora, lora_w, lora_dir, prompt, negative="", steps=25, cfg=7.
              ip_image=None, ip_scale=0.7, n=1, control_image=None, cn_scale=0.8, cn_dir=None, kind="sprite", art_style="pixel"):
     """Returns [(PIL image, seed), ...]. ip_image = reference sprite, control_image = OpenPose skeleton render."""
     import torch
-    with _generation_slot(), backend_timing.measure("image") as timing:
+    with _generation_slot(), _recover_pipeline(torch,"image generation"), backend_timing.measure("image") as timing:
         from . import local_runtime as lr
         _check_cancelled()
         positive,neg=prompt_pair(prompt,negative,bg,kind,art_style)
@@ -316,11 +333,7 @@ def generate(ckpt, lora, lora_w, lora_dir, prompt, negative="", steps=25, cfg=7.
                 _progress(i+1,n)
                 torch.cuda.empty_cache()
         except Exception:
-            # a failed run (e.g. OOM) can leave offload hooks half-applied: drop the pipeline so the next try starts clean
             pipe = None
-            _cache.update(key=None, pipe=None, cn_name=None)
-            gc.collect()
-            torch.cuda.empty_cache()
             raise
         timing.mark("sampling_decode_and_cache_release")
         return outs
@@ -357,7 +370,7 @@ def _load_inpaint(ckpt, lora, lora_w, lora_dir, use_ip=False):
 def smoke_test(ckpt, lora, lora_dir):
     """Diagnostics: load SDXL (+LoRA) and render 4 steps at 512 px. Reports load time, run time and peak VRAM."""
     import torch
-    with _lock:
+    with _generation_slot(), _recover_pipeline(torch,"GPU test"):
         try:
             t0 = time.time()
             pipe = _load(ckpt, lora, 1.0, lora_dir, False, False, None)
@@ -372,9 +385,6 @@ def smoke_test(ckpt, lora, lora_dir):
                     "total_vram_gb": round(torch.cuda.get_device_properties(0).total_memory / 2**30, 1)}
         except Exception:
             pipe = None
-            _cache.update(key=None, pipe=None, cn_name=None)
-            gc.collect()
-            torch.cuda.empty_cache()
             raise
 
 
@@ -382,7 +392,7 @@ def inpaint(ckpt, lora, lora_w, lora_dir, prompt, negative, image, mask, strengt
             bg="magenta", kind="sprite", ip_image=None, ip_scale=0.7, art_style="pixel"):
     """Repaint only the white area of `mask` (low strength = stay close to what is there). Returns a PIL RGB image."""
     import torch
-    with _lock:
+    with _generation_slot(), _recover_pipeline(torch,"inpainting"):
         _check_cancelled()
         pipe = _load_inpaint(ckpt, lora, lora_w, lora_dir, ip_image is not None)
         _apply_sampler(pipe)
@@ -400,9 +410,6 @@ def inpaint(ckpt, lora, lora_w, lora_dir, prompt, negative, image, mask, strengt
             return out
         except Exception:
             pipe = None
-            _cache.update(key=None, pipe=None, cn_name=None)
-            gc.collect()
-            torch.cuda.empty_cache()
             raise
 
 
@@ -441,7 +448,7 @@ def resource_status(torch_module=None):
     key = _cache.get("key")
     result = {"busy": _lock.locked(), "cached": _cache.get("pipe") is not None,
               "checkpoint": Path(key[0]).name if key else None,
-              "dependencies": versions, "cuda": False, "memory": None, "ram": ram_status(), "backend_timings": backend_timing.snapshot()}
+              "dependencies": versions, "cuda": False, "memory": None, "ram": ram_status(), "backend_timings": backend_timing.snapshot(), "recent_recovery": recovery.recent()}
     try:
         if torch_module is None:
             import torch as torch_module

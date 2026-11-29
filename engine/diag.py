@@ -398,8 +398,15 @@ def build_text(checks, root):
 
 
 def run_checks(root, models_dir, llm_state):
-    checks = check_system(root) + check_config(root) + check_gpu() + check_models(models_dir) + check_downloads(models_dir) \
+    from . import generate as gen, recovery
+    if gen._lock.acquire(blocking=False):
+        try:gpu_checks=check_gpu()
+        finally:gen._lock.release()
+    else:gpu_checks=[C("GPU","GPU math test","info","Skipped while AI engine is busy","Retry checks after generation finishes")]
+    checks = check_system(root) + check_config(root) + gpu_checks + check_models(models_dir) + check_downloads(models_dir) \
         + check_assistant(llm_state, Path(root) / "llm.log") + selftests(root)
+    for event in recovery.recent():
+        checks.append(C("Recovery",event["operation"],"info",event["code"]+(" · "+event["cleanup"] if event["cleanup"] else ""),event["hint"]))
     text = build_text(checks, root)
     try:
         (Path(root) / "diagnostics.txt").write_text(text)

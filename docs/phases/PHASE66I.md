@@ -1,0 +1,7 @@
+# Phase 66I — Diagnostics and automatic recovery
+
+- Classify common errors with actionable recovery guidance; retain original exception. Bounded in-session recovery events contain category, operation and cleanup outcome rather than raw prompts or paths.
+- Native generation, inpainting and diagnostic pipeline setup/inference failures clear cached pipeline state under the GPU lock. Best-effort allocator cleanup does not mask original error. No automatic retry, model switch or sampling change. CUDA context corruption can still require restart.
+- Queue bookkeeping failures pause worker, retain pending terminal record in memory and explicitly report unsaved history. Resume first retries metadata publication, without repeating generation. Start-write failure interrupts job without executing inference. Pending records protected from deletion, edits, retry and pruning. Closing before persistence succeeds may lose in-memory state; restart recovery remains interrupted-job handling.
+- Shared toolbar reports connection loss, storage failure and worker status. Poll timeout applies only to queue read. History shows guidance and pending persistence. Diagnostics adds recovery events and explicit idle resource release, skips GPU math while engine busy. GPU benchmark checks busy before starting; underlying shared lock still serializes.
+- Added mocked cleanup error, classification and queue disk failure/resume regressions. JS syntax passed; CPU and real Windows/GPU acceptance pending. No automatic restart, unrelated process termination or user asset deletion.

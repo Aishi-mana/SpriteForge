@@ -14,6 +14,7 @@ testable with a fake executor. Jobs that were queued/running when the app closed
 import base64, copy, io, json, re, shutil, threading, time
 from pathlib import Path
 from PIL import Image
+from . import recovery
 
 KINDS = ("generate", "reference")
 ACTIVE = ("queued", "running")
@@ -58,6 +59,8 @@ class Manager:
         self.executor = executor
         self.cv = threading.Condition()
         self.paused = False
+        self.storage_error = None
+        self._pending_writes = {}
         self.running = None          # job id
         self.progress = {}           # id -> [done, total]
         self._seq = 0
@@ -110,7 +113,21 @@ class Manager:
                 j = copy.deepcopy(j)
                 j["status"] = "interrupted"
                 j["error"] = "the app was closed before this job finished"
-                self._write(j)
+                j["finished"]=time.time()
+                self._persist_or_pause(j)
+
+    def _persist_or_pause(self,job):
+        """Retain the exact record in memory when disk publication fails; never replay inference."""
+        try:
+            self._write(job)
+            return True
+        except Exception as exc:
+            self._pending_writes[job["id"]]=copy.deepcopy(job)
+            self._cache[job["id"]]=copy.deepcopy(job)
+            self.storage_error="Queue could not save job history. Check disk space and permissions, then Resume."
+            self.paused=True
+            recovery.record("queue history",exc,"queue paused; job record retained in memory")
+            return False
 
     def _new_id(self):
         with self.cv:
@@ -209,6 +226,13 @@ class Manager:
 
     def set_paused(self, paused):
         with self.cv:
+            if not paused and self._pending_writes:
+                for jid,record in list(self._pending_writes.items()):
+                    if not self._persist_or_pause(record):
+                        raise JobError(self.storage_error)
+                    self._pending_writes.pop(jid,None)
+                self.storage_error=None
+            if not paused:self.storage_error=None
             self.paused = bool(paused)
             self.cv.notify_all()
         return self.paused
@@ -225,6 +249,8 @@ class Manager:
         s["seeds"] = [(r.get("info") or {}).get("seed") for r in (j.get("results") or [])]
         s["progress"] = self.progress.get(j["id"])
         s["cancel_requested"] = j["id"] in self._cancel_running
+        s["persistence_pending"]=j["id"] in self._pending_writes
+        if j.get("error"):s["recovery"]=recovery.advice(j["error"])
         if thumb and j.get("results"):
             f = self._jdir(j["id"]) / "r0.png"
             s["thumb"] = _enc(f) if f.exists() else None
@@ -235,7 +261,9 @@ class Manager:
         jobs = sorted(self._all(), key=lambda j: (j["created"], j["id"]))
         act = [self._summary(j) for j in jobs if j["status"] in ACTIVE]
         act.sort(key=lambda s: (s["status"] != "running", s["created"], s["id"]))
-        return {"paused": self.paused, "running": self.running, "jobs": act}
+        return {"paused": self.paused, "running": self.running, "jobs": act,
+                "storage_error":self.storage_error,"pending_writes":len(self._pending_writes),
+                "worker_alive":self.thread is not None and self.thread.is_alive()}
 
     def history(self, limit=40, offset=0, fav_only=False, text="", kind=""):
         jobs = [j for j in self._all() if j["status"] not in ACTIVE]
@@ -260,11 +288,14 @@ class Manager:
             r["sprite"] = _enc(d / f"r{i}.png") if (d / f"r{i}.png").exists() else None
             r["raw"] = _enc(d / f"raw{i}.png") if (d / f"raw{i}.png").exists() else None
         j["progress"] = self.progress.get(jid)
+        j["persistence_pending"]=jid in self._pending_writes
+        if j.get("error"):j["recovery"]=recovery.advice(j["error"])
         return j
 
     def update(self, jid, fav=None, note=None):
         with self.cv:
             j = self._read(jid)
+            if j["id"] in self._pending_writes:raise JobError("Resume queue to save pending history before editing")
             if fav is not None:
                 j["fav"] = bool(fav)
             if note is not None:
@@ -275,6 +306,7 @@ class Manager:
     def delete(self, jid):
         with self.cv:
             j = self._read(jid)
+            if j["id"] in self._pending_writes:raise JobError("Resume queue to save pending history before deleting")
             if j["status"] == "running":
                 raise JobError("this job is running: cancel it first")
             self._remove(jid)
@@ -283,7 +315,7 @@ class Manager:
         n = 0
         with self.cv:
             for j in self._all():
-                if j["status"] in ACTIVE or (keep_favs and j.get("fav")):
+                if j["status"] in ACTIVE or j["id"] in self._pending_writes or (keep_favs and j.get("fav")):
                     continue
                 self._remove(j["id"])
                 n += 1
@@ -292,6 +324,7 @@ class Manager:
     def rerun(self, jid, new_seed=False):
         """Queue a copy of a finished job. Same seed -> same pictures; new_seed=True -> a variation (a 'fork')."""
         old = self.get(jid)
+        if old.get("persistence_pending"):raise JobError("Resume queue to save pending history before re-running")
         params = json.loads(json.dumps(old["params"]))
         if new_seed:
             params["seed"] = -1
@@ -301,7 +334,7 @@ class Manager:
         return self.add(old["kind"], params, old.get("ui"), old.get("images"), source=old["id"])
 
     def prune(self):
-        jobs = sorted((j for j in self._all() if j["status"] not in ACTIVE and not j.get("fav")), key=lambda j: (j["created"], j["id"]))
+        jobs = sorted((j for j in self._all() if j["status"] not in ACTIVE and j["id"] not in self._pending_writes and not j.get("fav")), key=lambda j: (j["created"], j["id"]))
         excess = len(jobs) - MAX_KEPT
         for j in jobs[:max(0, excess)]:
             self._remove(j["id"])
@@ -324,11 +357,32 @@ class Manager:
                 job = copy.deepcopy(job)
                 job["status"], job["started"] = "running", time.time()
                 self.running = job["id"]
-                self._write(job)
-            self._run_one(job)
-            with self.cv:
-                self.running = None
-                self.cv.notify_all()
+                try:self._write(job)
+                except Exception as exc:
+                    # Do not start expensive work if its running state cannot be saved.
+                    job.update(status="interrupted",finished=time.time(),error="Queue could not record job start; inference was not started")
+                    self._persist_or_pause(job)
+                    self.paused=True
+                    self.storage_error=self.storage_error or "Queue could not record job start. Check storage and Resume."
+                    recovery.record("queue start",exc,"queue paused; inference not started")
+                    self.running=None
+                    self.cv.notify_all()
+                    continue
+            try:
+                self._run_one(job)
+            except Exception as exc:
+                with self.cv:
+                    job.update(status="interrupted",finished=time.time(),error="Queue worker could not finish job bookkeeping",results=[])
+                    self._persist_or_pause(job)
+                    self.paused=True
+                    self.storage_error=self.storage_error or "Queue bookkeeping failed. Check storage and Resume."
+                    recovery.record("queue worker",exc,"queue paused")
+            finally:
+                with self.cv:
+                    self.running = None
+                    self.progress.pop(job["id"],None)
+                    self._cancel_running.discard(job["id"])
+                    self.cv.notify_all()
 
     def _run_one(self, job):
         jid, d = job["id"], self._jdir(job["id"])
@@ -353,6 +407,7 @@ class Manager:
         except Exception as e:  # keep the readable message (HTTPException has .detail)
             job["status"] = "cancelled" if jid in self._cancel_running else "error"
             job["error"] = "cancelled while running (results discarded)" if job["status"]=="cancelled" else str(getattr(e, "detail", None) or f"{type(e).__name__}: {e}")
+            if job["status"]=="error":recovery.record("queued generation",job["error"])
         with self.cv:
             # Cancel and final publication share the same lock; a late request cannot publish a result.
             if jid in self._cancel_running:
@@ -369,9 +424,9 @@ class Manager:
             job["finished"] = time.time()
             self._cancel_running.discard(jid)
             self.progress.pop(jid, None)
-            self._write(job)
-            try:self.prune()
-            except Exception:pass
+            if self._persist_or_pause(job):
+                try:self.prune()
+                except Exception:pass
 
     def wait_idle(self, timeout=30):
         """Block until nothing is queued or running (used by tests and by 'run and follow')."""
