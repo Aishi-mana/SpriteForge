@@ -14,9 +14,11 @@ class Native:
         received.append((kw["prompt"],kw["negative_prompt"]))
         return SimpleNamespace(images=[Image.new("RGB",(16,16))])
 def request(ckpt,lora_dir,lora,lw,positive,negative,steps,cfg,seed,size,*args):
-    received.append((positive,negative))
-    return "python",{"seed":seed}
-with patch.dict(sys.modules,{"torch":fake_torch}), patch.object(G,"_load",return_value=Native()), patch.object(G,"_apply_sampler"), patch.object(G.mf,"identify",return_value="sdxl"), patch.object(LR,"request",side_effect=request), patch.object(LR,"run",return_value=Image.new("RGB",(16,16))):
+    return "python",{"seed":seed,"prompt":positive,"negative":negative}
+def local_run(python,req,**kwargs):
+    received.append((req["prompt"],req["negative"]))
+    return Image.new("RGB",(16,16))
+with patch.dict(sys.modules,{"torch":fake_torch}), patch.object(G,"_load",return_value=Native()), patch.object(G,"_apply_sampler"), patch.object(G.mf,"identify",return_value="sdxl"), patch.object(LR,"request",side_effect=request), patch.object(LR,"run",side_effect=local_run):
     for backend in (None,"neta","qwen"):
         with patch.object(LR,"route",return_value=backend):
             for style in ("pixel","anime","head_2","head_7"):
@@ -35,4 +37,8 @@ for kind in ("tile","prop","icon","ui"):
     ok(v["kind"]==kind and v["art_style"]=="pixel" and "mannequin" not in v["positive"],"non-character routing "+kind)
 p=M.GenParams(prompt="blue armor and red cape",checkpoint="")
 ok(M.generate_prompt_preview(p)["kind"]=="sprite" and p.body_base is False,"legacy Generate keeps explicit user subject")
+with patch.dict(sys.modules,{"torch":fake_torch}), patch.object(LR,"route",return_value="qwen"), patch.object(LR,"request",side_effect=request) as prepare, patch.object(LR,"run",side_effect=local_run) as run:
+    results=G.generate("mock","","1","","sprite",seed=42,n=3)
+    ok(prepare.call_count==1 and run.call_count==3,"one local request preparation for three isolated workers")
+    ok([r[1] for r in results]==[42,43,44],"variation seeds preserved")
 done("test_generate_prompt_integration")

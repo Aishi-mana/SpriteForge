@@ -4,7 +4,7 @@ import time
 import threading
 from pathlib import Path
 from PIL import Image
-from . import styles, model_families as mf
+from . import styles, model_families as mf, backend_timing
 
 _lock = threading.Lock()
 _job_context = threading.local()
@@ -239,22 +239,37 @@ def generate(ckpt, lora, lora_w, lora_dir, prompt, negative="", steps=25, cfg=7.
              ip_image=None, ip_scale=0.7, n=1, control_image=None, cn_scale=0.8, cn_dir=None, kind="sprite", art_style="pixel"):
     """Returns [(PIL image, seed), ...]. ip_image = reference sprite, control_image = OpenPose skeleton render."""
     import torch
-    with _lock:
+    with _lock, backend_timing.measure("image") as timing:
         from . import local_runtime as lr
         _check_cancelled()
         positive,neg=prompt_pair(prompt,negative,bg,kind,art_style)
-        if lr.route(ckpt):
+        backend = lr.route(ckpt)
+        if backend:
+            timing.backend = backend
             if control_image is not None:raise ValueError("Local model does not support SDXL ControlNet")
             _cache.update(key=None,pipe=None,cn_name=None);gc.collect();torch.cuda.empty_cache()
             base=seed if seed is not None and seed>=0 else int(torch.randint(0,2**31-1,(1,)).item())
             out=[]
+            if n<=0:return out
+            _check_cancelled()
+            py,template=lr.request(ckpt,lora_dir,lora,lora_w,positive,neg,steps,cfg,base,size,ip_image,bg,ip_scale)
+            timing.mark("request_preparation")
             for i in range(n):
                 _check_cancelled()
-                py,req=lr.request(ckpt,lora_dir,lora,lora_w,positive,neg,steps,cfg,base+i,size,ip_image,bg,ip_scale)
+                req=lr.variation_request(template,base+i)
                 out.append((lr.run(py,req,cancelled=getattr(_job_context,"cancelled",None)),req["seed"]))
                 _progress(i+1,n)
+            timing.mark("workers")
             return out
+        previous = _cache.get("pipe")
+        # Record identity without keeping an extra reference to evicted model weights.
+        previous_id = id(previous) if previous is not None else None
+        previous = None
+        key = _pipeline_key(ckpt,lora,lora_w,lora_dir,ip_image is not None,control_image is not None,cn_dir)
+        was_cached = previous_id is not None and _cache.get("key")==key
         pipe = _load(ckpt, lora, lora_w, lora_dir, ip_image is not None, control_image is not None, cn_dir)
+        timing.cache_hit = bool(was_cached and id(pipe)==previous_id)
+        timing.mark("pipeline_load_or_reuse")
         _apply_sampler(pipe)
         family=mf.identify(ckpt)
         if family=="sd15": size=min(size,768)
@@ -268,15 +283,21 @@ def generate(ckpt, lora, lora_w, lora_dir, prompt, negative="", steps=25, cfg=7.
         base = seed if seed is not None and seed >= 0 else int(torch.randint(0, 2**31 - 1 - n, (1,)).item())
         outs = []
         try:
+            opts=dict(prompt=positive,negative_prompt=neg,num_inference_steps=steps,guidance_scale=cfg,width=size,height=size,**kw)
+            if family in mf.FLOW:
+                import inspect
+                allowed=inspect.signature(pipe.__call__).parameters
+                if family=="qwen" and "true_cfg_scale" in allowed: opts["true_cfg_scale"]=cfg
+                opts={k:v for k,v in opts.items() if k in allowed}
+                accepts_generator="generator" in allowed
+            else:
+                accepts_generator=True
+            timing.mark("conditioning_setup")
             for i in range(n):
                 _check_cancelled()
                 gen = torch.Generator("cpu").manual_seed(base + i)
-                import inspect
-                allowed=inspect.signature(pipe.__call__).parameters
-                opts=dict(prompt=positive,negative_prompt=neg,num_inference_steps=steps,guidance_scale=cfg,width=size,height=size,generator=gen,**kw)
-                if family=="qwen" and "true_cfg_scale" in allowed: opts["true_cfg_scale"]=cfg
-                if family in mf.FLOW: opts={k:v for k,v in opts.items() if k in allowed}
-                img=pipe(**opts).images[0]
+                call_opts={**opts,"generator":gen} if accepts_generator else opts.copy()
+                img=pipe(**call_opts).images[0]
                 outs.append((img, base + i))
                 _progress(i+1,n)
                 torch.cuda.empty_cache()
@@ -287,6 +308,7 @@ def generate(ckpt, lora, lora_w, lora_dir, prompt, negative="", steps=25, cfg=7.
             gc.collect()
             torch.cuda.empty_cache()
             raise
+        timing.mark("sampling_decode_and_cache_release")
         return outs
 
 
@@ -405,7 +427,7 @@ def resource_status(torch_module=None):
     key = _cache.get("key")
     result = {"busy": _lock.locked(), "cached": _cache.get("pipe") is not None,
               "checkpoint": Path(key[0]).name if key else None,
-              "dependencies": versions, "cuda": False, "memory": None, "ram": ram_status()}
+              "dependencies": versions, "cuda": False, "memory": None, "ram": ram_status(), "backend_timings": backend_timing.snapshot()}
     try:
         if torch_module is None:
             import torch as torch_module

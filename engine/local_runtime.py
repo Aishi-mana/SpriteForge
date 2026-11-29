@@ -67,6 +67,11 @@ def request(ckpt,lora_dir,lora,lw,prompt,negative,steps,cfg,seed,size,reference=
         if kind=="neta":req["referenceStrength"]=max(.2,min(.8,1-float(ip_scale)))
     return python,req
 
+def variation_request(template, seed):
+    """Reuse prepared prompt, validated paths and encoded reference, changing only seed."""
+    return {**template, "seed": int(seed) % (2**32)}
+
+
 def run(python,req,progress=None,cancelled=None):
     if cancelled and cancelled():raise RuntimeError("Cancelled before worker launch")
     jobroot=ROOT/"local-image-jobs";jobroot.mkdir(exist_ok=True)
