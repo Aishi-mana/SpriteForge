@@ -1376,3 +1376,8 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 67L — AI-assisted seam and joint correction (2026-11-30 PHT)
 
 67K PR #199 CPU run 46315116225 passed and merged at e22c8c75. Added modular posed-joint seam hints (local color edges/small gaps), eight targeted joint groups, seam+brush masks, report and exact mask overlay on generated candidates, existing guarded SDXL inpainting with seam guidance and mask freshness checks. Existing accepted baked-frame playback/export and undo preserved, source assets and keys unchanged. Heuristic hints only; no cross-frame propagation or source-layer repair. CPU regressions with mocked AI and phase notes added; JS syntax passed, CPU and desktop/GPU acceptance pending. No manual CI dispatch.
+
+
+### 2026-11-30 PHT — Phase 67M
+
+67L PR #200 CPU run 46318062207 passed; squash merged at e16d70a. 67M branch phase-67m-batch-variants: added engine/modular_variants.py (db0b33c), API endpoints (b609aa7), Modular batch comparison/download UI (b2cb0b4), CPU regression test (bad7cf8) and phase notes. Reuse compatible saved outfit presets, frozen review and numbered ZIP entries, optional common standard rig clip, bounded output. No new AI generation, custom timeline batch or directional batch. Source assets unchanged. CPU workflow pending PR; no local full CPU or desktop/GPU checks performed. No manual CI dispatch.
