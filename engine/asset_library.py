@@ -338,3 +338,22 @@ def apply(root,entry_id,recipe,keep_placement=False):
     i=next((i for i,l in enumerate(clean["layers"]) if order.index(l["category"])>order.index(layer["category"])),len(clean["layers"]))
     clean["layers"].insert(i,layer)
     return modular.validate(clean)[0]
+
+
+def save_outfit(root,data):
+    """Save one independent reviewed outfit using the existing character kind."""
+    from . import equipment_presets
+    result=equipment_presets.preview(data.get("recipe"),data.get("outfit"))
+    if not result["compatible"]:raise ValueError("; ".join(result["errors"]))
+    recipe=result["recipe"]
+    recipe["layers"]=[l for l in recipe["layers"] if l["visible"] and l["opacity"]]
+    recipe.pop("outfit_presets",None)
+    return save(root,{**data,"kind":"character","recipe":recipe})
+
+
+def export_game(root,entry_id,clips,motion):
+    """Regenerate game output from an immutable saved character, not the editor."""
+    from . import modular_game
+    entry=load(root,entry_id)
+    if entry["meta"]["kind"]!="character":raise ValueError("Choose a layered character asset")
+    return modular_game.export(entry["payload"]["recipe"],clips,motion,root,entry["meta"]["name"])
