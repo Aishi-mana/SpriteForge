@@ -135,8 +135,8 @@ def render(image,profile,padding=32,binding=None,frame=None,_validated=False):
         if binding is None:binding=modular_binding.prepare(im,profile)
         if W*H*modular_binding.work_surfaces(binding)>48_000_000:
             raise ValueError("Modular custom pose exceeds CPU surface budget; reduce padding or visible layers")
-        if any(b["angle"]!=0 for b in profile["bones"]):
-            return modular_binding.deform(profile,matrices,shift,padding,binding),posed
+        if any(b["angle"]!=0 for b in profile["bones"]) or modular_binding.needs_effect_render(binding,frame):
+            return modular_binding.deform(profile,matrices,shift,padding,binding,frame),posed
         out=Image.new("RGBA",(W,H));out.paste(im,(padding,padding));return out,posed
     if "body_template" in profile:
         from . import body_binding

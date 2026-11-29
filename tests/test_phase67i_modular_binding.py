@@ -35,7 +35,7 @@ root=tmpdir();P.save(root,"equipped",{"modular":recipe,"custom_skeleton":profile
 loaded=P.load(root,"equipped")
 ok(C.render(loaded["images"]["customrig"],loaded["custom_skeleton"],0)[0].tobytes()==rest.tobytes(),"project snapshot round trip")
 bad=copy.deepcopy(recipe);bad["layers"][1]["x"]=1
-for candidate in (bad,{**recipe,"layers":[{**l,"motion":{"mode":"spring"}} if l["name"]=="sword" else l for l in recipe["layers"]]}):
+for candidate in (bad,{**recipe,"layers":[{**l,"motion":{"mode":"spring"},"attachment":"auto"} if l["name"]=="sword" else l for l in recipe["layers"]]}):
     try:main.modular_custom_binding({"recipe":candidate,"preset":p});ok(False,"reject incompatible snapshot")
     except HTTPException as e:ok(e.status_code==400,"reject incompatible snapshot")
 try:C.render(M.png_uri(im),profile,0);ok(False,"reject mismatched source")

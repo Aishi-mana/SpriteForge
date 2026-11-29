@@ -4,8 +4,8 @@ The body is reconstructed from its procedural template; equipment is rendered
 from separate registered surfaces. No live references to the editor's recipe.
 """
 import numpy as np
-from PIL import Image
-from . import modular, body_base, body_binding, rig
+from PIL import Image, ImageChops
+from . import modular, body_base, body_binding, body_parts, rig, layer_motion, softmesh
 
 def _body(clean,images):
     rows=clean["layers"]
@@ -22,10 +22,6 @@ def validate_snapshot(recipe,template):
     expected=body_base.render(**template)
     if clean["pixel"]!=template["pixel"] or body.size!=expected.size or body.tobytes()!=expected.tobytes():
         raise ValueError("Active body must match the unchanged registered body template and canvas")
-    for l in clean["layers"]:
-        if l["category"]=="body":continue
-        if l["motion"]["mode"]!="rigid" or l.get("occlusion",{}).get("bones"):
-            raise ValueError("Custom modular timeline currently supports rigid equipment without body-bone masks; review layer motion settings")
     clean.pop("rig",None);clean.pop("outfit_presets",None)
     return clean
 
@@ -57,7 +53,11 @@ def prepare(image,profile):
         raise ValueError("Custom modular source differs from the registered outfit snapshot; refresh from Modular")
     # Bound the preparation allocation before generating up to ten surfaces
     # per auto-assigned layer. A large HD outfit should fail clearly, not OOM.
-    estimate=14+sum(len(rig.BONES) if l["attachment"]=="auto" else 1 for k,l in enumerate(clean["layers"]) if k!=idx)
+    def estimate_layer(l):
+        mode=l["motion"]["mode"]
+        count=1 if mode=="weighted" else l["motion"]["segments"] if mode=="spring" else len(rig.BONES) if l["attachment"]=="auto" else 1
+        return count+int(bool(l.get("occlusion",{}).get("bones")))
+    estimate=14+sum(estimate_layer(l) for k,l in enumerate(clean["layers"]) if k!=idx)
     if body.width*body.height*estimate>32_000_000:
         raise ValueError("Custom modular attachment surfaces exceed memory budget; reduce canvas or auto-split layers")
     body_parts=body_binding.prepare(body,profile["body_template"])
@@ -71,6 +71,11 @@ def prepare(image,profile):
         if not placed.getchannel("A").getbbox():continue
         surfaces=behind if order.index(i)<order.index(idx) else front
         attachment=row["attachment"]
+        motion=row["motion"]
+        masks=row.get("occlusion",{}).get("bones",[]) if surfaces is front else []
+        if motion["mode"]!="rigid" or masks:
+            surfaces.append(("$effect",prepare_effect(placed,attachment,motion,masks,joints,not profile["pixel"])))
+            continue
         if attachment=="auto":
             # Existing standard modular bone labels; keep every alpha pixel in HD assignment.
             labels=rig.assign_parts(placed,joints,hd=True)
@@ -83,22 +88,124 @@ def prepare(image,profile):
         else:surfaces.append(("pelvis" if attachment=="root" else attachment,placed))
     return {"body":body,"parts":body_parts,"behind":behind,"front":front}
 
-def work_surfaces(binding):
-    return len(binding["parts"])+len(binding["behind"])+len(binding["front"])
+def bone_name(bone):
+    return "pelvis" if bone=="root" else bone
 
-def deform(profile,matrices,shift,padding,binding):
+def prepare_effect(placed,attachment,motion,masks,joints,hd):
+    arr=np.asarray(placed);mode=motion["mode"]
+    effect={"source":placed,"motion":motion,"occlude":masks,"pieces":[],"spring":None,"relative":None}
+    def part(bone,mask):
+        a=np.zeros_like(arr);a[mask]=arr[mask]
+        return (bone_name(bone),"image",Image.fromarray(a))
+    if mode=="weighted":
+        weights=motion["weights"]
+        mesh=layer_motion.weighted_mesh(arr,weights,hd)
+        if mesh is not None:
+            effect["pieces"].append((bone_name(weights["bone_a"]),"mesh",(bone_name(weights["bone_b"]),mesh)))
+    elif mode=="spring":
+        pt=layer_motion.spring_geometry(arr,motion,rig.SEC_DEFAULTS[motion["preset"]])
+        if pt is not None:
+            effect["spring"]=pt
+            effect["bone"]=bone_name(attachment)
+            # Disjoint masks preserve source alpha, without duplicating translucent pixels.
+            effect["pieces"]=[part(attachment,mask) for mask in layer_motion.spring_masks(pt,0)]
+        else:effect["pieces"]=[(bone_name(attachment),"image",placed)]
+    elif attachment=="auto":
+        labels=rig.assign_parts(placed,joints,hd=True)
+        meshes,children=layer_motion.garment_meshes(arr,labels,rig.BONES,rig.BONE_IDX,motion["softness"],hd) if mode=="soft" else ({},set())
+        for n,bone in enumerate(rig.BONE_NAMES):
+            if bone in children:continue
+            if bone in meshes:
+                child,mesh=meshes[bone]
+                effect["pieces"].append((bone,"mesh",(child,mesh)))
+            elif (labels==n).any():effect["pieces"].append(part(bone,labels==n))
+    else:effect["pieces"]=[(bone_name(attachment),"image",placed)]
+    return effect
+
+def effects(binding):
+    return [data for rows in (binding["behind"],binding["front"]) for bone,data in rows if bone=="$effect"]
+
+def work_surfaces(binding):
+    return len(binding["parts"])+sum(len(data["pieces"])+1 if bone=="$effect" else 1 for rows in (binding["behind"],binding["front"]) for bone,data in rows)
+
+def prepare_clip(binding,profile):
+    """Compute full clip trajectories once, even for a single requested frame."""
+    springs=[e for e in effects(binding) if e["spring"] is not None]
+    if not springs:return
+    from . import custom_skeleton as cs, custom_timeline as ct, custom_ik
+    size=binding["body"].size;clip=profile["timeline"]
+    poses=[]
+    for i in range(clip["count"]):
+        p=ct.pose(profile,i)
+        if p.get("ik"):p,_,_=custom_ik.solve(p,size,i)
+        poses.append(cs.transforms(p,size)[0])
+    for effect in springs:
+        pt=effect["spring"];matrices=[m[effect["bone"]] for m in poses]
+        angles=np.degrees(np.unwrap([np.arctan2(m[1,0],m[0,0]) for m in matrices]))
+        anchors=np.array([(m@np.r_[pt["A"],1])[:2] for m in matrices])
+        effect["relative"]=rig._simulate(pt,angles,anchors,"custom",clip["loop"],1,size[1],effect["motion"])
+
+def needs_effect_render(binding,frame):
+    for effect in effects(binding):
+        if effect["occlude"]:return True
+        rel=effect["relative"]
+        if frame is not None and rel is not None and np.any(np.abs(rel[frame])>1e-8):return True
+    return False
+
+def deform(profile,matrices,shift,padding,binding,frame=None):
     body=binding["body"];w,h=body.size;size=(w+2*padding,h+2*padding)
     out=Image.new("RGBA",size)
     resample=Image.Resampling.NEAREST if profile["pixel"] else Image.Resampling.BICUBIC
+    rest=all(b["angle"]==0 for b in profile["bones"])
+    def placed(im):
+        result=Image.new("RGBA",size);result.paste(im,(padding,padding));return result
+    def surface(im,matrix):
+        box=im.getchannel("A").getbbox()
+        if not box:return Image.new("RGBA",size)
+        x,y=box[:2];offset=np.array([[1.,0,x],[0,1.,y],[0,0,1.]])
+        inv=np.linalg.inv(shift@matrix@offset)
+        return im.crop(box).transform(size,Image.Transform.AFFINE,tuple(inv[:2].flatten()),resample=resample)
+    wanted={b for e in effects(binding) for b in e["occlude"]}
+    body_alpha={}
+    for b in wanted:
+        names=[b]
+        # Standard forearm/shin masks include the respective hand/foot cutout.
+        if b.endswith("_arm_l"):names.append(b[0]+"_hand")
+        if b.endswith("_leg_l"):names.append(b[0]+"_foot")
+        alpha=Image.new("L",size)
+        for name in names:
+            if name in binding["parts"]:
+                alpha=ImageChops.lighter(alpha,surface(binding["parts"][name],matrices[name]).getchannel("A"))
+        body_alpha[b]=alpha
+    def draw_effect(effect):
+        pt=effect["spring"];rel=effect["relative"]
+        angles=rel[frame] if rel is not None and frame is not None else None
+        if rest and (angles is None or not np.any(np.abs(angles)>1e-8)):
+            target=placed(effect["source"])
+        else:
+            target=Image.new("RGBA",size)
+            if pt is not None:
+                M=matrices[effect["bone"]]
+                for i,(_,_,im) in enumerate(effect["pieces"]):
+                    x,y=pt["pivots"][i]
+                    if angles is not None:M=M@rig._rot(x,y,angles[i])
+                    target.alpha_composite(surface(im,M))
+            else:
+                for bone,kind,data in effect["pieces"]:
+                    if kind=="mesh":
+                        child,mesh=data
+                        layer=softmesh.deform(mesh,shift@matrices[bone],shift@matrices[child],0,1,size,not profile["pixel"])
+                    else:layer=surface(data,matrices[bone])
+                    target.alpha_composite(layer)
+        if effect["occlude"]:
+            mask=Image.new("L",size)
+            for b in effect["occlude"]:mask=ImageChops.lighter(mask,body_alpha[b])
+            target.putalpha(ImageChops.multiply(target.getchannel("A"),ImageChops.invert(mask)))
+        return target
     def draw(rows):
         for bone,im in rows:
-            box=im.getchannel("A").getbbox()
-            if not box:continue
-            x,y=box[:2];offset=np.array([[1.,0,x],[0,1.,y],[0,0,1.]])
-            inv=np.linalg.inv(shift@matrices[bone]@offset)
-            surface=im.crop(box).transform(size,Image.Transform.AFFINE,tuple(inv[:2].flatten()),resample=resample)
-            out.alpha_composite(surface)
+            out.alpha_composite(draw_effect(im) if bone=="$effect" else surface(im,matrices[bone]))
     draw(binding["behind"])
-    out.alpha_composite(body_binding.deform(body,profile,matrices,shift,padding,binding["parts"]))
+    out.alpha_composite(placed(body) if rest else body_binding.deform(body,profile,matrices,shift,padding,binding["parts"]))
     draw(binding["front"])
     return out

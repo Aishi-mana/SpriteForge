@@ -84,6 +84,7 @@ def render(image,profile,padding=32,preview=True,frame=None,include_bones=False)
         surfaces=modular_binding.work_surfaces(binding)
         if pixels*surfaces>48_000_000 or pixels*surfaces*len(indices)>240_000_000:
             raise ValueError("Modular custom clip exceeds CPU work budget; reduce visible layers, padding or frames")
+        modular_binding.prepare_clip(binding,profile)
     elif "body_template" in profile:
         from . import body_binding
         binding=body_binding.prepare(im,profile["body_template"])
