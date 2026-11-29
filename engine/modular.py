@@ -104,7 +104,8 @@ def validate(recipe):
     if not isinstance(layers,list) or len(layers)>MAX_LAYERS:raise ValueError("At most 24 layers per character")
     if any(not isinstance(l,dict) or not isinstance(l.get("image"),str) for l in layers):raise ValueError("Invalid layer")
     if sum(len(l["image"]) for l in layers)>MAX_ENCODED:raise ValueError("Layer library exceeds 24 MB encoded budget")
-    out=[];images=[];total=0
+    out=[];images=[];total=0;ids=set()
+    from . import equipment_presets as ep
     for l in layers:
         im=decode(l["image"]);total+=im.width*im.height
         if total>MAX_SOURCE_PIXELS:raise ValueError("Layer library exceeds 16 million source pixels")
@@ -122,12 +123,18 @@ def validate(recipe):
                  x=integer(l.get("x",0),-2048,2048,"X"),y=integer(l.get("y",0),-2048,2048,"Y"),
                  scale=integer(l.get("scale",100),10,200,"scale"),
                  opacity=integer(l.get("opacity",100),0,100,"opacity"),visible=visible,flip=flip)
+        if l.get("id") is not None:
+            key=ep.layer_id(l["id"])
+            if key in ids:raise ValueError("Duplicate stable layer ID")
+            ids.add(key);row["id"]=key
+        if l.get("slot") is not None:row["slot"]=ep.slot(l["slot"],category)
         if l.get("occlusion") is not None:
             row["occlusion"]=occlusion_settings(l["occlusion"])
         if category=="body" and motion["mode"]=="weighted":raise ValueError("Manual two-bone weights apply to non-body layers")
         out.append(row);images.append(im)
     if sum(len(l["image"]) for l in out)>MAX_ENCODED:raise ValueError("Normalized PNG layers exceed 24 MB encoded budget")
     clean=dict(version=1,width=w,height=h,pixel=pixel,layers=out)
+    if recipe.get("outfit_presets") is not None:clean["outfit_presets"]=ep.validate_presets(recipe["outfit_presets"])
     if recipe.get("rig") is not None:
         from . import modular_rig
         clean["rig"]=modular_rig.validate_profile(recipe["rig"])

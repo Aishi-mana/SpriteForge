@@ -174,8 +174,8 @@ Build on existing Modular, Custom rig, asset generation and Unified Asset Librar
 - 67D — Shared skeleton, joint placement and automatic binding (procedural cutout rig merged; CPU passed; equipment binding later).
 - 67E — AI hair generation and segmented hair layouts (merged; CPU passed; real-model review pending).
 - 67F — AI clothing generation and garment separation (merged; CPU passed; real-model review pending).
-- 67G — Weapons, armor and accessory attachments (joint-guided profiles and manual anchor alignment; feature branch).
-- 67H — Equipment slots, outfit presets and compatibility.
+- 67G — Weapons, armor and accessory attachments (merged; CPU passed; real-model review pending).
+- 67H — Equipment slots, outfit presets and compatibility (stable layer IDs, slot conflict checks and body-specific visibility presets; feature branch).
 - 67I — Custom joint animation and modular timeline integration.
 - 67J — Hair and clothing secondary motion, deformation and occlusion.
 - 67K — Multi-direction modular sprites and animations.

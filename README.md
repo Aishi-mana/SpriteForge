@@ -119,3 +119,5 @@ The existing Modular workspace now has a guided production workflow (67A feature
 67F adds staged one-pass AI outfits with adjustable joint-guided garment sections, continuous or split-leg layouts, independent standard modular attachments and non-destructive acceptance; see [67F](docs/phases/PHASE67F.md). CPU and real-model desktop acceptance pending.
 
 67G adds individual equipment profiles, joint-relative guides and manual grip/mount alignment through staged review; see [67G](docs/phases/PHASE67G.md). CPU and desktop acceptance pending; existing modular rig attachments are used.
+
+67H adds equipment slots, stable layer IDs and body-compatible outfit visibility presets; see [67H](docs/phases/PHASE67H.md). CPU and desktop acceptance pending.
