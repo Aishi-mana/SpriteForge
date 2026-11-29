@@ -1386,3 +1386,8 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 67N — Modular game-ready exports and runtime integration (2026-11-30 PHT)
 
 67M PR #201 CPU run 46321088997 passed and squash merged at dbbf59b. Initial merge request returned SHA validation error; retry with freshly fetched head succeeded. 67N branch phase-67n-game-ready from merged main: extended layer manifest with stable IDs, slots and compatible preset mappings (299b0ef); bounded multi-clip package exporter (22dced0), Godot/Unity named clip and slot/preset APIs (e44195d, 32f9d1b), API and UI (555b0ed, 377d28c), CPU regression (b5de21c). Existing single-clip schema and category equip retained. Standard baked motion only; custom/directional packages and native verification pending. Local checks not executed; automatic CPU workflow pending PR. No manual CI dispatch.
+
+
+### Phase 67O — Asset Library integration, optimization and desktop acceptance (2026-11-30 PHT)
+
+67N PR #202 CPU run 46321729155 passed; squash merged at 6e375df. 67O branch phase-67o-library-acceptance: shared validated preset helper and batch decode reuse (ce43796, 53e056e), skip unused layer export previews (b5d3b9e), independent outfit Library save and saved-character package export (efef412, 4b13a82), direct UI actions for outfits, standard animation snapshots and game export (25ebe02), CPU regression (82a21c3). Existing Library storage and integrity reused. Added desktop/GPU/native acceptance checklist; no local full CPU, actual desktop, GPU, native engine or performance benchmark performed. Pivot rounded/bounded to existing animation schema. No manual CI dispatch. Automatic CPU validation pending PR.
