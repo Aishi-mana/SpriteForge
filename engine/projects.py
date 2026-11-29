@@ -241,6 +241,8 @@ def _save(root, name, data):
     clean_clips=validate_clips(data.get("custom_clips"),clean_profile)
     recipe=data.get("modular")
     clean_recipe=modular.validate(recipe)[0] if recipe is not None else None
+    from . import modular_directions
+    clean_directions=modular_directions.validate(data.get("modular_directions"))
     d = _dir(root, name)
     images = data.get("images") or {}
     keys=("ref", "anim", "tpl", "tplref", "tile", "terra", "terrb", "terrc", "terrd", "animstart", "animend", "characterref", "charvariant", "customrig", "characterart", "charactersprite", "bodybase")
@@ -261,7 +263,7 @@ def _save(root, name, data):
         _save_portrait(temp,data.get("portrait"))
         _save_tileset(temp,data.get("tileset"))
         doc = {"version": 1, "name": d.name, "saved_at": time.time(),
-               "settings": data.get("settings", {}), "body_base_preset":body_preset, "character_identity": identity, "modular": clean_recipe, "custom_skeleton": clean_profile, "custom_clips": clean_clips, "custom_cleanup": clean_cleanup, "scene": clean_scene, "world": clean_world, "system_theme": clean_system, "full_frame": clean_full, "rig": data.get("rig"), "skeleton": data.get("skeleton"),
+               "settings": data.get("settings", {}), "body_base_preset":body_preset, "character_identity": identity, "modular": clean_recipe, "modular_directions":clean_directions, "custom_skeleton": clean_profile, "custom_clips": clean_clips, "custom_cleanup": clean_cleanup, "scene": clean_scene, "world": clean_world, "system_theme": clean_system, "full_frame": clean_full, "rig": data.get("rig"), "skeleton": data.get("skeleton"),
                "anim_params": data.get("anim_params", {}), "tab": data.get("tab", 1), "palette": data.get("palette"), "template": data.get("template"), "directions": data.get("directions"),
                "has_ref": (temp / "ref.png").exists(), "has_anim": (temp / "anim.png").exists()}
         (temp/"project.json").write_text(json.dumps(doc,indent=1),encoding="utf-8")
@@ -298,6 +300,8 @@ def _load(root,name):
     doc = json.loads(f.read_text())
     from . import body_base
     doc["body_base_preset"]=body_base.validate_saved(doc.get("body_base_preset"))
+    from . import modular_directions
+    doc["modular_directions"]=modular_directions.validate(doc.get("modular_directions"))
     if doc.get("system_theme") is not None:
         from . import system_assets
         doc["system_theme"]=system_assets.validate(doc["system_theme"])
@@ -443,6 +447,8 @@ def _restore(root, name, raw):
         if doc.get("system_theme") is not None: doc["system_theme"]=system_assets.validate(doc["system_theme"])
         if doc.get("full_frame") is not None: doc["full_frame"]=full_frame.validate(doc["full_frame"])
         if doc.get("modular") is not None: modular.validate(doc["modular"])
+        from . import modular_directions
+        doc["modular_directions"]=modular_directions.validate(doc.get("modular_directions"))
         custom_cleanup.validate_saved(doc.get("custom_cleanup"))
         from . import body_base
         doc["body_base_preset"]=body_base.validate_saved(doc.get("body_base_preset"))
