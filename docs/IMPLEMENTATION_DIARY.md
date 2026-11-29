@@ -1299,3 +1299,8 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 66E — Generation speed and backend optimization (2026-11-29 PHT)
 
 66D PR #182 CPU run 46185450788 passed and merged at 4bfe58e. Reuse prepared local Qwen/Neta request across seed variations, avoid unused Qwen JPEG output, hoist native static sampling arguments/signature inspection, targeted Wan workflow node validation with older-runtime fallback. Added bounded in-session last-run stage timing to GPU/RAM panel including native pipeline reuse and Wan startup/render/shutdown. Kept isolated workers, per-image cache release, sampling and quality defaults unchanged (Standard four steps). Added CPU regression cases and phase documentation. JavaScript syntax preflight passed; Python suite and GPU/desktop benchmark pending. No manual CI dispatch. No measured speedup claimed.
+
+
+### Phase 66F — Animation and rendering performance (2026-11-29 PHT)
+
+66E PR #183 CPU run 46205068442 passed, merged at ba7ff2b. Reuse paired track DOM and selected-cell updates; elapsed-time preview clocks for scenes/custom rig/VFX and final paired hold. Canvas backing reuse and clear; onion scratch reuse with blend reset; lazy full-frame thumbs and decode error. Full-frame PNG/atlas single validation and per-source decoding; WebP list retained. Added mocked JS clock/DOM/canvas and exact pixel export tests, phase notes. JS syntax preflight passed; CPU execution and desktop performance measurement pending. No manual CI dispatch or model/export quality default changes.
