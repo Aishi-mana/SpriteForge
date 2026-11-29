@@ -1344,3 +1344,7 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 67D — Shared skeleton and automatic binding (2026-11-30 PHT)
 
 67C PR #191 CPU run 46283058423 passed and merged at 01d2ec8c. Added geometry-derived 20-bone connected skeleton and explicit 14-part rigid binding via existing Custom Rig, exact original at zero rotation, independent reconstructed cutouts during motion, shared timeline renderer and project/profile persistence. Locked template geometry/source and mesh weights; existing modular recipe untouched, confirmation before replacing custom rig and clip library. Regression tests and phase notes added; CPU and desktop validation pending. Imported/edited art, equipment binding and dynamic depth not implemented. No manual CI dispatch.
+
+### Phase 67E — AI hair generation and segmented layouts (2026-11-30 PHT)
+
+67D PR #192 CPU run 46289013474 passed and merged at a6f8d3a0. Added staged two-pass hairstyle generation via existing modular backend, expanded front-hair profile, adjustable CPU partition of front into bangs/side locks, full-canvas head attachments, composite/individual review, re-split and atomic acceptance with optional hidden old hair. Preflight capacity, stale-recipe protection and cancel-after-pass; existing model defaults and body/equipment preserved. Geometric segmentation and independent pass matching need visual review, no new semantic model, custom cutout rig hair binding or physics. CPU tests and phase notes added, validation and desktop/GPU pending. No manual CI dispatch.
