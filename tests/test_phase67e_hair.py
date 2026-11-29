@@ -31,4 +31,24 @@ for invalid in ({**recipe,"layers":[]},{**recipe,"layers":recipe["layers"]*11}):
     except HTTPException as e:ok(e.status_code==400,"invalid plan")
 try:H.stage(recipe,layer("rear","hair_back",rear),{**layer("front","hair_front",front),"x":1});ok(False,"reject shifted pass")
 except ValueError:ok(True,"reject shifted pass")
+# UI state regression: changes or cancellation never accept a stale candidate.
+import subprocess
+ui=(ROOT/"ui/index.html").read_text(encoding="utf-8")
+block=ui.split("/* HAIR67-START */")[1].split("/* HAIR67-END */")[0]
+js="""
+const assert=require('assert');
+const nodes={};
+const $=id=>nodes[id]||(nodes[id]={value:25,checked:true,disabled:false,removeAttribute(){},replaceChildren(){}});
+const MD={epoch:1,revision:1,recipe:{layers:[{category:'body',visible:true,opacity:100}]}};
+const MA={busy:false};const maStamp=()=>JSON.stringify(MD.recipe);const show=()=>{};const mdRefresh=()=>{};
+"""+block+"""
+H67.epoch=1;H67.revision=1;H67.stamp=maStamp();H67.candidate={width:25,replace:true};
+hair67Refresh();assert(!$('hair67Accept').disabled);
+$('hair67Width').value=30;hair67Refresh();assert($('hair67Accept').disabled);
+$('hair67Width').value=25;MD.revision++;hair67Refresh();assert($('hair67Accept').disabled);
+const old=H67.ticket;hair67Cancel();assert(H67.ticket===old+1);
+hair67Reset();assert(!H67.candidate&&!H67.passes);
+"""
+r=subprocess.run(["node","-e",js],capture_output=True,text=True)
+ok(r.returncode==0,"hairstyle state guards: "+r.stderr[-500:])
 done("test_phase67e_hair")
