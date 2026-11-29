@@ -56,7 +56,7 @@ def prepare(image,profile):
     def estimate_layer(l):
         mode=l["motion"]["mode"]
         count=1 if mode=="weighted" else l["motion"]["segments"] if mode=="spring" else len(rig.BONES) if l["attachment"]=="auto" else 1
-        return count+int(bool(l.get("occlusion",{}).get("bones")))
+        return count+int(mode!="rigid" or bool(l.get("occlusion",{}).get("bones")))
     estimate=14+sum(estimate_layer(l) for k,l in enumerate(clean["layers"]) if k!=idx)
     if body.width*body.height*estimate>32_000_000:
         raise ValueError("Custom modular attachment surfaces exceed memory budget; reduce canvas or auto-split layers")
@@ -86,7 +86,10 @@ def prepare(image,profile):
                     part=np.zeros_like(arr);part[take]=arr[take]
                     surfaces.append((bone,Image.fromarray(part)))
         else:surfaces.append(("pelvis" if attachment=="root" else attachment,placed))
-    return {"body":body,"parts":body_parts,"behind":behind,"front":front}
+    binding={"body":body,"parts":body_parts,"behind":behind,"front":front}
+    if mesh_triangles(binding)>120_000:
+        raise ValueError("Custom modular meshes exceed triangle budget; reduce canvas or soft layers")
+    return binding
 
 def bone_name(bone):
     return "pelvis" if bone=="root" else bone
@@ -127,6 +130,16 @@ def effects(binding):
 
 def work_surfaces(binding):
     return len(binding["parts"])+sum(len(data["pieces"])+1 if bone=="$effect" else 1 for rows in (binding["behind"],binding["front"]) for bone,data in rows)
+
+def mesh_triangles(binding):
+    total=0
+    for effect in effects(binding):
+        for _,kind,data in effect["pieces"]:
+            if kind=="mesh":
+                _,mesh=data
+                uv=mesh[1]
+                total+=2*(uv.shape[0]-1)*(uv.shape[1]-1)
+    return total
 
 def prepare_clip(binding,profile):
     """Compute full clip trajectories once, even for a single requested frame."""
