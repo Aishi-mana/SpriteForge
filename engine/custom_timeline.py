@@ -78,7 +78,10 @@ def render(image,profile,padding=32,preview=True,frame=None,include_bones=False)
     if pixels*len(profile["bones"])>48_000_000 or (not weighted and pixels*len(profile["bones"])*len(indices)>240_000_000):
         raise ValueError("Clip exceeds CPU work budget; reduce size, bone count or frames")
     binding=None
-    if weighted:
+    if "body_template" in profile:
+        from . import body_binding
+        binding=body_binding.prepare(im,profile["body_template"])
+    elif weighted:
         _,segments=cs.transforms(profile,im.size)
         binding=custom_skin.build_weights(profile,im.size,segments)
     frames=[];joints=[]
