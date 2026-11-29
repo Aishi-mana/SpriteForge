@@ -58,6 +58,10 @@ def validate(profile):
     if profile.get("body_template") is not None:
         from . import body_binding
         clean["body_template"]=body_binding.validate_geometry(clean,profile["body_template"])
+    if profile.get("modular_recipe") is not None:
+        if "body_template" not in clean:raise ValueError("Modular snapshot requires registered template geometry")
+        from . import modular_binding
+        clean["modular_recipe"]=modular_binding.validate_snapshot(profile["modular_recipe"],clean["body_template"])
     return clean
 
 def validate_skin(skin,ids):
@@ -111,8 +115,8 @@ def transforms(profile,size):
         segments[k]=(head,tail)
     return mat,segments
 
-def render(image,profile,padding=32,binding=None,frame=None):
-    profile=validate(profile)
+def render(image,profile,padding=32,binding=None,frame=None,_validated=False):
+    if not _validated:profile=validate(profile)
     im=modular.decode(image) if isinstance(image,str) else image.convert("RGBA")
     w,h=im.size
     padding=modular.integer(padding,0,256,"padding")
@@ -126,6 +130,14 @@ def render(image,profile,padding=32,binding=None,frame=None):
     matrices,segments=transforms(profile,im.size)
     shift=np.array([[1.,0,padding],[0,1.,padding],[0,0,1.]])
     posed={k:[(shift@matrices[k]@np.r_[p,1])[:2].tolist() for p in segment] for k,segment in segments.items()}
+    if "modular_recipe" in profile:
+        from . import modular_binding
+        if binding is None:binding=modular_binding.prepare(im,profile)
+        if W*H*modular_binding.work_surfaces(binding)>48_000_000:
+            raise ValueError("Modular custom pose exceeds CPU surface budget; reduce padding or visible layers")
+        if any(b["angle"]!=0 for b in profile["bones"]):
+            return modular_binding.deform(profile,matrices,shift,padding,binding),posed
+        out=Image.new("RGBA",(W,H));out.paste(im,(padding,padding));return out,posed
     if "body_template" in profile:
         from . import body_binding
         if binding is None:binding=body_binding.prepare(im,profile["body_template"])
