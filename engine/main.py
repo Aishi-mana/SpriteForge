@@ -1111,6 +1111,9 @@ def modular_generate_asset(b: ModularAsset):
                "x":info["x"],"y":info["y"],"scale":100,"opacity":100,"visible":True,"flip":False}
         if b.profile!="auto":
             layer.update(attachment=spec["attachment"],occlusion={"depth":spec["depth"],"bones":[]})
+        from . import equipment_presets
+        slot=equipment_presets.profile_slot(b.profile,b.hand)
+        if slot!="none":layer["slot"]=slot
         info.update(asset_profile=b.profile,attachment=spec["attachment"],depth=spec["depth"])
         if b.fixed_canvas and landmarks.get("equipment_target"):
             info["equipment_target"]=landmarks["equipment_target"]
@@ -2058,6 +2061,20 @@ def modular_export_layers(b: ModularLayerExport):
 @app.post("/api/modular/render")
 def modular_render(body: dict = Body(...)):
     try:return {"sprite":modular.png_uri(modular.render(body))}
+    except ValueError as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/presets/capture")
+def modular_preset_capture(body: dict = Body(...)):
+    from . import equipment_presets
+    try:return equipment_presets.capture(body.get("recipe"),body.get("name"))
+    except ValueError as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/presets/preview")
+def modular_preset_preview(body: dict = Body(...)):
+    from . import equipment_presets
+    try:return equipment_presets.preview(body.get("recipe"),body.get("name"))
     except ValueError as e:raise HTTPException(400,str(e))
 
 

@@ -318,6 +318,7 @@ def apply(root,entry_id,recipe,keep_placement=False):
         return clean
     if len(clean["layers"])>=modular.MAX_LAYERS:raise ValueError("Remove a layer before importing another")
     layer=dict(data["layer"])
+    layer.pop("id",None)  # imported copies need independent IDs
     if not clean["layers"]:
         clean["width"],clean["height"]=data["canvas"];clean["pixel"]=data["pixel"]
     same_canvas=data["canvas"]==[clean["width"],clean["height"]]

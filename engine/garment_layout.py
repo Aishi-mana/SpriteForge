@@ -99,7 +99,7 @@ def stage(recipe,source,mode="continuous",waist_shift=0,sleeve_bias=100,replace=
         if not part.getchannel("A").getbbox():
             empty.append(role);continue
         rows.append(dict(name=(name.strip()+" · "+LABELS[role])[:80],category="outfit",image=modular.png_uri(part),
-                         attachment="torso" if role=="lower" else role,
+                         attachment="torso" if role=="lower" else role,slot="clothing",
                          x=0,y=0,scale=100,opacity=100,visible=True,flip=False,
                          occlusion={"depth":"front","bones":[]}))
     existing=[dict(l) for l in clean["layers"]]

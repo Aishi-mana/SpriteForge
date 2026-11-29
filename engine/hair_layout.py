@@ -62,7 +62,7 @@ def stage(recipe,rear,front,side_width=25,replace=True,name="Hairstyle"):
         if not im.getchannel("A").getbbox():
             empty.append(role);continue
         rows.append(dict(name=(name.strip()+" · "+labels[role])[:80],category="hair_back" if role=="rear" else "hair_front",
-                         image=modular.png_uri(im),attachment="head",occlusion={"depth":"behind" if role=="rear" else "front","bones":[]},
+                         image=modular.png_uri(im),attachment="head",slot="hair",occlusion={"depth":"behind" if role=="rear" else "front","bones":[]},
                          x=0,y=0,scale=100,opacity=100,visible=True,flip=False))
     # Keep originals as hidden alternatives; no mutation, no category deletion.
     existing=[dict(l) for l in clean["layers"]]
