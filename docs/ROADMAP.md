@@ -178,8 +178,8 @@ Build on existing Modular, Custom rig, asset generation and Unified Asset Librar
 - 67H — Equipment slots, outfit presets and compatibility (merged; CPU passed).
 - 67I — Custom joint animation and modular timeline integration (merged; CPU passed).
 - 67J — Hair and clothing secondary motion, deformation and occlusion (merged; CPU passed).
-- 67K — Multi-direction modular sprites and animations (four registered direction recipes and shared local motion; feature branch).
-- 67L — AI-assisted seam and joint correction.
+- 67K — Multi-direction modular sprites and animations (merged; CPU passed).
+- 67L — AI-assisted seam and joint correction (posed-joint local edge/gap suggestions and guarded SDXL repair; feature branch).
 - 67M — Batch outfit and character variants.
 - 67N — Modular game-ready exports and runtime integration.
 - 67O — Asset Library integration, optimization and desktop validation.

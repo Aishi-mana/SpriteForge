@@ -127,3 +127,5 @@ The existing Modular workspace now has a guided production workflow (67A feature
 67J extends equipped custom timelines with existing spring, soft and weighted motion settings and moving body-bone occlusion; see [67J](docs/phases/PHASE67J.md). CPU and desktop acceptance pending.
 
 67K adds four independent registered direction recipes and shared custom timeline previews/retargeting, persisted with projects; see [67K](docs/phases/PHASE67K.md). CPU and desktop acceptance pending.
+
+67L adds geometry-guided modular seam suggestions, targeted masks and non-destructive SDXL frame cleanup; see [67L](docs/phases/PHASE67L.md). CPU and real-model acceptance pending.

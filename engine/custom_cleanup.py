@@ -50,7 +50,9 @@ def mask_for(frame,points,opts,report=None):
     if opts["mode"] in ("brush","both","seams_brush"):
         for x,y,r in opts["strokes"]:mask|=disc(x*w,y*h,r*max(w,h))
     if opts["alpha_lock"]:mask&=alpha
-    if not mask.any():raise ValueError("Mask is empty; paint on the sprite or adjust joint radius")
+    if not mask.any():
+        if opts["mode"] in ("seams","seams_brush"):raise ValueError("No repair hints in selected region; try seams + brush, unlock alpha for small gaps, or adjust radius")
+        raise ValueError("Mask is empty; paint on the sprite or adjust joint radius")
     if mask.mean()>.55:raise ValueError("Mask covers more than 55% of frame; reduce brush or joint radius")
     return mask
 

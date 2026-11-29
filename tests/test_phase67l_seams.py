@@ -36,4 +36,12 @@ try:main.custom_cleanup_mask({**body,"fingerprint":"0"*64});ok(False,"stale seam
 except HTTPException:ok(True,"stale seam rejected")
 try:A.settings({"mode":"seams","target":"unknown"});ok(False,"unknown target")
 except ValueError:ok(True,"unknown target rejected")
+# Accepted seam corrections retain the existing frame-specific export contract.
+frame,actual,settings,prepared=A.prepare(body)
+fixed,_=A.cleanup(frame,actual,settings,fake,"x","",1,"l","repair","",.35,20,5,1,512,True,"pixel")
+accepted={"fingerprint":prepared["fingerprint"],"frames":{"1":M.png_uri(fixed)}}
+mixed=A.apply(frames,meta,accepted)
+ok(mixed[0].tobytes()==frames[0].tobytes() and mixed[1].tobytes()==fixed.tobytes() and mixed[2].tobytes()==frames[2].tobytes(),"only reviewed frame corrected for export")
+try:A.prepare({**body,"profile":{k:v for k,v in profile.items() if k!="modular_recipe"},"image":M.png_uri(base)});ok(False,"nonmodular seam mode")
+except ValueError:ok(True,"nonmodular seam mode rejected")
 done("test_phase67l_seams")
