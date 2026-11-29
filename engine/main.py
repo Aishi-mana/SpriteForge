@@ -2169,6 +2169,19 @@ def library_save(body: dict=Body(...)):
     except ValueError as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/library/modular_outfit")
+def library_modular_outfit(body: dict=Body(...)):
+    try:return asset_library.save_outfit(ROOT,body)
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/library/{entry_id}/game_export")
+def library_game_export(entry_id: str,body: dict=Body(...)):
+    try:return asset_library.export_game(ROOT,entry_id,body.get("clips"),body.get("motion"))
+    except FileNotFoundError as e:raise HTTPException(404,str(e))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/library/video")
 def library_save_video(file: UploadFile=File(...), metadata: str=Form(...)):
     try:
