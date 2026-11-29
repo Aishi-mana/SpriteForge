@@ -355,7 +355,7 @@ main>.card{padding:16px;max-width:100%;margin-bottom:16px;border-radius:12px}
 <div class="row"><button class="sec" onclick="mp67UseBody(DR.anchor,'Character master')">Master as base</button><button class="sec" onclick="mp67UseBody(DR.variant,'Candidate')">Candidate as base</button></div>
 <button class="sec" onclick="mp67UseBody(refURL,'Pose reference')">Reference as base</button>
 <div class="mut">Import aligned transparent assets; first layer sets canvas size. A complete sprite used as base retains its existing clothing and hair. No automatic separation or repainting.</div>
-</section><details open id="mp67AssetPanel"><summary><b>2. AI-assisted asset generation</b></summary>
+</section><details id="hair67Panel"><summary><b>Hairstyle · coordinated front / back &amp; sections</b></summary><div class="mut">Generate two registered hair passes with one style description, then split the front into center bangs and canvas-side locks. Review approximate fit, matching color and overlaps before accepting. Uses the model and advanced fitting settings below.</div><label>Hairstyle description</label><textarea id="hair67Desc" maxlength="900" placeholder="Long silver hair, straight bangs, tapered side locks, matching character style"></textarea><label>Side section width (% of head band)</label><input id="hair67Width" type="number" min="10" max="45" value="25"><label class="chk"><input type="checkbox" id="hair67Replace" checked><span>Hide old hair layers when accepting (retain alternatives)</span></label><button id="hair67Go" onclick="hair67Generate()">Generate hairstyle candidate</button><button class="sec" id="hair67Cancel" onclick="hair67Cancel()" disabled>Cancel after current pass</button><div id="hair67Status" class="mut" role="status">Add one visible body base and reserve four layer slots.</div><div id="hair67Review" class="hide"><label>Assembled candidate</label><img id="hair67Preview" style="max-width:100%;max-height:320px"><div id="hair67Parts"></div><button class="sec" id="hair67Resplit" onclick="hair67Resplit()">Review changed split / replacement</button><button id="hair67Accept" onclick="hair67Accept()">Accept hairstyle as separate layers</button><button class="sec" id="hair67Discard" onclick="hair67Discard()">Discard candidate</button></div></details><details open id="mp67AssetPanel"><summary><b>2. AI-assisted asset generation</b></summary>
 <label>Generate asset category</label><select id="maCategory" onchange="maProfiles()"><option value="outfit">Outfit</option><option value="footwear">Footwear</option><option value="hair_front">Front hair</option><option value="hair_back">Back hair</option><option value="accessory">Accessory</option><option value="other">Other</option></select>
 <div id="mp67AssetHint" class="mut" role="status">Add exactly one visible body before generating a fitted asset.</div><label>Specialization</label><select id="maProfile"><option value="auto">General / automatic</option></select><label>Equipment hand (weapon profile)</label><select id="maHand"><option value="right">Character right</option><option value="left">Character left</option></select><div class="mut">Specialized profiles set suggested attachment and depth. Review before equipping.</div><label>Asset description</label><textarea id="maDescription" maxlength="1200" placeholder="Blue traveling coat, gold buttons, matching the character's anime style"></textarea>
 <details id="mp67AssetAdvanced"><summary>Advanced fitting &amp; model settings</summary><label><input type="checkbox" id="maRegistered" checked> Fixed-canvas layer (body reference, approximate fit)</label><div class="mut">Keeps the recipe canvas and origin; inspect anatomical alignment before adding.</div><label><input type="checkbox" id="maExtract"> Edit &amp; extract (experimental, fixed canvas)</label><div class="mut">Compares dressed reference with original; inspect changed body pixels and alignment before accepting. Qwen: instruction edit; NetaYume: image-to-image; SDXL: guide-masked inpainting. Uncheck to use isolated fitting.</div><label>Reference image (legacy fit only)</label><select id="maSource"><option value="body">Visible body base</option><option value="composite">Current assembled character</option></select>
@@ -2284,14 +2284,14 @@ function maAlign(){const c=MA.candidate;if(!maValid(c)||MA.busy)return;maReview(
 function maCleanup(){const c=MA.candidate;if(!maValid(c)||MA.busy||maPending(c))return;const stage={sprite:c.layer.image,info:{pipeline:MD.recipe.pixel?'pixel':'hd'}};alpha61Open(stage,()=>{if(maValid(c)&&stage.sprite!==c.layer.image)maReview(c,{...c.layer,image:stage.sprite})})}
 function maResetCandidate(){const c=MA.candidate;if(!maValid(c)||MA.busy||!MA.original)return;maReview(c,MA.original.layer)}
 async function maRegisteredDownload(){const c=MA.candidate;if(!maValid(c)||MA.busy||maPending(c))return;if(!c.registered){if(!await maReview(c,c.layer))return;if(!MA.candidate?.registered||!maValid(MA.candidate))return}downloadImage(MA.candidate.registered,'registered_'+c.layer.category)}
-function maProfiles(){const p=$('maProfile'),old=p.value,opts={outfit:[['armor','Armor']],hair_front:[['fringe','Fringe / bangs']],hair_back:[['long_hair','Long rear hair']],footwear:[['boots','Boots']],accessory:[['weapon','Held weapon'],['wings','Wings'],['cape','Cape']]};p.replaceChildren();for(const [v,t] of [['auto','General / automatic'],...(opts[$('maCategory').value]||[])]){const o=document.createElement('option');o.value=v;o.textContent=t;p.appendChild(o)}if([...p.options].some(o=>o.value===old))p.value=old}
-function maShow(){if(!$('maProfile').dataset.ready){maProfiles();$('maProfile').dataset.ready='1';for(const id of ['maX','maY','maScale','maOpacity','maFlip','maDepth'])$(id).oninput=maShow}const c=MA.candidate,stale=!!c&&(MA.stamp!==maStamp()||c.replace!==$('maReplace').checked);
+function maProfiles(){const p=$('maProfile'),old=p.value,opts={outfit:[['armor','Armor']],hair_front:[['fringe','Fringe / bangs'],['full_front_hair','Full front hair / side locks']],hair_back:[['long_hair','Long rear hair']],footwear:[['boots','Boots']],accessory:[['weapon','Held weapon'],['wings','Wings'],['cape','Cape']]};p.replaceChildren();for(const [v,t] of [['auto','General / automatic'],...(opts[$('maCategory').value]||[])]){const o=document.createElement('option');o.value=v;o.textContent=t;p.appendChild(o)}if([...p.options].some(o=>o.value===old))p.value=old}
+function maShow(){hair67Refresh();if(!$('maProfile').dataset.ready){maProfiles();$('maProfile').dataset.ready='1';for(const id of ['maX','maY','maScale','maOpacity','maFlip','maDepth'])$(id).oninput=maShow}const c=MA.candidate,stale=!!c&&(MA.stamp!==maStamp()||c.replace!==$('maReplace').checked);
  mp67Refresh();
  show('maCard',!!c);show('maGuideBox',!!c?.placement_mask);maImage('maGuide',c?.placement_mask);if(!c){for(const id of ['maAsset','maPreview','maRaw'])maImage(id,null)}
  if(c){maImage('maAsset',c.layer.image);maImage('maPreview',c.preview);maImage('maRaw',c.raw);$('maAsset').style.imageRendering=MD.recipe.pixel?'pixelated':'auto';$('maPreview').style.imageRendering=MD.recipe.pixel?'pixelated':'auto';$('maInfo').textContent=c.layer.category+' · '+c.info.size.join('×')+' px · seed '+c.info.seed+(stale?' · recipe or replacement setting changed; regenerate before adding.':(c.info.registration==='fixed_canvas'?' · fixed source canvas; reviewed offsets and scale may change placement.':' · approximate placement; inspect for unwanted character parts.'));if(c.info.fit_method==='registered_edit_difference')$('maInfo').textContent+=' · experimental '+(c.info.backend||'registered')+' extraction; raw preview is the edited body.';if(c.info.native_mask)$('maInfo').textContent+=' · SDXL guide mask restricts changes.';if(c.info.asset_profile&&c.info.asset_profile!=='auto')$('maInfo').textContent+=' · '+c.info.asset_profile+' / '+c.info.depth+' / '+c.info.attachment;if(c.info.clipping_warning)$('maInfo').textContent+=' · WARNING: asset may extend beyond canvas';if(c.info.review_ms!==undefined)$('maInfo').textContent+=' · review '+c.info.review_ms+' ms';if(maPending(c))$('maInfo').textContent+=' · unpreviewed alignment changes';if(c.info.placement)$('maInfo').textContent+=' · '+Math.round(c.info.placement.outside_fraction*100)+'% outside placement guide (review, not a fit score).';$('maAccept').disabled=MA.busy||stale||maPending(c);$('maCleanup').disabled=MA.busy||stale||maPending(c);$('maRegisteredPNG').disabled=MA.busy||stale||maPending(c);$('maAlign').disabled=MA.busy||stale;$('maReset').disabled=MA.busy||stale;for(const id of ['maX','maY','maScale','maOpacity','maFlip','maDepth'])$(id).disabled=MA.busy||stale}
 }
 function maDiscard(){if(MA.busy)return;MA.candidate=null;MA.original=null;MA.stamp=null;maShow()}
-async function maGenerate(){if(MA.busy)return;await plCall(async()=>{
+async function maGenerate(){if(MA.busy||H67.busy)return;await plCall(async()=>{
  if($('maExtract').checked){if(!$('maRegistered').checked||!ie61Backend(modelInfo($('ckpt').value)))throw Error('Extraction requires fixed canvas and supported Qwen, NetaYume or SDXL checkpoint');}else if(!checkModel('reference'))return;
  const desc=$('maDescription').value.trim();if(!desc)throw Error('Describe the asset first');
  if(MD.recipe.layers.filter(l=>l.category==='body'&&l.visible&&l.opacity>0).length!==1)throw Error('Show exactly one visible body base first');
@@ -2302,12 +2302,56 @@ async function maGenerate(){if(MA.busy)return;await plCall(async()=>{
  try{const d=await api('/api/modular/generate_asset',{...J,body:JSON.stringify(params)});if(epoch!==MD.epoch||stamp!==maStamp()||replace!==$('maReplace').checked){$('status').textContent='Recipe changed during generation; candidate discarded';return}MA.candidate={...d,replace};MA.original={layer:MA.candidate.layer};MA.stamp=stamp;maControls(MA.candidate);$('status').textContent='Asset candidate ready. Review before adding.'}
  finally{MA.busy=false;maShow()}
 })}
-function maAccept(){const c=MA.candidate;if(!c||MA.busy||MA.stamp!==maStamp()||c.replace!==$('maReplace').checked||maPending(c))return;
+function maAccept(){const c=MA.candidate;if(!c||MA.busy||H67.busy||MA.stamp!==maStamp()||c.replace!==$('maReplace').checked||maPending(c))return;
  const rows=MD.recipe.layers;if(rows.length>=24){$('status').textContent='Maximum 24 layers';return}const layer={...c.layer,attachment:c.layer.attachment||MD_ATTACH_DEFAULT[c.layer.category]};
  if(c.replace)for(const l of rows)if(l.category===layer.category)l.visible=false;
  const order=Object.keys(MD_CATS);let index=rows.findIndex(l=>order.indexOf(l.category)>order.indexOf(layer.category));if(index<0)index=rows.length;
  rows.splice(index,0,layer);MD.selected=index;MA.candidate=null;MA.original=null;MA.stamp=null;mdRefresh();$('status').textContent='Asset added as a separate layer. Adjust its offsets, scale and order as needed.'}
 function maDownload(){if(!MA.candidate)return;downloadImage(MA.candidate.layer.image,'asset_'+MA.candidate.layer.category)}
+
+/* HAIR67-START */
+const H67={busy:false,ticket:0,epoch:null,revision:null,stamp:null,passes:null,candidate:null};
+function hair67Fresh(){return H67.epoch===MD.epoch&&H67.revision===MD.revision&&H67.stamp===maStamp()}
+function hair67Reset(){H67.ticket++;H67.passes=null;H67.candidate=null;H67.stamp=null;$('hair67Preview').removeAttribute('src');$('hair67Parts').replaceChildren();$('hair67Status').textContent='Add one visible body base and reserve four layer slots.';hair67Refresh()}
+function hair67Refresh(){const ready=!!H67.candidate,fresh=hair67Fresh(),settings=ready&&H67.candidate.width===Number($('hair67Width').value)&&H67.candidate.replace===$('hair67Replace').checked;
+ const body=MD.recipe.layers.filter(l=>l.category==='body'&&l.visible&&l.opacity>0).length===1;
+ $('hair67Go').disabled=H67.busy||MA.busy||!body||MD.recipe.layers.length>20;
+ $('hair67Cancel').disabled=!H67.busy;$('hair67Accept').disabled=H67.busy||!ready||!fresh||!settings;
+ $('hair67Resplit').disabled=H67.busy||!H67.passes||!fresh;$('hair67Discard').disabled=H67.busy;
+ show('hair67Review',ready);
+ if(ready&&!fresh)$('hair67Status').textContent='Recipe changed; discard or regenerate hairstyle.';
+}
+function hair67Cancel(){H67.ticket++;$('hair67Status').textContent='Cancelling after the active request; nothing will be applied.'}
+function hair67Discard(){if(!H67.busy)hair67Reset()}
+function hair67Settings(){return {width:mdInt($('hair67Width').value,10,45,25),replace:$('hair67Replace').checked}}
+async function hair67Stage(ticket){const q=hair67Settings();$('hair67Width').value=q.width;
+ const d=await api('/api/modular/hair/stage',{...J,body:JSON.stringify({recipe:JSON.parse(H67.stamp),rear:H67.passes.rear,front:H67.passes.front,side_width:q.width,replace:q.replace,name:H67.passes.name})});
+ if(ticket!==H67.ticket||!hair67Fresh())return;
+ H67.candidate={...d,...q};$('hair67Preview').src=d.preview;$('hair67Preview').style.imageRendering=MD.recipe.pixel?'pixelated':'auto';
+ const box=$('hair67Parts');box.replaceChildren();for(const layer of d.layers){const row=document.createElement('div'),label=document.createElement('label'),im=document.createElement('img');label.textContent=layer.name;im.src=layer.image;im.style.cssText='max-width:100%;max-height:180px;display:block';im.style.imageRendering=MD.recipe.pixel?'pixelated':'auto';row.append(label,im);box.appendChild(row)}
+ $('hair67Status').textContent=d.layers.length+' registered sections ready. Review color, face opening and placement.'+(d.info.empty.length?' Empty sections omitted: '+d.info.empty.join(', '):'')+' Split is geometric, not semantic.';
+}
+async function hair67Generate(){if(H67.busy||MA.busy)return;await plCall(async()=>{
+ const desc=$('hair67Desc').value.trim();if(!desc)throw Error('Describe a hairstyle first');
+ if(H67.candidate&&!confirm('Replace the staged hairstyle candidate? Existing recipe stays unchanged.'))return;
+ if($('maExtract').checked){if(!ie61Backend(modelInfo($('ckpt').value)))throw Error('Extraction requires supported instruction editing checkpoint');}else if(!checkModel('reference'))return;
+ hair67Reset();H67.stamp=maStamp();H67.epoch=MD.epoch;H67.revision=MD.revision;const ticket=H67.ticket,recipe=JSON.parse(H67.stamp);
+ const params={recipe,description:desc,source:'body',fixed_canvas:true,extraction:$('maExtract').checked,view:$('maView').value,replace_category:false,checkpoint:$('ckpt').value,lora:$('lora').value,lora_weight:+$('lw').value,art_style:$('artstyle').value||'anime',gen_size:+$('hdgen').value||768,steps:+$('steps').value,cfg:+$('cfg').value,seed:+$('seed').value,sampler:$('sampler').value,negative:$('neg').value,bg:$('maBg').value,ip_scale:+$('maInfluence').value,colors:+$('tpcolors').value||24,bg_tol:+$('maTol').value||40};
+ H67.busy=true;hair67Refresh();maShow();const live=()=>ticket===H67.ticket&&hair67Fresh();
+ try{
+  await api('/api/modular/hair/plan',{...J,body:JSON.stringify({recipe})});if(!live())return;
+  $('hair67Status').textContent='Generating rear hair (1/2)…';const rear=await api('/api/modular/generate_asset',{...J,body:JSON.stringify({...params,category:'hair_back',profile:'long_hair'})});if(!live())return;
+  $('hair67Status').textContent='Generating front hair (2/2)…';const front=await api('/api/modular/generate_asset',{...J,body:JSON.stringify({...params,category:'hair_front',profile:'full_front_hair'})});if(!live())return;
+  H67.passes={rear:rear.layer,front:front.layer,name:desc.slice(0,60)};await hair67Stage(ticket);
+ }catch(e){if(live())$('hair67Status').textContent='Hairstyle failed: '+e.message}
+ finally{H67.busy=false;if(!live()){$('hair67Status').textContent='Hairstyle request cancelled or recipe changed; nothing applied.'}hair67Refresh();maShow()}
+})}
+async function hair67Resplit(){if(H67.busy||!H67.passes||!hair67Fresh())return;const ticket=H67.ticket;H67.busy=true;hair67Refresh();try{await hair67Stage(ticket)}catch(e){if(ticket===H67.ticket)$('hair67Status').textContent='Split review failed: '+e.message}finally{H67.busy=false;hair67Refresh();maShow()}}
+function hair67Accept(){const c=H67.candidate;if(!c||H67.busy||!hair67Fresh()||c.width!==Number($('hair67Width').value)||c.replace!==$('hair67Replace').checked)return;
+ MD.recipe=c.recipe;MD.selected=MD.recipe.layers.findIndex(l=>l.visible&&l.name===c.layers[0].name);hair67Reset();mdRefresh();$('hair67Status').textContent='Hairstyle accepted. Edit each section in the normal layer stack.';
+}
+$('hair67Width').oninput=hair67Refresh;$('hair67Replace').onchange=hair67Refresh;
+/* HAIR67-END */
 
 /* MP67-WORKFLOW-START */
 function mp67State(recipe,selected,draft,checked,preview,candidate){
@@ -2330,7 +2374,7 @@ function mp67Refresh(){
  $('mp67Next').textContent='Next: '+s.next;
  $('mp67AssetHint').textContent=!s.bodyReady?'Add exactly one visible, nontransparent body before generating a fitted asset.':!s.capacity?'24-layer limit reached; remove a layer before adding more.':'Describe the asset; review its approximate fit before equipping.';
  for(const b of document.querySelectorAll('[data-mp67-cat]'))b.disabled=busy||!s.bodyReady||!s.capacity;
- $('maGo').disabled=MA.busy||!s.bodyReady||!s.capacity;
+ $('maGo').disabled=MA.busy||H67.busy||!s.bodyReady||!s.capacity;
  $('mp67BodyLibrary').disabled=busy||!s.capacity;
  $('mp67UseDraft').disabled=busy||!s.draft||!s.capacity;
  $('mp67RigAction').disabled=busy||!s.bodyReady;
@@ -2359,7 +2403,7 @@ function mp67Rig(){if(MR.busy||MD.recipe.layers.filter(l=>l.category==='body'&&l
 function mp67Motion(){if(MR.busy||MD.recipe.layers.filter(l=>l.category==='body'&&l.visible&&l.opacity>0).length!==1)return;mp67Focus('mrpanel','mrPreview');return mrRender(false)}
 /* MP67-WORKFLOW-END */
 function mdInt(value,lo,hi,fallback){const v=Number(value);return Number.isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):fallback}
-function mdLoad(recipe){MW.layer=null;MW.source=null;MW.image=null;MW.drag=false;MW.drawToken++;MR.stamp=null;MR.joints=null;MR.image=null;MA.candidate=null;MA.original=null;MA.stamp=null;MD.epoch++;MD.recipe=recipe||mdDefault();MD.selected=MD.recipe.layers.length?0:-1;mdRefresh(false)}
+function mdLoad(recipe){hair67Reset();MW.layer=null;MW.source=null;MW.image=null;MW.drag=false;MW.drawToken++;MR.stamp=null;MR.joints=null;MR.image=null;MA.candidate=null;MA.original=null;MA.stamp=null;MD.epoch++;MD.recipe=recipe||mdDefault();MD.selected=MD.recipe.layers.length?0:-1;mdRefresh(false)}
 function mdControls(){const r=MD.recipe;$('mdw').value=r.width;$('mdh').value=r.height;$('mdsampling').value=r.pixel?'pixel':'hd';const l=r.layers[MD.selected];show('mdedit',!!l);if(!l){MW.layer=null;MW.drag=false}if(l){$('mdname').value=l.name;$('mdkind').value=l.category;$('mdx').value=l.x;$('mdy').value=l.y;$('mdscale').value=l.scale;$('mdopacity').value=l.opacity;$('mdflip').checked=l.flip;$('mdbone').value=l.attachment||MD_ATTACH_DEFAULT[l.category];$('mdbone').disabled=l.category==='body';mdMotionControls(l)}
  const box=$('mdlayers');box.replaceChildren();r.layers.forEach((layer,i)=>{const row=document.createElement('div');row.className='row';row.style.alignItems='center';const vis=document.createElement('input');vis.type='checkbox';vis.checked=layer.visible;vis.style.cssText='width:18px;flex:none';vis.title='Show or hide this layer';vis.onchange=()=>{layer.visible=vis.checked;mdRefresh()};const btn=document.createElement('button');btn.className='sec';btn.style.margin='2px 0';btn.textContent=(i===MD.selected?'▶ ':'')+layer.name+' · '+MD_CATS[layer.category]+(layer.motion&&layer.motion.mode!=='rigid'?' · '+layer.motion.mode:'');btn.onclick=()=>{MD.selected=i;mdControls()};row.append(vis,btn);box.appendChild(row)});mp67Refresh()}
 function mdActions(){const ready=MD.preview&&MD.previewRevision===MD.revision;for(const id of ['mdpng','mdsave','mdref','mdanim'])$(id).disabled=!ready;mp67Refresh()}
