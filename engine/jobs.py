@@ -206,7 +206,7 @@ class Manager:
             j = self._read(jid)
             if j["status"] == "queued":
                 j["status"], j["finished"] = "cancelled", time.time()
-                self._write(j)
+                self._persist_or_pause(j)
                 return self._summary(j)
             if j["status"] == "running":
                 self._cancel_running.add(j["id"])
@@ -220,7 +220,7 @@ class Manager:
                 if j["status"] == "queued":
                     j = copy.deepcopy(j)
                     j["status"], j["finished"] = "cancelled", time.time()
-                    self._write(j)
+                    self._persist_or_pause(j)
                     n += 1
         return n
 
@@ -257,7 +257,10 @@ class Manager:
         return s
 
     def queue(self):
-        """Waiting + running jobs (oldest first) and the last few finished ones."""
+        """Consistent snapshot of active jobs and worker/storage state."""
+        with self.cv:return self._queue_snapshot()
+
+    def _queue_snapshot(self):
         jobs = sorted(self._all(), key=lambda j: (j["created"], j["id"]))
         act = [self._summary(j) for j in jobs if j["status"] in ACTIVE]
         act.sort(key=lambda s: (s["status"] != "running", s["created"], s["id"]))

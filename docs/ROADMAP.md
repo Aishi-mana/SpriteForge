@@ -157,3 +157,8 @@ Extend existing local modular library, not another isolated library. Shared asse
 - 65I — Migration, performance and desktop validation.
 
 User elected to implement 64 before 65. Both roadmaps retained for chat handoff. Avoid manual CI dispatch; verify and merge passed PRs before subsequent phases.
+
+
+## Phase 66 — Full-system usability, performance and stability (2026-11-29 PHT)
+
+66A–I merged with CPU validation. 66J integration stress and desktop acceptance checklist prepared; CPU validation for final PR pending. Actual Windows desktop/GPU/quality, performance and native engine import acceptance not yet executed. See [Phase 66J](phases/PHASE66J.md) and [living diary](IMPLEMENTATION_DIARY.md). Packaging remains on hold.
