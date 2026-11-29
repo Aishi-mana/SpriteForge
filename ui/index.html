@@ -676,7 +676,7 @@ main>.card{padding:16px;max-width:100%;margin-bottom:16px;border-radius:12px}
 </div>
 <div class="card hide" id="modularcard" style="max-width:none">
 <h2 style="margin-top:0">Modular character production</h2>
-<div class="mut">Start with your actual AI artwork from Create or generate it here. Fit joints, add separate hair and equipment, then animate and export. The mannequin is optional.</div><div class="card" id="ai68Panel" style="margin:10px 0;max-width:none"><b>Start with AI character artwork</b><div class="mut">Uses the same model, LoRA, art style, output size and sampling controls as Create (left panel). Generate a full-body character in a relaxed pose with arms clear of the torso. For replaceable clothing/hair, use a minimally dressed base with unobstructed joints. Existing clothes and hair in a flattened image are not automatically separated.</div><label for="ai68Prompt">Character / base prompt</label><textarea id="ai68Prompt" maxlength="4000" placeholder="Full body anime character, neutral standing pose, arms slightly away from torso, plain background"></textarea><label class="chk"><input id="ai68Body" type="checkbox"><span>Body-base prompt guidance (same as Create; optional)</span></label><div class="row"><button class="sec" onclick="ai68CopyPrompt()">Copy current Create prompt</button><button class="sec" onclick="tab(1)">Go to Create / existing results</button></div><button id="ai68Generate" onclick="ai68Generate()">Generate AI character base</button><div class="mut" id="ai68Status" role="status">Choose your model and art style, enter a prompt, then generate or import artwork.</div><div id="ai68Candidates" class="row" style="flex-wrap:wrap"></div><div class="mut">Generated artwork is staged until you choose Use as Modular base. Standard joints support imported artwork; advanced cutout binding and direction registration still require unchanged procedural templates.</div></div>
+<div class="mut">Start with your actual AI artwork from Create or generate it here. Fit joints, add separate hair and equipment, then animate and export. The mannequin is optional.</div><div class="card" id="ai68Panel" style="margin:10px 0;max-width:none"><b>Start with AI character artwork</b><div class="mut">Uses the same model, LoRA, art style, output size and sampling controls as Create (left panel). Generate a full-body character in a relaxed pose with arms clear of the torso. For replaceable clothing/hair, use a minimally dressed base with unobstructed joints. Existing clothes and hair in a flattened image are not automatically separated.</div><label for="ai68Prompt">Character / base prompt</label><textarea id="ai68Prompt" maxlength="4000" placeholder="Full body anime character, neutral standing pose, arms slightly away from torso, plain background"></textarea><label class="chk"><input id="ai68Body" type="checkbox"><span>Body-base prompt guidance (same as Create; optional)</span></label><div class="row"><button class="sec" onclick="ai68CopyPrompt()">Copy current Create prompt</button><button class="sec" onclick="tab(1)">Go to Create / existing results</button></div><button id="ai68Generate" onclick="ai68Generate()">Generate AI character base</button><button class="sec" id="ai68Cancel" disabled onclick="ai68Cancel()">Cancel generation</button><div class="mut" id="ai68Status" role="status">Choose your model and art style, enter a prompt, then generate or import artwork.</div><div id="ai68Candidates" class="row" style="flex-wrap:wrap"></div><div class="mut">Generated artwork is staged until you choose Use as Modular base. Standard joints support imported artwork; advanced cutout binding and direction registration still require unchanged procedural templates.</div></div>
 <div id="mp67Summary" class="mut" role="status" style="margin:8px 0"></div>
 <div id="mp67Steps" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:8px;margin:8px 0 12px">
  <div class="card" style="margin:0;max-width:none"><b>1 · Base body</b><div class="mut" id="mp67BaseState"></div><button class="sec" onclick="mp67Focus('ai68Panel','ai68Prompt')">Generate AI base</button><button class="sec" onclick="mp67Focus('mp67BasePanel','bb61Build')">Optional mannequin guide</button><button class="sec" onclick="mp67Import('body')">Import body PNG</button><button class="sec" id="mp67BodyLibrary" onclick="mp67Library('body')">Choose base from Library</button></div>
@@ -2681,7 +2681,7 @@ async function ai68Use(image,name,pixel=null){
   if(MD.recipe.layers.length&&!confirm('Add this artwork as an alternative body in the current recipe? Existing bodies will be hidden and other layers kept. For a fresh canvas, save your current character and clear the recipe first.'))return false;
   const options=pixel===null?null:{pixel};
   const ok=await mdAdd(image,'body',name,true,options);
-  if(ok){$('ai68Status').textContent='AI artwork loaded. Next: load/edit joints, save the rig, then fit separate equipment. Baked hair/clothing is still part of the source image.';mp67Focus('modularcard',null)}
+  if(ok){$('ai68Status').textContent='AI artwork loaded. Next: load/edit joints, save the rig, then fit separate equipment. Baked hair/clothing is still part of the source image.';mp67Focus('mp67Steps','mp67RigAction')}
   return !!ok;
  }finally{AI68.using=false}
 }
@@ -2703,10 +2703,11 @@ async function ai68Generate(){
  if(!checkModel('text')){status.textContent=$('status').textContent;return}
  const params={...genParams(),prompt,body_base:$('ai68Body').checked};
  const ui={...collect(),prompt,genBodyBase:params.body_base};
+ $('ai68Candidates').replaceChildren();
  AI68.busy=true;button.disabled=true;status.textContent='Submitting to the shared generation queue…';
  try{
   const job=await api('/api/queue/add',{...J,body:JSON.stringify({kind:'generate',params,ui})});
-  AI68.job=job.id;qPoll();
+  AI68.job=job.id;$('ai68Cancel').disabled=false;qPoll();
   for(;;){
    const q=await qRefresh(),i=q.jobs.findIndex(j=>j.id===job.id);
    if(i<0)break;
@@ -2719,7 +2720,13 @@ async function ai68Generate(){
   ai68Show(result.results);
   status.textContent='Choose a candidate to use as your Modular base. Results also appear in Queue history.';
  }catch(e){status.textContent='Generation: '+e.message+(AI68.job?' · Check Queue history for job '+AI68.job:'')}
- finally{AI68.busy=false;AI68.job=null;button.disabled=false}
+ finally{AI68.busy=false;AI68.job=null;button.disabled=false;$('ai68Cancel').disabled=true}
+}
+async function ai68Cancel(){
+ const id=AI68.job;if(!id)return;
+ const b=$('ai68Cancel');b.disabled=true;
+ try{await api('/api/jobs/'+id+'/cancel',J);$('ai68Status').textContent='Cancellation requested; check Queue for progress.'}
+ catch(e){$('ai68Status').textContent='Cancel failed: '+e.message;if(AI68.job===id)b.disabled=false}
 }
 /* AI68A-END */
 /*MODULAR-END*/
