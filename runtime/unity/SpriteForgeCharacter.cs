@@ -8,7 +8,7 @@ using UnityEngine.Events;
 public sealed class SpriteForgeCharacter : MonoBehaviour {
     [Serializable] public class Cell { public int w,h,columns; }
     [Serializable] public class Region { public int index,x,y,w,h; }
-    [Serializable] public class Layer { public string id,name,category,sheet; public int z; public bool visible; }
+    [Serializable] public class Layer { public string id,name,category,sheet,stable_id,slot; public int z; public bool visible; }
     [Serializable] public class Manifest {
         public int version,frame_count,fps;
         public string format,character_id,animation,body_layer,sampling;
@@ -17,7 +17,12 @@ public sealed class SpriteForgeCharacter : MonoBehaviour {
         public float[] pivot_px;
         public Region[] frames;
         public Layer[] layers;
+        public Outfit[] outfit_presets;
     }
+    [Serializable] public class Outfit { public string name; public string[] layers; }
+    [Serializable] public class ClipEntry { public string name,manifest; }
+    [Serializable] public class Package { public int version; public string format,default_clip; public ClipEntry[] clips; }
+    Dictionary<string,string> package=new Dictionary<string,string>();
     [Serializable] public class Choice { public string id; public bool visible; }
     [Serializable] public class Loadout { public int version=1; public string character_id; public Choice[] visibility; }
     class Part { public GameObject go; public SpriteRenderer renderer; public Texture2D texture; public Sprite[] frames; }
@@ -133,6 +138,36 @@ public sealed class SpriteForgeCharacter : MonoBehaviour {
             foreach(var c in data.visibility)if(c!=null&&c.id!=null&&c.id!=clip.body_layer&&next.ContainsKey(c.id))next[c.id]=c.visible;
             visibility=next;Apply();return true;
         } catch(Exception e) { Debug.LogError(e.Message,this);return false; }
+    }
+    public bool LoadPackage(string path) {
+        try {
+            path=Resolve(path);
+            var p=JsonUtility.FromJson<Package>(File.ReadAllText(path));
+            if(p==null||p.version!=1||p.format!="spriteforge_modular_game"||p.clips==null||string.IsNullOrEmpty(p.default_clip))return false;
+            var next=new Dictionary<string,string>();
+            foreach(var c in p.clips) {
+                if(c==null||string.IsNullOrEmpty(c.name)||!System.Text.RegularExpressions.Regex.IsMatch(c.name,@"^[a-zA-Z_][a-zA-Z0-9_]*$")||c.manifest!="clips/"+c.name+"/manifest.json"||next.ContainsKey(c.name))return false;
+                next.Add(c.name,Path.Combine(Path.GetDirectoryName(path),c.manifest));
+            }
+            if(!next.ContainsKey(p.default_clip)||!LoadClip(next[p.default_clip],false))return false;
+            package=next;return true;
+        } catch(Exception e) { Debug.LogError(e.Message,this);return false; }
+    }
+    public bool PlayClip(string name) { string path;return name!=null&&package.TryGetValue(name,out path)&&LoadClip(path); }
+    public bool ApplyOutfit(string name) {
+        if(clip==null||clip.outfit_presets==null)return false;
+        var p=Array.Find(clip.outfit_presets,v=>v!=null&&v.name==name);
+        if(p==null||p.layers==null||Array.Exists(p.layers,id=>id==null||id==clip.body_layer||!parts.ContainsKey(id)))return false;
+        foreach(var l in clip.layers)visibility[l.id]=l.id==clip.body_layer||Array.IndexOf(p.layers,l.id)>=0;
+        Apply();return true;
+    }
+    public bool EquipSlot(string id) {
+        if(clip==null||id==null||id==clip.body_layer||!parts.ContainsKey(id))return false;
+        var item=Array.Find(clip.layers,l=>l.id==id);
+        var slot=item.slot;
+        if(!string.IsNullOrEmpty(slot)&&slot!="none"&&slot!="hair"&&slot!="clothing"&&slot!="accessory")
+            foreach(var l in clip.layers)if(l.id!=clip.body_layer&&l.slot==slot)visibility[l.id]=false;
+        visibility[id]=true;Apply();return true;
     }
     void OnDestroy() { Release(parts); }
 }
