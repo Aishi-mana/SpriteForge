@@ -4,7 +4,9 @@ from PIL import Image
 from . import full_frame as F, world
 
 def clips(doc):
-    d=F.validate(doc)
+    return _validated_clips(F.validate(doc))
+
+def _validated_clips(d):
     return {key:{**{k:d[k] for k in ("name","fps","pivot","pixel","loop")}, "frames":v["frames"],"combat":v.get("combat",[])}
             for key,v in {**d["directions"],d["direction"]:d}.items() if v["frames"]}
 
@@ -38,7 +40,7 @@ def world_clip(doc,budget):
     return {**out[active],"directions":out,"active":active}
 
 def export(doc,kind="atlas"):
-    d=F.validate(doc);all_clips=clips(d)
+    d=F.validate(doc);all_clips=_validated_clips(d)
     if not all_clips:raise ValueError("Add animation frames before exporting")
     if kind not in ("atlas","png","webp"):raise ValueError("Invalid export format")
     w,h=d["width"],d["height"]
@@ -48,20 +50,24 @@ def export(doc,kind="atlas"):
         b=io.BytesIO();im.save(b,fmt,**kw);z.writestr(path,b.getvalue())
     with zipfile.ZipFile(buf,"w",compression=zipfile.ZIP_STORED) as z:
         for key,c in all_clips.items():
-            ims=[world.image(s) for s in c["frames"]];records=[]
+            sources=c["frames"];records=[]
             if kind=="atlas":
-                cols=max(1,min(4096//w,len(ims)));rows=max(1,4096//h);per=cols*rows
-                for start in range(0,len(ims),per):
-                    batch=ims[start:start+per];path=f"{key}/atlas_{start//per:02d}.png"
-                    sheet=Image.new("RGBA",(cols*w,((len(batch)+cols-1)//cols)*h))
-                    for j,im in enumerate(batch):
-                        x=(j%cols)*w;y=(j//cols)*h;sheet.paste(im,(x,y))
-                        records.append(dict(file=path,rect=[x,y,w,h]))
-                    save(z,path,sheet)
+                cols=max(1,min(4096//w,len(sources)));rows=max(1,4096//h);per=cols*rows
+                for start in range(0,len(sources),per):
+                    batch=sources[start:start+per];path=f"{key}/atlas_{start//per:02d}.png"
+                    with Image.new("RGBA",(cols*w,((len(batch)+cols-1)//cols)*h)) as sheet:
+                        for j,src in enumerate(batch):
+                            x=(j%cols)*w;y=(j//cols)*h
+                            with world.image(src) as im:sheet.paste(im,(x,y))
+                            records.append(dict(file=path,rect=[x,y,w,h]))
+                        save(z,path,sheet)
             elif kind=="png":
-                for j,im in enumerate(ims):
-                    path=f"{key}/frame_{j:03d}.png";save(z,path,im);records.append(dict(file=path,rect=[0,0,w,h]))
+                for j,src in enumerate(sources):
+                    path=f"{key}/frame_{j:03d}.png"
+                    with world.image(src) as im:save(z,path,im)
+                    records.append(dict(file=path,rect=[0,0,w,h]))
             else:
+                ims=[world.image(s) for s in sources]
                 path=f"{key}/animation.webp";durations=[round((j+1)*1000/d["fps"])-round(j*1000/d["fps"]) for j in range(len(ims))]
                 save(z,path,ims[0],"WEBP",save_all=True,append_images=ims[1:],duration=durations,loop=0 if d["loop"] else 1,lossless=True)
                 records=[dict(file=path,index=j,duration_ms=ms) for j,ms in enumerate(durations)]
