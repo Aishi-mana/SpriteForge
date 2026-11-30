@@ -60,7 +60,8 @@ def deform(original,profile,matrices,shift,padding,parts):
     out=Image.new("RGBA",size)
     resample=Image.Resampling.NEAREST if profile["pixel"] else Image.Resampling.BICUBIC
     for name in body_parts.PARTS:
-        im=parts[name]
+        im=parts.get(name)
+        if im is None:continue  # artwork cutouts combine hands/feet with forearms/shins
         box=im.getchannel("A").getbbox()
         if not box:continue
         x,y=box[:2]
