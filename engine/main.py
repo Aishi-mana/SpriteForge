@@ -2142,6 +2142,13 @@ def modular_variants_export(body: dict = Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/modular/prepare_artwork")
+def modular_prepare_artwork(body: dict = Body(...)):
+    from . import modular_prepare
+    try:return modular_prepare.prepare(body.get("image"),body.get("options"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/modular/validate")
 def modular_validate(body: dict = Body(...)):
     try:return modular.validate(body)[0]

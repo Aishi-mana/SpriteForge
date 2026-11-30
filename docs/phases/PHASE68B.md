@@ -1,0 +1,7 @@
+# Phase 68B — AI artwork preparation and reference-assisted base generation
+
+Use Prepare Modular reference on a Create result or select an image from file, Library, current pose reference or active Modular body. Original stays unchanged. Preview optional connected-flat-background removal (not semantic segmentation), crop to visible alpha bounds and add transparent padding without resizing. Manual alpha cleanup/protection uses the existing editor. Changing preparation settings invalidates the preview. Accept prepared artwork explicitly using the existing guarded body import.
+
+Generate matching AI base uses the existing reference queue, selected checkpoint/LoRA/style and reference strength, with user instructions and no procedural ControlNet skeleton. The prepared copy is used when available, otherwise the original. Outputs are staged in the AI candidate area; choose one before importing. Reference generation can alter identity, pose and appearance; review it. Existing reference pipeline pixel sizing behavior applies (match reference if small, otherwise 64 for pixel output). No automatic clothing/hair removal, hidden anatomy reconstruction or pose detection. Existing recipe canvas is retained when adding alternatives; save and clear recipe for a fresh canvas. Imported artwork is limited to 1024 pixels per side.
+
+CPU regression added for exact foreground preservation, crop/padding, optional cleanup and validation errors, plus UI contract checks. Actual desktop and GPU reference quality remain pending; no local full-suite execution or manual CI dispatch.
