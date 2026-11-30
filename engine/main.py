@@ -2069,6 +2069,13 @@ def custom_skeleton_pose(body: dict=Body(...)):
     except (ValueError,AttributeError,TypeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/modular/rig/refine")
+def modular_rig_refine(body:dict=Body(...)):
+    from . import anatomy_fit
+    try:return anatomy_fit.suggest(body)
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/modular/rig")
 def modular_rig_info(body: dict = Body(...)):
     try:return modular_rig.describe(body)
