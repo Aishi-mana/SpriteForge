@@ -145,3 +145,6 @@ Phase 68B adds Prepare Modular reference, non-destructive artwork cleanup and fr
 
 
 Phase 68E: match Modular hairstyle, clothing and equipment to the active AI body with saved joint guides and shared style notes. Review candidates before acceptance. [Workflow and limitations](docs/phases/PHASE68E.md).
+
+
+Phase 68F adds fitted AI artwork custom rig snapshots and independent directional artwork capture and motion retargeting. [Workflow](docs/phases/PHASE68F.md).
