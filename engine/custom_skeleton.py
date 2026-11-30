@@ -76,7 +76,9 @@ def validate_skin(skin,ids):
         clean.append({"bone":s["bone"],"x":number(s.get("x"),0,1,"brush x"),
             "y":number(s.get("y"),0,1,"brush y"),"radius":number(s.get("radius"),.01,.75,"brush radius"),
             "value":number(s.get("value"),0,1,"brush weight"),"strength":number(s.get("strength",1),0,1,"brush strength")})
-    return {"mode":mode,"blend":number(skin.get("blend",.12),.01,.5,"automatic blend radius"),
+    automatic=skin.get("automatic","distance")
+    if automatic not in ("distance","anatomy"):raise ValueError("Unknown automatic skin weight method")
+    return {"mode":mode,"automatic":automatic,"blend":number(skin.get("blend",.12),.01,.5,"automatic blend radius"),
             "resolution":modular.integer(skin.get("resolution",48),8,64,"mesh resolution"),"strokes":clean}
 
 
