@@ -1,0 +1,82 @@
+"""Reviewed joint-guided raster cutouts and bounded hidden-region reconstruction."""
+import io,json,zipfile
+import numpy as np
+from PIL import Image,ImageDraw
+from . import modular,modular_rig,rig,custom_cleanup
+
+PARTS=tuple(rig.BONE_NAMES)+("hair","clothing","accessory")
+COLORS=rig.BONE_RGB[:10]+[(120,70,200),(240,170,60),(60,200,140)]
+def split(recipe,strokes=None):
+    clean,body,key,joints,valid,_=modular_rig.prepare(recipe)
+    if body.width*body.height>1_048_576:raise ValueError("Canvas too large")
+    labels=rig.assign_parts(body,joints,hd=True)
+    alpha=np.asarray(body)[...,3]>0
+    strokes=[] if strokes is None else strokes
+    if not isinstance(strokes,list) or len(strokes)>256:raise ValueError("At most 256 correction strokes")
+    for s in strokes:
+        if not isinstance(s,list) or len(s)!=4 or s[0] not in PARTS:raise ValueError("Invalid part brush")
+        x=modular.integer(s[1],0,body.width-1,"brush x");y=modular.integer(s[2],0,body.height-1,"brush y")
+        r=modular.integer(s[3],1,128,"brush radius")
+        x0,x1=max(0,x-r),min(body.width,x+r+1);y0,y1=max(0,y-r),min(body.height,y+r+1)
+        yy,xx=np.ogrid[y0:y1,x0:x1]
+        mask=((xx-x)**2+(yy-y)**2<=r*r)&alpha[y0:y1,x0:x1]
+        labels[y0:y1,x0:x1][mask]=PARTS.index(s[0])
+    return body,labels,key,joints,valid,clean["pixel"]
+
+def part_image(body,labels,name):
+    if name not in PARTS:raise ValueError("Unknown part")
+    arr=np.asarray(body).copy()
+    arr[labels!=PARTS.index(name)]=0
+    return Image.fromarray(arr,"RGBA")
+
+def preview(recipe,strokes=None,part="torso"):
+    body,labels,key,joints,valid,pixel=split(recipe,strokes)
+    overlay=np.zeros((*labels.shape,4),np.uint8)
+    for i,color in enumerate(COLORS):overlay[labels==i]=(*color,180)
+    return dict(body=modular.png_uri(body),overlay=modular.png_uri(Image.fromarray(overlay)),
+        visible=modular.png_uri(part_image(body,labels,part)),body_key=key,saved_rig=valid,
+        size=list(body.size),parts=[{"id":p,"pixels":int((labels==i).sum())} for i,p in enumerate(PARTS)])
+
+def reconstruction_inputs(recipe,strokes,part,region):
+    body,labels,key,joints,valid,pixel=split(recipe,strokes)
+    visible=part_image(body,labels,part)
+    occupied=np.asarray(visible)[...,3]>0
+    if not occupied.any():raise ValueError("Selected part has no visible pixels")
+    if not isinstance(region,list) or len(region)!=4:raise ValueError("Select a reconstruction rectangle")
+    w,h=body.size
+    x=modular.integer(region[0],0,w-1,"x");y=modular.integer(region[1],0,h-1,"y")
+    rw=modular.integer(region[2],1,w-x,"width");rh=modular.integer(region[3],1,h-y,"height")
+    mask=np.zeros((h,w),bool);mask[y:y+rh,x:x+rw]=True
+    mask &= ~occupied
+    if not mask.any() or mask.mean()>.25:raise ValueError("Choose missing pixels covering at most 25% of canvas")
+    # Explicitly fill only the user-approved region; visible part pixels are never editable.
+    return visible,mask,pixel,key
+
+def reconstruct(visible,mask,pixel,inpaint_fn,*args,**kwargs):
+    # Seed selected missing pixels with neighboring visible color so the existing
+    # alpha-locked inpaint path can generate opaque overlap without changing source pixels.
+    from scipy.ndimage import distance_transform_edt
+    arr=np.asarray(visible).copy()
+    occupied=arr[...,3]>0
+    _,indices=distance_transform_edt(~occupied,return_indices=True)
+    arr[mask,:3]=arr[indices[0][mask],indices[1][mask],:3]
+    arr[mask,3]=255
+    seeded=Image.fromarray(arr,"RGBA")
+    out,info=custom_cleanup.cleanup(seeded,mask,{"alpha_lock":True,"palette_lock":False},inpaint_fn,*args,pixel=pixel,**kwargs)
+    result=np.asarray(visible).copy();result[mask]=np.asarray(out)[mask]
+    return Image.fromarray(result,"RGBA"),info
+
+def bundle(recipe,strokes=None):
+    body,labels,key,joints,valid,pixel=split(recipe,strokes)
+    buf=io.BytesIO()
+    with zipfile.ZipFile(buf,"w",zipfile.ZIP_DEFLATED) as z:
+        def png(path,im):
+            b=io.BytesIO();im.save(b,"PNG");z.writestr(path,b.getvalue())
+        png("original.png",body)
+        rows=[]
+        for i,name in enumerate(PARTS):
+            path="visible/"+name+".png"
+            png(path,part_image(body,labels,name))
+            rows.append({"id":name,"file":path,"pixels":int((labels==i).sum())})
+        z.writestr("manifest.json",json.dumps(dict(version=1,source="reviewed_joint_partition",body_key=key,size=list(body.size),joints=joints,pixel=pixel,parts=rows,strokes=strokes or []),indent=2))
+    return buf.getvalue()
