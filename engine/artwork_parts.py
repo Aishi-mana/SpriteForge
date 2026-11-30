@@ -72,6 +72,35 @@ def encode_semantic_mask(labels, confidence=None):
     return modular.png_uri(Image.fromarray(rgba,"RGBA"))
 
 
+def validate_semantic_binding(value):
+    """Validate portable semantic input before storing it in a rig profile."""
+    if not isinstance(value,dict):raise ValueError("Invalid semantic binding")
+    detected=value.get("detected")
+    confidence=value.get("confidence",0.65)
+    if not isinstance(detected,dict):raise ValueError("Invalid semantic result")
+    model=detected.get("model")
+    palette=detected.get("palette")
+    if not isinstance(model,str) or not model.strip() or len(model)>100:raise ValueError("Invalid semantic model")
+    if not isinstance(palette,list) or not palette or len(palette)>len(PARTS) or any(not isinstance(p,str) or p not in PARTS for p in palette) or len(set(palette))!=len(palette):raise ValueError("Invalid semantic palette")
+    if isinstance(confidence,bool) or not isinstance(confidence,(int,float)) or not 0<=confidence<=1:raise ValueError("Invalid semantic confidence")
+    mask=detected.get("mask")
+    raw=np.asarray(_decode_mask(mask))
+    if np.any(raw[...,1:3]) or np.any((raw[...,0]>=len(palette)) & (raw[...,3]>0)):raise ValueError("Invalid semantic mask classes")
+    return {"detected":{"model":model,"palette":list(palette),"mask":mask},"confidence":float(confidence)}
+
+def bound_labels(body,joints,profile):
+    binding=profile.get("semantic_binding")
+    if binding is None:return assign(body,joints,profile.get("part_strokes",[]))
+    labels,_,_,_=semantic_labels(body,joints,binding["detected"],binding["confidence"])
+    return apply_strokes(body,labels,profile.get("part_strokes",[]))
+
+def animation_labels(body,joints,profile):
+    labels=bound_labels(body,joints,profile)
+    # Clothing and accessories embedded in artwork remain coarse rigid groups.
+    for part,bone in (("hair","head"),("clothing","torso"),("accessory","torso")):
+        labels[labels==PARTS.index(part)]=rig.BONE_IDX[bone]
+    return labels
+
 def semantic_labels(body, joints, detected, confidence=0.65):
     """Combine externally inferred per-pixel semantic labels with joint-guided anatomy.
 
