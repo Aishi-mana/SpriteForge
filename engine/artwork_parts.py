@@ -65,7 +65,10 @@ def semantic_labels(body, joints, detected, confidence=0.65):
         raise ValueError("Name the segmentation model")
     if isinstance(confidence,bool) or not isinstance(confidence,(float,int)) or not 0 <= confidence <= 1:
         raise ValueError("Invalid semantic confidence")
-    raw=modular.decode(detected.get("mask"))
+    mask_uri=detected.get("mask")
+    if not isinstance(mask_uri,str) or not mask_uri.startswith("data:image/png;base64,"):
+        raise ValueError("Semantic mask must be a lossless RGBA PNG")
+    raw=modular.decode(mask_uri)
     if raw.size != body.size:
         raise ValueError("Semantic mask must match original canvas exactly")
     palette=detected.get("palette")
