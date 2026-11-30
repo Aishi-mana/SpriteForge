@@ -1,0 +1,7 @@
+# Phase 68F — Advanced custom rig and directional compatibility for AI artwork
+
+Fit and save actual body joints in Modular, optionally review and bind part masks, then Open equipped Custom Rig. The backend creates the existing connected humanoid bone topology from fitted joints, locks rest geometry to the source snapshot, and renders disjoint visible cutouts plus equipment using existing custom timeline and IK machinery. Hair labels follow head, clothing/accessory labels torso. Hand/foot tips are extrapolated; coincident or boundary-degenerate joints require adjustment. Refit rest joints in Modular. Reconstructed hidden-region PNGs are not automatically integrated. No learned pose detection or weighted body mesh in the bound snapshot.
+
+For artwork directions, select front/side/back/three-quarter, independently import/generate and fit each artwork, and capture each slot. Opening an empty artwork slot reports the prerequisite instead of creating a mannequin. Existing template collections remain supported; do not mix artwork and template direction sets. Transfer local bone rotations and compatible IK through existing retargeter using source and destination dimensions; inspect warnings and visual fit. Character identity and correct perspective are user-reviewed, not guaranteed by retargeting.
+
+CPU regression added for arbitrary artwork snapshot, rest preservation, timeline and directional reuse. Full local suite and actual desktop/GPU not executed; no manual CI dispatch.
