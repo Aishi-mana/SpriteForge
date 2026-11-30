@@ -58,6 +58,7 @@ def semantic_labels(body, joints, detected, confidence=0.65):
     if np.any((ids>=len(palette)) & (scores>0)):
         raise ValueError("Semantic mask contains an unknown class index")
     alpha=np.asarray(body)[...,3]>0
+    if body.width*body.height>1_048_576:raise ValueError("Canvas too large")
     labels=rig.assign_parts(body,joints,hd=True)
     accepted=alpha & (scores>=int(round(confidence*255)))
     lookup=np.array([PARTS.index(p) for p in palette],dtype=labels.dtype)
