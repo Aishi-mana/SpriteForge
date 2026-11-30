@@ -2823,7 +2823,10 @@ function ac69Detected(){
  if(AC69.stamp!==JSON.stringify(MD.recipe)){AC69.mask=null;AC69.stamp=null;$('ac69Status').textContent='Source changed; reimport segmentation PNG.';return null}
  return {mask:AC69.mask,model:AC69.model,palette:AC69.palette}
 }
-function ac69Payload(){const detected=ac69Detected();return detected?{detected,confidence:AC69.confidence}:{}}
+function ac69Payload(){
+ const detected=ac69Detected();
+ return detected?{detected,confidence:AC69.confidence}:{}
+}
 /* PHASE69B-END */
 /* AI68C-START */
 const AC68={recipe:null,stamp:null,strokes:[],ticket:0,busy:false,preview:null,candidate:null};
