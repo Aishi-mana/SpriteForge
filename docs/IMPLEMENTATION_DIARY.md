@@ -1438,3 +1438,6 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 69B — Semantic label-mask review integration (2026-11-30 PHT)
 
 Branch phase-69b-semantic-segmentation built on open 69A PR #211. Added lossless RGBA semantic label interchange, confidence threshold fallback to rig-based anatomy, manual correction preservation, experimental Modular import controls, API review/export/reconstruction threading, focused regression tests and Phase 69B documentation. Code implementation only; actual model inference, permanent semantic rig binding, CPU test execution, desktop/GPU and accuracy validation remain NOT RUN / not implemented. Existing geometric mode remains default. Facial eyebrows/eyes/mouth expression layers noted as future modular work.
+
+### 69B continuation — local neural segmentation (2026-11-30 PHT)
+Rebuilt 69B on current main to avoid PR #212 conflict. Added offline Transformers semantic inference, local checkpoint discovery, CPU/CUDA selection, explicit class mapping, automatic review button and mapping/readiness tests. No downloads, real model run or GPU acceptance performed. Persistent semantic binding and separate facial layers remain pending.
