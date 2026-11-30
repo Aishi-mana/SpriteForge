@@ -212,3 +212,6 @@ Actual AI artwork is the default; procedural mannequins are optional guides. Pre
 - 69H — Reusable character designs and appearance presets.
 - 69I — Batch asset production and quality comparison.
 - 69J — Performance, stability and final acceptance.
+
+
+- 69B-2 — Persistent reviewed semantic binding in standard/custom rigs, local checkpoint diagnostics; CPU validation pending. 69B-3 facial layers next.
