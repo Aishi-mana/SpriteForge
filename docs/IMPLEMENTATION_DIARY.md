@@ -1514,3 +1514,12 @@ PR #215 CPU run 46345596872 succeeded; merged bf28cb7. Added face parser class m
 
 
 69E-8 (2026-12-01 PHT) — #236 CPU passed and merged. Added guided Custom Rig modular animation workflow with readiness feedback and shortcuts to motion, combat, reference JSON, expressions, quality inspection, render and export. Added equipped character CPU integration regression and desktop acceptance checklist. CPU validation pending. Phase 69E implementation scope is consolidated, not desktop accepted; outstanding image/video pose extraction, learned motion planning, physical gait/grip solving, rendered before/after comparison and 69D rigging gaps remain documented.
+
+
+## Phase 69F — Single-prompt modular character production (2026-12-01 PHT)
+
+69E-8 CPU passed and merged (#237). User approved making complete modular character package generation the main 69F objective. Target: one description → identity reference → clean body → fitted joints → independent head/torso/waist and bilateral upper/lower arms, hands, thighs, shins, feet → reconstructed overlap → front/back hair, facial variants, underwear, outfit, footwear, equipment → registered assembly and editable rig/package → animation.
+
+69F-1: Added explicit fresh versus alternative AI body import, invalidated incompatible rig/template state, guided intelligent animation handoff, warning overlay invalidation, facial timing trimming/reset with alternate artwork retained. Added production planning API/UI, dependency-ordered manifest and JSON export. Planning only; no automatic inference or execution, no waist cutout implementation yet. Tests added; CPU validation and desktop acceptance pending.
+
+Revised sequence: 69F-2 identity/reference and body preparation execution; 69F-3 complete anatomical cutout extraction including waist; 69F-4 hidden-region reconstruction/seam quality; 69F-5 consistent facial/hair/underwear/garment/equipment generation and alignment; 69F-6 automatic pivots and binding; 69F-7 animation quality; 69F-8 resumable single-prompt orchestration with review gates; 69F-9 batch/export/asset package; 69F-10 real desktop acceptance. Asset manifest is distinct from the 24-layer recipe budget. Do not claim independent assets exist until generated and reviewed.
