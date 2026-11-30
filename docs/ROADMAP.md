@@ -243,3 +243,6 @@ Actual AI artwork is the default; procedural mannequins are optional guides. Pre
 
 
 69D-2 (2026-11-30 PHT) — #223 CPU passed and merged. Added opt-in hierarchy-limited automatic weights for free custom weighted skeletons, smooth shared-pivot falloff, existing heatmap/paint integration and normalized-weight regression. Legacy distance method remains default. Registered Modular cutout snapshots retain their existing binding; semantic-aware per-pixel weights, reconstructed modular mesh integration and visual desktop acceptance remain outstanding.
+
+
+69D-3 (2026-11-30 PHT) — Added connected-joint angular correction for free custom weighted skeletons using the existing Anatomy automatic method. Smooth pair weighting preserves radius at equal influence, retains single-bone transforms and legacy distance behavior. Regression covers signed bends through 180 degrees and fixed shared pivots. CPU validation pending; mesh foldover, seam repair, attachment alignment, Modular cutout integration and visual acceptance remain outstanding. Previous 69D-2 actual PR #224 passed CPU and merged.
