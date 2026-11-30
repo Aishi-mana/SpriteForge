@@ -161,3 +161,6 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 
 
 68F PR #209 corrected CPU passed and merged 009d79e. 68G guided workflow and acceptance checklist on phase-68g-workflow. See docs/phases/PHASE68G.md. CPU pending; do not mark desktop/GPU acceptance complete until observed.
+
+
+68G PR #210 CPU passed and merged f1b41f0. 69A workflow guards and desktop acceptance record on phase-69a-workflow-acceptance. See docs/phases/PHASE69A.md; actual desktop/GPU acceptance not run. Next 69B semantic segmentation.
