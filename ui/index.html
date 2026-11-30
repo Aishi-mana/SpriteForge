@@ -2807,7 +2807,7 @@ async function ab68Generate(){
 /* AI68B-END */
 /* PHASE69B-SEMANTIC */
 const AC69={mask:null,model:null,palette:null,confidence:0.65,stamp:null};
-function ac69Clear(){if(AC68.busy)return;AC69.mask=null;AC69.model=null;AC69.palette=null;AC69.stamp=null;$('ac69Status').textContent='Joint-guided estimates selected. No semantic inference is running.';if(AC68.recipe&&!AC68.busy){AC68.strokes=[];ac68Preview()}}
+function ac69Clear(){if(AC68.busy)return;AC69.mask=null;AC69.model=null;AC69.palette=null;AC69.stamp=JSON.stringify(MD.recipe);$('ac69Status').textContent='Joint-guided estimates selected. No semantic inference is running.';if(AC68.recipe&&!AC68.busy){AC68.strokes=[];ac68Preview()}}
 function ac69MaskFile(input){
  if(AC68.busy){input.value='';return}
  const file=input.files?.[0];input.value='';if(!file)return;
@@ -2830,7 +2830,7 @@ function ac69Payload(){
 }
 async function ac69Models(){
  const el=$('ac69AutoModel');
- try{const d=await api('/api/modular/semantic_models');el.replaceChildren();for(const name of d.models){const o=document.createElement('option');o.value=name;o.textContent=name;el.appendChild(o)}$('ac69AutoStatus').textContent=d.models.length?'Select a model and run AI separation.':'No checkpoint found in '+d.folder}catch(e){$('ac69AutoStatus').textContent=e.message}
+ try{const d=await api('/api/modular/semantic_models');el.replaceChildren();for(const name of d.models){const o=document.createElement('option');o.value=name;o.textContent=name;el.appendChild(o)}$('ac69AutoStatus').textContent=(d.models.length?'Select a model and run AI separation.':'No checkpoint found in '+d.folder)+(d.incomplete?.length?' · Incomplete: '+d.incomplete.map(x=>x.name+': '+x.missing.join(', ')).join('; '):'')}catch(e){$('ac69AutoStatus').textContent=e.message}
 }
 async function ac69Auto(){
  if(AC68.busy||AI68.busy||slot67Busy())return;
