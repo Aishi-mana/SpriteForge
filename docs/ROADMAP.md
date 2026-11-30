@@ -237,3 +237,6 @@ Actual AI artwork is the default; procedural mannequins are optional guides. Pre
 
 
 69C-4 (2026-11-30 PHT) — #221 CPU passed and merged. Recovered large UI via Git blob and connected complete ZIP export; aligned reconstruction generation with saved binding acceptance masks; conditioned facial expressions on visible approved clean-face layers; included independent equipment PNGs in complete archive. Added round-trip CPU regression. Hidden anatomy beneath embedded equipment, visual deformation quality, actual model and desktop/GPU acceptance remain unverified; no claim of full acceptance.
+
+
+69D foundation (2026-11-30 PHT) — #222 CPU passed and merged. Added optional bounded silhouette/semantic-assisted joint refinement, per-joint review report and Modular refine button; explicit confirmation before changing saved joints invalidates reviewed masks and reconstruction. Existing soft skinning consumes fitted geometry. Regression added. Learned pose estimation, new automatic skin weights, attachment alignment and real desktop/GPU quality acceptance remain pending.
