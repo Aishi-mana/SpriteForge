@@ -2647,7 +2647,6 @@ function mp67Asset(category){
 }
 function mp67Rig(){if(MR.busy||MD.recipe.layers.filter(l=>l.category==='body'&&l.visible&&l.opacity>0).length!==1)return;mp67Focus('mrpanel');return mrOpen(false)}
 function mp67Motion(){if(MR.busy||MD.recipe.layers.filter(l=>l.category==='body'&&l.visible&&l.opacity>0).length!==1)return;mp67Focus('mrpanel','mrPreview');return mrRender(false)}
-/* MP67-WORKFLOW-END */
 function ag68Step(s,bound){
  if(!s.bodyReady)return s.bodies>1?['Choose one visible body','layers']:['Start character','create'];
  if(s.rig==='none'||s.rig==='stored')return ['Fit / verify joints','rig'];
@@ -2669,6 +2668,7 @@ function ag68Next(){
  return mp67Motion();
 }
 
+/* MP67-WORKFLOW-END */
 function mdInt(value,lo,hi,fallback){const v=Number(value);return Number.isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):fallback}
 function mdLoad(recipe){mk67Clear();garment67Reset();hair67Reset();MW.layer=null;MW.source=null;MW.image=null;MW.drag=false;MW.drawToken++;MR.stamp=null;MR.joints=null;MR.image=null;MA.candidate=null;MA.original=null;MA.stamp=null;MD.epoch++;MD.recipe=recipe||mdDefault();MD.selected=MD.recipe.layers.length?0:-1;mdRefresh(false)}
 function mdControls(){const r=MD.recipe;$('mdw').value=r.width;$('mdh').value=r.height;$('mdsampling').value=r.pixel?'pixel':'hd';const l=r.layers[MD.selected];show('mdedit',!!l);if(!l){MW.layer=null;MW.drag=false}if(l){$('mdname').value=l.name;$('mdkind').value=l.category;$('mdx').value=l.x;$('mdy').value=l.y;$('mdscale').value=l.scale;$('mdopacity').value=l.opacity;$('mdflip').checked=l.flip;$('mdbone').value=l.attachment||MD_ATTACH_DEFAULT[l.category];$('mdbone').disabled=l.category==='body';slot67Controls(l);mdMotionControls(l)}
