@@ -1,0 +1,20 @@
+# Phase 69B — Opt-in semantic segmentation interchange
+
+2026-11-30 PHT. Branch: `phase-69b-semantic-segmentation` (based on PR #211). This is a **segmentation integration scaffold**, not a claim that an AI segmentation model is installed or executing.
+
+## Implemented
+- Optional semantic mask import in Modular artwork-parts review, maintaining the previous joint-guided estimates by default.
+- Explicit model provenance and validated, confidence-gated RGBA PNG semantic mask format. **Red** = zero-based class index in the supplied class palette; **alpha** = confidence 0–255, with zero as unknown; G/B must be zero. PNG must be the exact source canvas size.
+- Confidence below the selected threshold retains the joint-guided assignment. Non-transparent source pixels are assigned once; originals are not altered.
+- Existing manual brush corrections take precedence over semantic labels and remain available.
+- Optional semantic data is threaded through existing part preview, visible-part ZIP export, and inpaint reconstruction inputs. The source image and saved recipes are not modified automatically.
+- Error responses for malformed masks, unknown palette values and mismatched canvases.
+
+## Not yet implemented
+- No automatic neural segmentation inference / model detection or download. The user must supply a compatible model-produced label mask; the current UI is experimental rather than a one-click AI detector.
+- No native persisted semantic raster within the modular recipe/rig; binding continues to save manual corrections only and relies on its existing geometry. Therefore semantic masks are used for review/export/reconstruction only, not a permanent animation weight map.
+- No automatically separated eyebrow/eye/mouth rig controls or expression timeline yet. Facial pieces are explicitly planned for subsequent 69 phase work.
+- No claim of trained character-anatomy accuracy, real-model benchmarking, desktop/GPU acceptance or CI validation.
+
+## Verification
+Added `tests/test_phase69b_semantic.py` to check confidence fallback, user corrections, pixel conservation, provenance and invalid input rejection. Run locally with `python tests/test_phase69b_semantic.py` and existing artwork-part regression tests. Runtime validation not performed through GitHub connector.
