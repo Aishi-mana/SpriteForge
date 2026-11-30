@@ -349,7 +349,7 @@ def _custom_pose(keys, t, rest, pad, ss):
 
 
 def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", near="r", weapon="r", amp=1.0,
-           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None):
+           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None):
     sprite = sprite.convert("RGBA")
     W0, H0 = sprite.size
     if max(W0,H0)>1024 or not 1<=frames<=64 or not 0<=pad<=200 or not 1<=ss<=4 or not 0<=overlap<=12:
@@ -369,7 +369,9 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         raise ValueError('HD clip exceeds pixel budget; reduce frames, source size or padding')
     if (W0+2*pad)*(H0+2*pad)*ss*ss*len(BONES)>48_000_000:
         raise ValueError("Rig surface budget exceeded; reduce padding or supersampling")
-    lab = assign_parts(sprite, joints, overrides, hd=hd)
+    lab = assign_parts(sprite, joints, overrides, hd=hd) if body_labels is None else np.asarray(body_labels).copy()
+    if lab.shape!=(H0,W0) or np.any((lab < -1)|(lab >= len(BONES)+len(SEC_PARTS))):raise ValueError("Invalid reviewed body labels")
+    if not hd:lab[np.asarray(sprite)[...,3]<128]=-1
     arr = np.asarray(sprite).copy()
     if not hd:
         arr[arr[..., 3] < 128] = 0

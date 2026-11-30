@@ -134,3 +134,30 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 ## Phase 67O handoff (2026-11-30 PHT)
 
 67N PR #202 CPU passed and merged at 6e375df. 67O Library integration and decode reuse implemented on phase-67o-library-acceptance; CPU pending. See docs/phases/PHASE67O.md for desktop/GPU/native acceptance checklist. Do not mark desktop acceptance complete until executed.
+
+
+## Phase 68A handoff (2026-11-30 PHT)
+
+67O PR #203 CPU run 46322493180 passed; merged c871c51. 68A AI-first Modular generation and prominent Create handoff implemented on phase-68a-ai-modular, CPU pending. See docs/phases/PHASE68A.md. Existing template-only advanced binding and directions unchanged. Next 68B artwork preparation/reference workflow.
+
+
+## Phase 68B handoff (2026-11-30 PHT)
+
+68A PR #204 CPU passed and merged at 42835d0. 68B staged artwork preparation, manual alpha cleanup and reference queue generation implemented on phase-68b-reference-base. See docs/phases/PHASE68B.md. CPU and actual desktop/GPU pending. Next 68C separation and reconstruction.
+
+
+## Phase 68C handoff (2026-11-30 PHT)
+
+68B PR #205 CPU passed and merged at 7beea0e. 68C reviewed geometric masks, visible cutouts ZIP and selective SDXL reconstruction on phase-68c-artwork-parts. See docs/phases/PHASE68C.md. CPU/desktop/GPU pending. Next 68D joint fitting and binding; no semantic segmentation or persistent cutout binding yet.
+
+
+68C PR #206 passed CPU and merged e7f1ee8. 68D reviewed binding stored in modular rig, standard motion consumes labels; CPU pending. See docs/phases/PHASE68D.md. Next 68E character-consistent equipment.
+
+
+68D PR #207 CPU passed and merged 9cc5785. 68E shared character fit/style settings and extraction guide protection on phase-68e-consistent-assets; CPU pending. See docs/phases/PHASE68E.md. Next 68F advanced rig and directional compatibility.
+
+
+68E PR #208 CPU passed and merged a59329a. 68F fitted AI artwork custom snapshots and independently captured directions on phase-68f-artwork-directions; CPU pending. See docs/phases/PHASE68F.md. Next 68G workspace simplification and desktop acceptance.
+
+
+68F PR #209 corrected CPU passed and merged 009d79e. 68G guided workflow and acceptance checklist on phase-68g-workflow. See docs/phases/PHASE68G.md. CPU pending; do not mark desktop/GPU acceptance complete until observed.

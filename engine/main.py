@@ -1029,6 +1029,9 @@ class ModularAsset(BaseModel):
     source: str = "body"
     fixed_canvas: bool = False
     extraction: bool = False
+    character_fit: bool = False
+    protect_guide: bool = False
+    style_context: str = ""
     replace_category: bool = True
     checkpoint: str
     lora: str = ""
@@ -1063,6 +1066,10 @@ def modular_generate_asset(b: ModularAsset):
         spec=modular_assets.asset_profile(b.category,b.profile,b.hand)
         modular_assets.prompt(b.category,b.description,b.view)
         description=b.description.strip()
+        if len(b.style_context)>300:raise ValueError("Style context exceeds 300 characters")
+        if b.style_context.strip():
+            hint="; match character style: "+b.style_context.strip()
+            description=description[:1200-len(hint)]+hint
         if spec["description"]:
             description=description[:1200-len(spec["description"])-2]+"; "+spec["description"]
         prompt=(modular_assets.registered_prompt if b.fixed_canvas else modular_assets.prompt)(b.category,description,b.view)
@@ -1079,9 +1086,10 @@ def modular_generate_asset(b: ModularAsset):
             if b.profile in equipment_layout.TARGETS:
                 rect,guide,landmarks=equipment_layout.guide(recipe,ref,b.profile,b.hand)
             else:
-                rect,guide,landmarks=modular_assets.specialized_guide(ref,b.category,b.profile,b.hand)
+                rect,guide,landmarks=(modular_assets.character_guide(recipe,ref,b.category,b.profile,b.hand) if b.character_fit else modular_assets.specialized_guide(ref,b.category,b.profile,b.hand))
         else:
             rect=modular_assets.region(b.category,bb,(recipe["width"],recipe["height"]))
+        context=modular_assets.consistency_context(ref) if b.character_fit else None
         if b.extraction:
             mf.check_lora(ckpt,lora_dir,b.lora)
             seed=b.seed if b.seed>=0 else int(np.random.randint(0,2**31-1))
@@ -1091,6 +1099,9 @@ def modular_generate_asset(b: ModularAsset):
                 tolerance=max(1,min(100,b.bg_tol)),pixel=recipe["pixel"],steps=max(1,min(50,b.steps)),
                 cfg=max(1,min(15,b.cfg)),seed=seed,negative=b.negative,lora=b.lora,lora_weight=b.lora_weight,
                 strength=max(.2,min(.75,1-b.ip_scale)))
+            if b.protect_guide:
+                asset,removed=modular_assets.restrict_extraction(asset,guide)
+                info.update(protected_outside_pixels=removed,asset_bounds=list(asset.getchannel("A").getbbox()),placement=modular_assets.placement_review(asset,guide))
             info["landmarks"]=landmarks
             res={"sprite":modular.png_uri(asset),"raw":modular.png_uri(edited)}
         else:
@@ -1105,7 +1116,7 @@ def modular_generate_asset(b: ModularAsset):
             if b.fixed_canvas:
                 registered,info=modular_assets.register_asset(modular.decode(res["sprite"]),info,(recipe["width"],recipe["height"]))
                 res["sprite"]=modular.png_uri(registered)
-                info.update(fit_method="silhouette_band_region",landmarks=landmarks,
+                info.update(fit_method="saved_joint_region" if landmarks.get("joint_source")=="saved_rig" else "silhouette_band_region",landmarks=landmarks,
                             placement=modular_assets.placement_review(registered,guide))
         layer={"name":b.description.strip()[:80],"category":b.category,"image":res["sprite"],
                "x":info["x"],"y":info["y"],"scale":100,"opacity":100,"visible":True,"flip":False}
@@ -1120,6 +1131,7 @@ def modular_generate_asset(b: ModularAsset):
         # Validate the resulting recipe budget before presenting an addable candidate.
         modular.validate({**recipe,"layers":recipe["layers"]+[layer]})
         preview=modular_assets.candidate_preview(recipe,images,layer,b.replace_category)
+        if context is not None:info["character_context"]={**context,"joint_source":landmarks.get("joint_source","equipment_guide") if b.fixed_canvas else "legacy_region","style_context":b.style_context}
         info.update(category=b.category,checkpoint=b.checkpoint,reference_method=backend if b.extraction else (lr.route(ckpt) or "sdxl_ip_adapter"))
         return {"layer":layer,"preview":modular.png_uri(preview),"reference":modular.png_uri(ref),"raw":res["raw"],"info":info,"placement_mask":modular.png_uri(guide) if guide is not None else None}
     except ValueError as e:raise HTTPException(400,str(e))
@@ -2017,7 +2029,7 @@ def custom_skeleton_ik(body: dict=Body(...)):
 @app.post("/api/modular/directions/capture")
 def modular_direction_capture(body: dict=Body(...)):
     from . import modular_directions
-    try:return modular_directions.capture(body.get("collection"),body.get("recipe"),body.get("preset"))
+    try:return modular_directions.capture(body.get("collection"),body.get("recipe"),body.get("preset"),body.get("view"))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
@@ -2139,6 +2151,52 @@ def modular_variants_export(body: dict = Body(...)):
         data=modular_variants.bundle(body.get("recipe"),body.get("names"),body.get("motion"))
         return StreamingResponse(io.BytesIO(data),media_type="application/zip",
                                  headers={"Content-Disposition":'attachment; filename="character_variants.zip"'})
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/artwork_parts/preview")
+def artwork_parts_preview(body: dict=Body(...)):
+    from . import artwork_parts as P
+    try:return P.preview(body.get("recipe"),body.get("strokes"),body.get("part","torso"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/artwork_parts/export")
+def artwork_parts_export(body: dict=Body(...)):
+    from . import artwork_parts as P
+    try:return StreamingResponse(io.BytesIO(P.bundle(body.get("recipe"),body.get("strokes"))),media_type="application/zip",headers={"Content-Disposition":'attachment; filename="artwork_parts.zip"'})
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/artwork_parts/reconstruct")
+def artwork_parts_reconstruct(body: dict=Body(...)):
+    from . import artwork_parts as P
+    from .custom_skeleton import number
+    try:
+        visible,mask,pixel,key=P.reconstruction_inputs(body.get("recipe"),body.get("strokes"),body.get("part"),body.get("region"))
+        ckpt,lora_dir=_paths(body.get("checkpoint"))
+        model=mf.describe(ckpt)
+        if model["family"]!="sdxl" or model.get("backend"):raise ValueError("Choose an SDXL inpainting-compatible checkpoint")
+        lora=body.get("lora","")
+        if not isinstance(lora,str):raise ValueError("Invalid LoRA")
+        mf.check_lora(ckpt,lora_dir,lora)
+        prompt=body.get("prompt","");negative=body.get("negative","")
+        if not isinstance(prompt,str) or not prompt.strip() or not isinstance(negative,str) or max(len(prompt),len(negative))>1800:raise ValueError("Describe the missing part")
+        strength=number(body.get("strength",.55),.15,.75,"strength")
+        seed=modular.integer(body.get("seed",0),0,2**31-1,"seed")
+        gen.set_sampler(body.get("sampler","euler_a"))
+        style="pixel" if pixel else "custom"
+        out,info=P.reconstruct(visible,mask,pixel,gen.inpaint,ckpt,lora,number(body.get("lora_weight",1),0,2,"LoRA weight"),lora_dir,
+            "complete missing region of the same character part, matching visible artwork, colors and linework; "+prompt,negative,strength,20,5,seed,768,art_style=style)
+        return {"sprite":b64(out),"visible":b64(visible),"mask":b64(Image.fromarray(mask.astype("uint8")*255,"L")),"body_key":key,"info":info}
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except RuntimeError as e:raise HTTPException(500,"Reconstruction failed: "+str(e))
+
+
+@app.post("/api/modular/prepare_artwork")
+def modular_prepare_artwork(body: dict = Body(...)):
+    from . import modular_prepare
+    try:return modular_prepare.prepare(body.get("image"),body.get("options"))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 

@@ -134,3 +134,20 @@ The existing Modular workspace now has a guided production workflow (67A feature
 ### Modular production — Phase 67O
 
 Save reviewed outfit variants and baked standard rig previews directly to the Unified Asset Library. Export game-ready multi-clip packages from a saved character without replacing the current workspace. See [Phase 67O workflow and acceptance checklist](docs/phases/PHASE67O.md). CPU and desktop/native acceptance tracked separately.
+
+
+### AI-first Modular (Phase 68A)
+
+Generate an actual AI character directly in Modular using the shared Create model settings, or select Use as Modular base on a Create result. Review and accept a candidate before adding a body. The procedural mannequin remains an optional guide. [Workflow and limits](docs/phases/PHASE68A.md).
+
+
+Phase 68B adds Prepare Modular reference, non-destructive artwork cleanup and framing, and reference-assisted generation using the existing compatible model queue. [Workflow](docs/phases/PHASE68B.md).
+
+
+Phase 68E: match Modular hairstyle, clothing and equipment to the active AI body with saved joint guides and shared style notes. Review candidates before acceptance. [Workflow and limitations](docs/phases/PHASE68E.md).
+
+
+Phase 68F adds fitted AI artwork custom rig snapshots and independent directional artwork capture and motion retargeting. [Workflow](docs/phases/PHASE68F.md).
+
+
+Phase 68G: the Modular guide starts with actual AI artwork and directs the next production action; advanced tools remain available. [Desktop/GPU acceptance checklist](docs/phases/PHASE68G.md) (not yet executed).

@@ -1391,3 +1391,40 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 67O — Asset Library integration, optimization and desktop acceptance (2026-11-30 PHT)
 
 67N PR #202 CPU run 46321729155 passed; squash merged at 6e375df. 67O branch phase-67o-library-acceptance: shared validated preset helper and batch decode reuse (ce43796, 53e056e), skip unused layer export previews (b5d3b9e), independent outfit Library save and saved-character package export (efef412, 4b13a82), direct UI actions for outfits, standard animation snapshots and game export (25ebe02), CPU regression (82a21c3). Existing Library storage and integrity reused. Added desktop/GPU/native acceptance checklist; no local full CPU, actual desktop, GPU, native engine or performance benchmark performed. Pivot rounded/bounded to existing animation schema. No manual CI dispatch. Automatic CPU validation pending PR.
+
+
+### Phase 68A — AI-first Modular entry (2026-11-30 PHT)
+
+67O PR #203 CPU run 46322493180 passed; squash merged at c871c51. User reported mannequin-first Modular did not match Create artwork. Added primary result transfer, optional collapsed mannequin, dedicated Modular prompt and shared Create generation settings/queue, staged candidates and explicit guarded body import (c9d60dc), inline cancellation and next-step focus (2fbedae), mocked UI/queue regression (e0298a9). No semantic separation, hidden region reconstruction or advanced arbitrary artwork binding; inline generation is text-based, existing reference workflows can transfer results. Local full-suite and Windows/GPU validation not performed; automatic CPU pending PR. No manual CI dispatch.
+
+
+### Phase 68B — Artwork preparation and reference-assisted base (2026-11-30 PHT)
+
+68A PR #204 CPU run 46326158981 passed; squash merged at 42835d0. 68B added bounded CPU prepare helper (bde4b07), API (9c64cc7), staged reference source/cleanup/crop/padding, manual alpha editor, Library routing and shared reference queue (3409d66), regression (58c2065). Original pixels retained except explicit cleanup; no resampling in preparation. Reference generation is existing image-conditioning pipeline, not semantic segmentation or guaranteed identity preservation. Local full-suite and desktop/GPU not executed. Automatic CPU pending PR, no manual dispatch.
+
+
+### Phase 68C — AI artwork parts (2026-11-30 PHT)
+
+68B PR #205 CPU run 46326851962 passed and squash merged at 7beea0e. 68C branch phase-68c-artwork-parts: geometry-derived partition with correction stamps, exact visible cutouts and guarded masked reconstruction (ae0e7b3), API (fe9ccfc), review/export UI (0c64a77), CPU regression (8cc83aa). Inferred rectangle pixels become opaque; visible source pixels protected. Session-local masks, no semantic segmentation or automatic cutout binding. Full local suite, actual desktop and GPU not executed; automatic CPU pending PR. No manual dispatch.
+
+
+### Phase 68D — Artwork joint fitting and binding (2026-11-30 PHT)
+
+68C PR #206 CPU run 46331406420 passed; squash merged e7f1ee8. 68D added validated part strokes in modular rig (beec31f), shared raster assignment and renderer labels (aa1b691, c5e984d), bind/reload/clear UI and stale guards (43fb2bd, bbfd74a), regression (7132014). Existing manual joint editor reused; geometric not learned fitting, rigid label mapping for hair/clothing/accessory. Reconstructed PNG integration and custom timeline deferred. Local full suite and desktop/GPU not executed; automatic CPU pending PR. No manual dispatch.
+
+
+### Phase 68E — Character-consistent modular assets (2026-11-30 PHT)
+
+68D PR #207 CPU run 46332024785 passed; squash merged 9cc5785. 68E added verified joint-aware placement guides, reference palette diagnostics and optional extraction guard (20f2359), endpoint integration (874f794), shared style and fitting controls for hair, garment and equipment (1e3aa0f), regression (3ffb5aa), phase notes (5dd2e8f). Existing reference/edit backends reused; no semantic extraction, exact style lock or new inference model. Local full-suite, desktop and GPU not executed; automatic CPU pending PR. No manual dispatch.
+
+
+### Phase 68F — Artwork custom rig and directions (2026-11-30 PHT)
+
+68E PR #208 CPU run 46332799635 passed; squash merged a59329a. 68F fitted connected geometry and reviewed cutout snapshot (46ed1d3), custom profile validation (641e125), artwork directional collection/retarget (c84bea6, a9e93b1), UI (bbebe80), refresh guard (34b457f), regression (4d2783d). Separate artwork views required; rigid visible cutouts, no inferred hidden PNG integration or learned pose detection. Local full-suite and actual desktop/GPU not executed; automatic CPU pending PR. No manual dispatch.
+
+68F PR #209 CPU run 46333584043 failed on Windows and Linux in test_phase68f_artwork: body_binding.deform assumed procedural-only hand/foot surfaces. Skip absent surfaces for artwork whose hands/feet remain part of forearm/shin; legacy complete template parts unchanged. Automatic revalidation pending.
+
+
+### Phase 68G — Guided production and acceptance (2026-11-30 PHT)
+
+68F PR #209 corrected CPU run 46334271691 passed; squash merged 009d79e. 68G moved guide before technical panels, added recommended-next navigation, explicit body-mask, complete hairstyle/outfit and game-export shortcuts, updated stale template-only instructions, and collapsed optional batch and game settings (119f68f, 1ab634e). Regression 06e4937; acceptance checklist 7b3fe3c. CPU pending PR; actual desktop/GPU/native acceptance not performed. No manual CI dispatch. Geometric separation and reference-guided consistency limitations remain.

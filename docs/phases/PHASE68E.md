@@ -1,0 +1,7 @@
+# Phase 68E — Character-consistent modular asset generation
+
+In Modular, fit and save the actual character joints. In Match character artwork, enable fitted guides (default), optionally enter shared style notes, then use the existing hairstyle, outfit or individual equipment generation. All three share the active body reference, selected checkpoint, LoRA, art style and notes. Hair bounds use the fitted neck and visible head silhouette; garment and footwear guides use fitted joint extents. Existing equipment-specific anchors retain their own joint-relative guides. Stale joints fall back to silhouette bands. A descriptive reference palette is shown in individual candidate review, not enforced on requested equipment colors.
+
+Edit & extract uses existing Qwen/NetaYume/SDXL backend capability. Optional Restrict edit extraction to placement guide removes changed pixels outside the guide; it can trim extended assets, so it is off by default. Review candidates before accepting. The source body stays unchanged; this is not a semantic extraction or exact identity/style guarantee. Fixed canvas still uses approximate fitting. Existing two-pass hair and geometric garment splits remain; no new inference model, no automatic palette lock, no persistent character style profile beyond existing UI settings. Reconstructed hidden body parts are not consumed here.
+
+CPU regression added; no local full-suite or actual desktop/GPU quality verification. No manual CI dispatch.
