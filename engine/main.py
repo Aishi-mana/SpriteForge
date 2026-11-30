@@ -2061,6 +2061,13 @@ def modular_custom_binding(body: dict=Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/custom_skeleton/motion/locomotion")
+def custom_skeleton_locomotion(body: dict=Body(...)):
+    from . import modular_motion
+    try:
+        return modular_motion.locomotion(body.get("profile"),(body.get("width"),body.get("height")),body.get("kind","walk"),body.get("count",12),body.get("fps",12),body.get("intensity",1),body.get("stride",1))
+    except (ValueError,AttributeError,TypeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/custom_skeleton/motion/interpret")
 def custom_skeleton_motion_interpret(body: dict=Body(...)):
     from . import modular_motion
