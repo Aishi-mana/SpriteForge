@@ -1484,3 +1484,6 @@ PR #215 CPU run 46345596872 succeeded; merged bf28cb7. Added face parser class m
 
 
 69D-5 (2026-11-30 PHT) — #226 CPU passed and merged. Added tagged source-textured underlays for active connector hinges and reused rendered seam pixels in selective equipment occlusion, including hand/foot grouping. Retained existing attachment, facial and spring transforms and snapshot format. Regression covers connector rotation, selective occlusion and rest. CPU validation pending; garment mesh/body shape synchronization, visual attachment stability and desktop acceptance remain outstanding.
+
+
+69D-6 (2026-11-30 PHT) — #227 CPU passed and merged. Added guarded shared-pivot angular correction for directly connected Modular garment meshes, retained linear fallback for other pairs, and engine-only current-pose rig quality report (short bones, extreme rotations, canvas bounds, weighted triangle quality). Added regression and desktop acceptance checklist. CPU validation pending. Full body/garment weight-field synchronization, UI diagnostics, automatic attachment refitting and real Create-to-Animate desktop/GPU acceptance remain outstanding.

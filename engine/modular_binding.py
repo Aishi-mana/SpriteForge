@@ -236,6 +236,9 @@ def deform(profile,matrices,shift,padding,binding,frame=None):
         x,y=box[:2];offset=np.array([[1.,0,x],[0,1.,y],[0,0,1.]])
         inv=np.linalg.inv(shift@matrix@offset)
         return im.crop(box).transform(size,Image.Transform.AFFINE,tuple(inv[:2].flatten()),resample=resample)
+    from . import custom_skeleton
+    _,segments=custom_skeleton.transforms(profile,body.size)
+    parents={b["id"]:b["parent"] for b in profile["bones"]}
     wanted={b for e in effects(binding) for b in e["occlude"]}
     # Render each seam once; use the same pixels for the body and its
     # selective equipment occlusion. Stream patches to bound full surfaces.
@@ -280,7 +283,8 @@ def deform(profile,matrices,shift,padding,binding,frame=None):
                 for bone,kind,data in effect["pieces"]:
                     if kind=="mesh":
                         child,mesh=data
-                        layer=softmesh.deform(mesh,shift@matrices[bone],shift@matrices[child],0,1,size,not profile["pixel"])
+                        pivot=segments[child][0] if parents.get(child)==bone else segments[bone][0] if parents.get(bone)==child else None
+                        layer=softmesh.deform(mesh,shift@matrices[bone],shift@matrices[child],0,1,size,not profile["pixel"],pivot=pivot)
                     else:layer=surface(data,matrices[bone])
                     target.alpha_composite(layer)
         if effect["occlude"]:
