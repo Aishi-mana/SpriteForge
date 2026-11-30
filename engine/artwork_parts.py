@@ -36,6 +36,21 @@ def apply_strokes(body,labels,strokes=None):
     return labels
 
 
+def _decode_mask(mask_uri):
+    """Read an RGBA PNG without the compositor's implicit RGBA conversion."""
+    import base64,io
+    if not isinstance(mask_uri,str) or not mask_uri.startswith("data:image/png;base64,") or len(mask_uri)>11_000_000:
+        raise ValueError("Semantic mask must be a bounded lossless RGBA PNG")
+    try:
+        raw=base64.b64decode(mask_uri.split(",",1)[1],validate=True)
+        with Image.open(io.BytesIO(raw)) as img:
+            if img.format!="PNG" or img.mode!="RGBA" or max(img.size)>1024:
+                raise ValueError("Semantic mask must be an RGBA PNG no larger than 1024 per side")
+            img.load()
+            return img.copy()
+    except (OSError,ValueError,base64.binascii.Error) as exc:
+        raise ValueError("Invalid semantic mask: "+str(exc)) from exc
+
 def encode_semantic_mask(labels, confidence=None):
     """Encode model label IDs in red and per-pixel confidence in alpha.
 
@@ -73,7 +88,7 @@ def semantic_labels(body, joints, detected, confidence=0.65):
     mask_uri=detected.get("mask")
     if not isinstance(mask_uri,str) or not mask_uri.startswith("data:image/png;base64,"):
         raise ValueError("Semantic mask must be a lossless RGBA PNG")
-    raw=modular.decode(mask_uri)
+    raw=_decode_mask(mask_uri)
     if raw.size != body.size:
         raise ValueError("Semantic mask must match original canvas exactly")
     palette=detected.get("palette")
