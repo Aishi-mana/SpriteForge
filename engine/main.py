@@ -2161,6 +2161,17 @@ def artwork_parts_preview(body: dict=Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/modular/artwork_parts/semantic_preview")
+def artwork_parts_semantic_preview(body: dict=Body(...)):
+    from . import artwork_parts as P
+    try:
+        return P.semantic_preview(body.get("recipe"),body.get("detected"),
+                                  body.get("strokes"),body.get("part","torso"),
+                                  body.get("confidence",0.65))
+    except (ValueError,TypeError,AttributeError) as e:
+        raise HTTPException(400,str(e))
+
+
 @app.post("/api/modular/artwork_parts/export")
 def artwork_parts_export(body: dict=Body(...)):
     from . import artwork_parts as P
