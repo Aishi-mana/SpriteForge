@@ -1445,3 +1445,6 @@ Rebuilt 69B on current main to avoid PR #212 conflict. Added offline Transformer
 
 ### 69B-2 — Persistent semantic binding (2026-11-30 PHT)
 PR #213 CPU run 46337906249 passed and merged 2643708c. Added validated recipe semantic binding, shared standard/custom animation label assignment, UI save/restore and clear, checkpoint missing-file diagnostics and regression. No real model accuracy or desktop/GPU test performed.
+
+### 69B-3 — Facial overlays (2026-11-30 PHT)
+Added head-bound front facial overlay roles, persistent standard clip visibility keyframes, blink preset, import/tag controls and synchronized export blank frames; added CPU regression. Based on PR #214 pending validation. No real desktop/GPU tests. Automatic facial separation, clean-face generation, grouped expression presets and custom timeline integration remain pending.
