@@ -99,7 +99,6 @@ def _hinge_patch(original,profile,matrices,shift,parts,segments,by,name,parent,h
     patch=src[y0:y1,x0:x1].copy()
     patch[~(circle & ((a>0)|(c>0)))]=0
     # Half-angle transform around the same rest pivot as the child.
-    from . import rig
     M=matrices[b["parent"]]@rig._rot(x,y,b["angle"]*.5)
     offset=np.array([[1.,0,x0],[0,1.,y0],[0,0,1.]])
     result=Image.fromarray(patch).transform(
