@@ -142,3 +142,6 @@ Generate an actual AI character directly in Modular using the shared Create mode
 
 
 Phase 68B adds Prepare Modular reference, non-destructive artwork cleanup and framing, and reference-assisted generation using the existing compatible model queue. [Workflow](docs/phases/PHASE68B.md).
+
+
+Phase 68E: match Modular hairstyle, clothing and equipment to the active AI body with saved joint guides and shared style notes. Review candidates before acceptance. [Workflow and limitations](docs/phases/PHASE68E.md).
