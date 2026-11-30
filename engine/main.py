@@ -2142,6 +2142,45 @@ def modular_variants_export(body: dict = Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/modular/artwork_parts/preview")
+def artwork_parts_preview(body: dict=Body(...)):
+    from . import artwork_parts as P
+    try:return P.preview(body.get("recipe"),body.get("strokes"),body.get("part","torso"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/artwork_parts/export")
+def artwork_parts_export(body: dict=Body(...)):
+    from . import artwork_parts as P
+    try:return StreamingResponse(io.BytesIO(P.bundle(body.get("recipe"),body.get("strokes"))),media_type="application/zip",headers={"Content-Disposition":'attachment; filename="artwork_parts.zip"'})
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/artwork_parts/reconstruct")
+def artwork_parts_reconstruct(body: dict=Body(...)):
+    from . import artwork_parts as P
+    from .custom_skeleton import number
+    try:
+        visible,mask,pixel,key=P.reconstruction_inputs(body.get("recipe"),body.get("strokes"),body.get("part"),body.get("region"))
+        ckpt,lora_dir=_paths(body.get("checkpoint"))
+        model=mf.describe(ckpt)
+        if model["family"]!="sdxl" or model.get("backend"):raise ValueError("Choose an SDXL inpainting-compatible checkpoint")
+        lora=body.get("lora","")
+        if not isinstance(lora,str):raise ValueError("Invalid LoRA")
+        mf.check_lora(ckpt,lora_dir,lora)
+        prompt=body.get("prompt","");negative=body.get("negative","")
+        if not isinstance(prompt,str) or not prompt.strip() or not isinstance(negative,str) or max(len(prompt),len(negative))>1800:raise ValueError("Describe the missing part")
+        strength=number(body.get("strength",.55),.15,.75,"strength")
+        seed=modular.integer(body.get("seed",0),0,2**31-1,"seed")
+        gen.set_sampler(body.get("sampler","euler_a"))
+        style="pixel" if pixel else "custom"
+        out,info=P.reconstruct(visible,mask,pixel,gen.inpaint,ckpt,lora,number(body.get("lora_weight",1),0,2,"LoRA weight"),lora_dir,
+            "complete missing region of the same character part, matching visible artwork, colors and linework; "+prompt,negative,strength,20,5,seed,768,art_style=style)
+        return {"sprite":b64(out),"visible":b64(visible),"mask":b64(Image.fromarray(mask.astype("uint8")*255,"L")),"body_key":key,"info":info}
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except RuntimeError as e:raise HTTPException(500,"Reconstruction failed: "+str(e))
+
+
 @app.post("/api/modular/prepare_artwork")
 def modular_prepare_artwork(body: dict = Body(...)):
     from . import modular_prepare
