@@ -237,6 +237,20 @@ def deform(profile,matrices,shift,padding,binding,frame=None):
         inv=np.linalg.inv(shift@matrix@offset)
         return im.crop(box).transform(size,Image.Transform.AFFINE,tuple(inv[:2].flatten()),resample=resample)
     wanted={b for e in effects(binding) for b in e["occlude"]}
+    # Render each seam once; use the same pixels for the body and its
+    # selective equipment occlusion. Stream patches to bound full surfaces.
+    seam_layer=Image.new("RGBA",size)
+    seam_alpha={}
+    if not rest:
+        for child,parent,patch in body_binding.joint_underlay(body,profile,matrices,shift,binding["parts"],tagged=True):
+            seam_layer.alpha_composite(patch)
+            alpha=patch.getchannel("A")
+            for name in (child,parent):
+                owner=name
+                if name.endswith("_hand"):owner=name[0]+"_arm_l"
+                if name.endswith("_foot"):owner=name[0]+"_leg_l"
+                if owner not in wanted:continue
+                seam_alpha[owner]=ImageChops.lighter(seam_alpha[owner],alpha) if owner in seam_alpha else alpha
     body_alpha={}
     for b in wanted:
         names=[b]
@@ -247,6 +261,7 @@ def deform(profile,matrices,shift,padding,binding,frame=None):
         for name in names:
             if name in binding["parts"]:
                 alpha=ImageChops.lighter(alpha,surface(binding["parts"][name],matrices[name]).getchannel("A"))
+        if b in seam_alpha:alpha=ImageChops.lighter(alpha,seam_alpha[b])
         body_alpha[b]=alpha
     def draw_effect(effect):
         pt=effect["spring"];rel=effect["relative"]
@@ -281,6 +296,6 @@ def deform(profile,matrices,shift,padding,binding,frame=None):
                     out.alpha_composite(placed(im["image"]) if rest else surface(im["image"],matrices["head"]))
             else:out.alpha_composite(draw_effect(im) if bone=="$effect" else surface(im,matrices[bone]))
     draw(binding["behind"])
-    out.alpha_composite(placed(body) if rest else body_binding.deform(body,profile,matrices,shift,padding,binding["parts"]))
+    out.alpha_composite(placed(body) if rest else body_binding.deform(body,profile,matrices,shift,padding,binding["parts"],underlays=[seam_layer]))
     draw(binding["front"])
     return out
