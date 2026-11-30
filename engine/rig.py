@@ -457,6 +457,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
     # Independent modular attachment surfaces, using the same pose matrices.
     from . import layer_motion
     attached = []
+    attachment_tracks={}
     wanted_occlusion=set()
     palette_parts=[cols] if not hd else []
     def asset_surface(aa,mask):
@@ -465,6 +466,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         return im if ss==1 else im.resize((CW*ss,CH*ss),Image.Resampling.NEAREST)
     for attachment_index,entry in enumerate(attachments or []):
         asset,bone,behind=entry[:3]
+        if len(entry)>5 and entry[5] is not None:attachment_tracks[attachment_index]=entry[5]
         motion=entry[3] if len(entry)>3 else {"mode":"rigid"}
         occlude=entry[4] if len(entry)>4 and not behind else []
         wanted_occlusion.update(occlude)
@@ -515,6 +517,9 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             return im.transform(im.size,Image.AFFINE,tuple(inv[:2].flatten()),resample=Image.Resampling.BICUBIC if hd else Image.Resampling.NEAREST)
         for index,back,bone,kind,payload,occlude in attached:
             if back!=behind:continue
+            if index in attachment_tracks and not attachment_tracks[index][fi]:
+                if layer_sink is not None:layer_sink(index,fi,isolated_frame(Image.new("RGBA",canvas.size)))
+                continue
             isolated=layer_sink is not None or bool(occlude)
             target=Image.new("RGBA",canvas.size) if isolated else canvas
             if kind=="spring":

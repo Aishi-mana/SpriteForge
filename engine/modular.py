@@ -131,6 +131,10 @@ def validate(recipe):
         if l.get("occlusion") is not None:
             row["occlusion"]=occlusion_settings(l["occlusion"])
         if category=="body" and motion["mode"]=="weighted":raise ValueError("Manual two-bone weights apply to non-body layers")
+        if l.get("face") is not None:
+            from . import face_layers
+            if category=="body" or attachment!="head" or motion["mode"]!="rigid" or l.get("occlusion",{}).get("depth")!="front":raise ValueError("Facial layers must be rigid, head-bound front overlays")
+            row["face"]=face_layers.validate(l["face"])
         out.append(row);images.append(im)
     if sum(len(l["image"]) for l in out)>MAX_ENCODED:raise ValueError("Normalized PNG layers exceed 24 MB encoded budget")
     clean=dict(version=1,width=w,height=h,pixel=pixel,layers=out)

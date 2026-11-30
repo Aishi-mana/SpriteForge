@@ -1,0 +1,3 @@
+# Phase 69B-3 — Facial overlay foundation
+
+Open Modular > Facial features & expressions. Import aligned transparent artwork or tag a selected non-body layer. Layers are rigid head attachments drawn in front. Put the manually prepared clean-face patch below expression layers. Select a standard clip and add show/hide keys using zero-based frame indices; the closed-eye blink preset inserts three keys. Original body artwork remains unchanged. Standard clip preview and synchronized layer sheets support visibility tracks. Custom skeleton snapshots retain static overlays only; AI face separation, clean-face reconstruction and grouped expression presets remain future work. Regression added; desktop/GPU acceptance not performed.
