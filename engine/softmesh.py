@@ -42,6 +42,32 @@ def deform(mesh, upper_matrix, lower_matrix, pad, ss, size, hd):
     return rasterize(tex,uv,dst,size,hd)
 
 
+def triangle_areas(vertices):
+    """Signed double areas in the rasterizer's exact triangle order."""
+    a=vertices[:-1,:-1]; b=vertices[:-1,1:]
+    c=vertices[1:,1:]; d=vertices[1:,:-1]
+    def cross(u,v):return u[...,0]*v[...,1]-u[...,1]*v[...,0]
+    return np.stack((cross(b-a,c-a),cross(c-a,d-a)),axis=-1)
+
+
+def stabilize_correction(uv,baseline,corrected):
+    """Reject new inverted/collapsed triangles introduced by correction.
+
+    Existing folds in the baseline are not repaired. Backtracking is bounded
+    and preserves a continuous mesh instead of dropping individual faces.
+    """
+    rest=triangle_areas(uv)
+    base=triangle_areas(baseline)
+    valid=base*rest>1e-8
+    delta=corrected-baseline
+    for fraction in (1.,.5,.25,.125,.0625):
+        candidate=baseline+fraction*delta
+        area=triangle_areas(candidate)
+        if np.isfinite(candidate).all() and np.all((area*rest>1e-8)[valid]):
+            return candidate
+    return baseline
+
+
 def rasterize(tex,uv,dst,size,hd):
     """Shared textured triangle renderer; uv and dst use pixel-edge coordinates."""
     W,H=size
