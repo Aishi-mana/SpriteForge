@@ -56,7 +56,7 @@ def signature(p):
 
 def validate_snapshot(recipe,template=None,profile=None):
     clean,images=modular.validate(recipe)
-    if any(not l["visible"] or not l["opacity"] for l in clean["layers"]):
+    if any(not l["opacity"] or (not l["visible"] and not l.get("face",{}).get("keys",{}).get("custom")) for l in clean["layers"]):
         raise ValueError("Custom modular snapshot must contain only active layers")
     i,body=_body(clean,images)
     if template is None:
@@ -76,7 +76,8 @@ def bind(recipe,template,previous=None):
     template=body_base.validate_saved(template)
 
     clean,_=modular.validate(recipe)
-    snapshot=validate_snapshot({**clean,"layers":[l for l in clean["layers"] if l["visible"] and l["opacity"]]},template)
+    clean.pop("expression_presets",None)
+    snapshot=validate_snapshot({**clean,"layers":[l for l in clean["layers"] if l["opacity"] and (l["visible"] or l.get("face",{}).get("keys",{}).get("custom"))]},template)
     profile=body_binding.geometry(template) if template is not None else artwork_geometry(snapshot,_body(*modular.validate(snapshot))[1])
     preserved=False
     if previous is not None:
@@ -119,12 +120,15 @@ def prepare(image,profile):
     for i in order:
         if i==idx:continue
         row=clean["layers"][i]
-        placed=modular.composite({**clean,"layers":[row]},[images[i]])
+        placed=modular.composite({**clean,"layers":[{**row,"visible":True}]},[images[i]])
         if not placed.getchannel("A").getbbox():continue
         surfaces=behind if order.index(i)<order.index(idx) else front
         attachment=row["attachment"]
         motion=row["motion"]
         masks=row.get("occlusion",{}).get("bones",[]) if surfaces is front else []
+        if row.get("face"):
+            surfaces.append(("$face",{"image":placed,"face":row["face"],"visible":row["visible"]}))
+            continue
         if motion["mode"]!="rigid" or masks:
             surfaces.append(("$effect",prepare_effect(placed,attachment,motion,masks,joints,not profile["pixel"])))
             continue
@@ -211,6 +215,7 @@ def prepare_clip(binding,profile):
         effect["relative"]=rig._simulate(pt,angles,anchors,"custom",clip["loop"],1,size[1],effect["motion"])
 
 def needs_effect_render(binding,frame):
+    if frame is not None and any(bone=="$face" for bone,_ in binding["front"]):return True
     for effect in effects(binding):
         if effect["occlude"]:return True
         rel=effect["relative"]
@@ -269,7 +274,11 @@ def deform(profile,matrices,shift,padding,binding,frame=None):
         return target
     def draw(rows):
         for bone,im in rows:
-            out.alpha_composite(draw_effect(im) if bone=="$effect" else surface(im,matrices[bone]))
+            if bone=="$face":
+                from . import face_layers
+                if im["visible"] if frame is None else face_layers.active(im["face"],"custom",frame,im["visible"]):
+                    out.alpha_composite(placed(im["image"]) if rest else surface(im["image"],matrices["head"]))
+            else:out.alpha_composite(draw_effect(im) if bone=="$effect" else surface(im,matrices[bone]))
     draw(binding["behind"])
     out.alpha_composite(placed(body) if rest else body_binding.deform(body,profile,matrices,shift,padding,binding["parts"]))
     draw(binding["front"])
