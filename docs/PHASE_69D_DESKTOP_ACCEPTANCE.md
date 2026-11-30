@@ -10,3 +10,6 @@ Status: not yet performed. Use a copy of a generated character with reviewed fit
 6. Engine-only diagnostic: call engine.rig_quality.inspect(profile, (width,height)) for the current bone angles. Flags are advisory: outside-source-canvas may be intentional and transparent mesh cells count in quality totals. This is not a desktop UI control or IK/clip evaluator.
 
 Acceptance requires actual visual inspection; CPU regressions alone do not establish quality. Registered body cutouts and garments still have different underlying weight fields, and unrelated garment pairs retain linear blending.
+
+
+69D-7 (2026-11-30 23:22 PHT) — #228 CPU passed and merged. Added Custom Rig inspection endpoint and panel with clickable flagged bones, red source/posed overlays, revision-safe invalidation and attachment warnings for unsupported/nonconnected pairs. Added regression for report and UI wiring. Desktop acceptance: open Custom Rig > Rig quality inspection > Inspect current rig; verify warnings, change pose and confirm stale report clears. Current local angles only, not IK or timeline evaluation. CPU validation pending; automatic attachment refitting, shared body/garment weights and real desktop/GPU acceptance remain outstanding.
