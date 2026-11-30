@@ -117,6 +117,12 @@ def bundle(recipe):
             path=f"face/{i:02d}.png"
             png(path,modular.decode(l["image"]))
             faces.append({**{k:v for k,v in l.items() if k!="image"},"file":path})
+        equipment=[]
+        for i,l in enumerate(clean["layers"]):
+            if l["category"]=="body" or l.get("face"):continue
+            path=f"equipment/{i:02d}.png"
+            png(path,modular.decode(l["image"]))
+            equipment.append({**{k:v for k,v in l.items() if k!="image"},"file":path})
         z.writestr("recipe.json",json.dumps(clean,indent=2))
-        z.writestr("manifest.json",json.dumps({"version":1,"body_key":key,"size":list(body.size),"joints":joints,"parts":rows,"face":faces,"expression_presets":clean.get("expression_presets",[]),"note":"Complete cutouts may overlap; use fitted skeleton and depth ordering. Inferred regions are approved estimates."},indent=2))
+        z.writestr("manifest.json",json.dumps({"version":1,"body_key":key,"size":list(body.size),"joints":joints,"parts":rows,"face":faces,"equipment":equipment,"expression_presets":clean.get("expression_presets",[]),"note":"Complete cutouts may overlap; use fitted skeleton and depth ordering. Inferred regions are approved estimates."},indent=2))
     return buf.getvalue()
