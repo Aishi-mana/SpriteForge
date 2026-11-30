@@ -402,7 +402,6 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             near_pivot = (gx + .5 - jx) ** 2 + (gy + .5 - jy) ** 2 <= rad ** 2
             m = m | (ndi.binary_dilation(m, iterations=overlap) & opaque & ~secmask & near_pivot)
         masks[i] = m
-    if reconstructed and softness:raise ValueError("Reconstructed cutouts currently require rigid joints; set softness to zero")
     if softness:
         if CW * CH * ss * ss > 16_000_000:
             raise ValueError("Soft mesh canvas exceeds memory budget; reduce padding or size")
@@ -410,6 +409,8 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         for side in ("l","r"):
             for limb in ("arm","leg"):
                 a,b = (BONE_IDX[f"{side}_{limb}_{part}"] for part in ("u","l"))
+                # Keep reconstructed pairs rigid so their distinct hidden textures are not discarded.
+                if reconstructed and any(BONE_NAMES[i] in reconstructed for i in (a,b)):continue
                 mesh = softmesh.prepare(arr,lab==a,lab==b,masks[a]|masks[b],radius,hd)
                 if mesh is not None:
                     meshes[("b",a)] = (("b",b),mesh)
@@ -431,6 +432,9 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             layers[("s", pt["name"], i)] = layer(m)
     piv = {n: (joints[n][0] + pad) * ss for n in JOINTS}, {n: (joints[n][1] + pad) * ss for n in JOINTS}
     cols = np.unique(arr[opaque][:, :3], axis=0) if not hd and opaque.any() else np.zeros((0, 3), np.uint8)  # palette for crisp 'mode' downsampling
+    if reconstructed and not hd:
+        extra=[np.asarray(im)[np.asarray(im)[...,3]>0][:,:3] for im in reconstructed.values()]
+        if extra:cols=np.unique(np.concatenate([cols,*extra],axis=0),axis=0)
     use_pal = 0 < len(cols) <= 64
     keys = ((cols[:, 0].astype(np.int64) << 16) | (cols[:, 1].astype(np.int64) << 8) | cols[:, 2].astype(np.int64)) if use_pal else None
     F = -1 if facing == "right" else 1
