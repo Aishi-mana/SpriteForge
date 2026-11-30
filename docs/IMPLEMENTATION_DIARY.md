@@ -1508,3 +1508,6 @@ PR #215 CPU run 46345596872 succeeded; merged bf28cb7. Added face parser class m
 
 
 69E-6 (2026-12-01 PHT) — #234 failed CPU validation due to invalid stable IDs in test fixture; corrected to 32 lowercase hex digits, validation pending. Added explicit normalized skeletal landmark JSON import (2–32 frames), aspect-aware direction deltas relative to first frame, ancestor motion removal, semantic aliases, editable local rotation tracks and timing preservation. Custom Rig includes example JSON export and guarded timeline replacement. Regression added. No automatic RGB/video pose extraction, translation, IK transfer from landmarks, or visual acceptance; existing retargeter remains available for complete rig timelines. Stacked on #234 pending validation.
+
+
+69E-7 (2026-12-01 PHT) — #234 and #235 CPU passed and merged. Added solved timeline geometry inspection for rotation jumps, loop transitions and IK residuals; conservative dense-track smoothing with before/after metrics, locked-contact residual rejection, explicit acceptance and revision-scoped undo. Sparse/stepped tracks, IK-controlled bones and one-shot endpoints are preserved. Added regression tests. CPU validation pending; visual before/after playback, automatic contact correction, image-based flicker detection and desktop acceptance remain outstanding.
