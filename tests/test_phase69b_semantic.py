@@ -17,7 +17,7 @@ ok(np.array_equal(labels[50:70],geom[50:70]),"low-confidence geometric fallback"
 body,corrected,*_=P.split(recipe,[["head",30,10,3]],detected=detected)
 ok(corrected[10,30]==P.PARTS.index("head"),"manual correction overrides semantic suggestion")
 p=P.preview(recipe,[["head",30,10,3]],"head",detected=detected)
-ok(p["parts"][1]["pixels"]>=0 and p["visible"].startswith("data:image/png"),"review preview")
+ok(p["parts"][P.PARTS.index("head")]["pixels"]>0 and p["visible"].startswith("data:image/png"),"review preview")
 p=P.semantic_preview(recipe,detected,part="hair")
 ok(p["source"]=="semantic" and p["accepted"]>0 and p["model"]=="test-segmenter","semantic provenance")
 original=np.asarray(body);merged=np.zeros_like(original)
