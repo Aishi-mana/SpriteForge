@@ -1441,3 +1441,7 @@ Branch phase-69b-semantic-segmentation built on open 69A PR #211. Added lossless
 
 ### 69B continuation — local neural segmentation (2026-11-30 PHT)
 Rebuilt 69B on current main to avoid PR #212 conflict. Added offline Transformers semantic inference, local checkpoint discovery, CPU/CUDA selection, explicit class mapping, automatic review button and mapping/readiness tests. No downloads, real model run or GPU acceptance performed. Persistent semantic binding and separate facial layers remain pending.
+
+
+### 69B-2 — Persistent semantic binding (2026-11-30 PHT)
+PR #213 CPU run 46337906249 passed and merged 2643708c. Added validated recipe semantic binding, shared standard/custom animation label assignment, UI save/restore and clear, checkpoint missing-file diagnostics and regression. No real model accuracy or desktop/GPU test performed.

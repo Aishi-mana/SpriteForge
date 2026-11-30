@@ -21,3 +21,7 @@ Added `tests/test_phase69b_semantic.py` to check confidence fallback, user corre
 
 ## Continuation — local automatic inference
 Install a compatible Transformers semantic-segmentation human-parsing checkpoint in `<configured models directory>/semantic_segmentation/<model name>/` with config.json, preprocessor_config.json and model.safetensors. No automatic download or remote code execution. In Modular > Separate AI artwork into body parts, refresh models, choose CPU or CUDA and click AI separate body parts. The checkpoint's recognized class labels are mapped to existing part IDs; unknown classes use joint estimates. Model inference is implemented but not verified with real weights. Face maps to head; individual facial features, persistent semantic binding and fine limb labels are not delivered. CPU default minimizes VRAM contention. Tests cover mapping/readiness, not real inference.
+
+
+## 69B-2 — Persistent reviewed binding
+Reviewed semantic input and manual corrections can be saved in the rig profile, restored on review and consumed by standard and custom animation. Changing fitted joints clears the binding. Model setup reports missing required files. Embedded hair follows head; embedded clothing/accessories still follow torso. Actual parsing quality and real desktop/GPU acceptance remain unverified; tests added, CI pending.

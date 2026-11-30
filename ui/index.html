@@ -2269,7 +2269,7 @@ function mrPoint(e){const cv=$('mrCanvas'),r=cv.getBoundingClientRect();return [
 $('mrCanvas').onpointerdown=e=>{if(!MR.joints||MR.busy)return;const p=mrPoint(e),cv=$('mrCanvas'),sx=cv.width/MR.image.naturalWidth,sy=cv.height/MR.image.naturalHeight;let best=14;MR.drag=null;for(const n of JN){const j=MR.joints[n],d=Math.hypot(j[0]*sx-p[0],j[1]*sy-p[1]);if(d<best){best=d;MR.drag=n}}if(MR.drag)cv.setPointerCapture(e.pointerId)};
 $('mrCanvas').onpointermove=e=>{if(!MR.drag||!MR.joints)return;const p=mrPoint(e),cv=$('mrCanvas'),w=MR.image.naturalWidth,h=MR.image.naturalHeight;MR.joints[MR.drag]=[Math.max(0,Math.min(w,Math.round(p[0]*w/cv.width*2)/2)),Math.max(0,Math.min(h,Math.round(p[1]*h/cv.height*2)/2))];mrDraw();$('mrStatus').textContent='Unsaved joint edits. Press Save body rig.'};
 $('mrCanvas').onpointerup=$('mrCanvas').onpointercancel=()=>{MR.drag=null};
-function mrSave(){if(MR.busy||!MR.joints||MR.stamp!==mrBodyStamp())return;const prior=MD.recipe.rig;if(prior?.part_strokes&&prior.body_key===MR.key&&JSON.stringify(prior.joints)!==JSON.stringify(MR.joints)&&!confirm('Changing joints clears reviewed part binding. Continue?'))return;MD.recipe.rig={body_key:MR.key,joints:JSON.parse(JSON.stringify(MR.joints)),...(prior?.body_key===MR.key&&JSON.stringify(prior.joints)===JSON.stringify(MR.joints)&&prior.part_strokes?{part_strokes:prior.part_strokes}:{})};if(AC68.recipe&&!ac68Fresh())ac68Reset();markDirty();maShow();mrStop();$('mrStatus').textContent='Body rig saved. Equipment changes preserve these joints.';mrButtons()}
+function mrSave(){if(MR.busy||!MR.joints||MR.stamp!==mrBodyStamp())return;const prior=MD.recipe.rig;if((prior?.part_strokes||prior?.semantic_binding)&&prior.body_key===MR.key&&JSON.stringify(prior.joints)!==JSON.stringify(MR.joints)&&!confirm('Changing joints clears reviewed part binding. Continue?'))return;MD.recipe.rig={body_key:MR.key,joints:JSON.parse(JSON.stringify(MR.joints)),...(prior?.body_key===MR.key&&JSON.stringify(prior.joints)===JSON.stringify(MR.joints)?{...(prior.part_strokes?{part_strokes:prior.part_strokes}:{}),...(prior.semantic_binding?{semantic_binding:prior.semantic_binding}:{})}:{})};if(AC68.recipe&&!ac68Fresh())ac68Reset();markDirty();maShow();mrStop();$('mrStatus').textContent='Body rig saved. Equipment changes preserve these joints.';mrButtons()}
 function mrParams(recipe){return {recipe,anim:$('mrAnim').value,count:mdInt($('mrCount').value,1,32,8),fps:mdInt($('mrFps').value,1,60,10),facing:$('mrFacing').value,near:$('mrNear').value,weapon:$('mrWeapon').value,amp:Math.max(.3,Math.min(2,+$('mrAmp').value||1)),pad:mdInt($('mrPad').value,0,200,0),softness:mdInt($('mrSoft').value,0,100,0),name:$('aname').value||'modular_character',options:xopts()}}
 async function mrLayerExport(){if(MR.busy)return;await plCall(async()=>{
  const recipe=JSON.parse(JSON.stringify(MD.recipe)),params={...mrParams(recipe),columns:mdInt($('mlColumns').value,1,32,8),include_hidden:$('mlHidden').checked,individual:$('mlFrames').checked};
@@ -2807,15 +2807,16 @@ async function ab68Generate(){
 /* AI68B-END */
 /* PHASE69B-SEMANTIC */
 const AC69={mask:null,model:null,palette:null,confidence:0.65,stamp:null};
-function ac69Clear(){AC69.mask=null;AC69.model=null;AC69.palette=null;AC69.stamp=null;$('ac69Status').textContent='Joint-guided estimates selected. No semantic inference is running.';if(AC68.recipe&&!AC68.busy){AC68.strokes=[];ac68Preview()}}
+function ac69Clear(){if(AC68.busy)return;AC69.mask=null;AC69.model=null;AC69.palette=null;AC69.stamp=JSON.stringify(MD.recipe);$('ac69Status').textContent='Joint-guided estimates selected. No semantic inference is running.';if(AC68.recipe&&!AC68.busy){AC68.strokes=[];ac68Preview()}}
 function ac69MaskFile(input){
+ if(AC68.busy){input.value='';return}
  const file=input.files?.[0];input.value='';if(!file)return;
  if(file.type!=='image/png'||file.size>8_000_000){$('ac69Status').textContent='Choose a lossless PNG under 8 MB.';return}
  const model=$('ac69Model').value.trim(),palette=$('ac69Palette').value.split(',').map(x=>x.trim()),confidence=Number($('ac69Confidence').value);
  const allowed=['head','torso','l_arm_u','l_arm_l','r_arm_u','r_arm_l','l_leg_u','l_leg_l','r_leg_u','r_leg_l','hair','clothing','accessory'];
  if(!model||model.length>100||!palette.length||new Set(palette).size!==palette.length||palette.some(x=>!allowed.includes(x))||!Number.isFinite(confidence)||confidence<0||confidence>1){$('ac69Status').textContent='Enter valid model, class names and confidence before importing.';return}
  const stamp=JSON.stringify(MD.recipe),reader=new FileReader();
- reader.onload=()=>{if(JSON.stringify(MD.recipe)!==stamp)return;AC69.mask=reader.result;AC69.model=model;AC69.palette=palette;AC69.confidence=confidence;AC69.stamp=stamp;$('ac69Status').textContent='Semantic mask loaded for review. Start or refresh part preview.';if(AC68.recipe&&!AC68.busy){AC68.strokes=[];ac68Preview()}};
+ reader.onload=()=>{if(AC68.busy||JSON.stringify(MD.recipe)!==stamp)return;AC69.mask=reader.result;AC69.model=model;AC69.palette=palette;AC69.confidence=confidence;AC69.stamp=stamp;$('ac69Status').textContent='Semantic mask loaded for review. Start or refresh part preview.';if(AC68.recipe&&!AC68.busy){AC68.strokes=[];ac68Preview()}};
  reader.onerror=()=>{$('ac69Status').textContent='Could not read label PNG.'};reader.readAsDataURL(file)
 }
 function ac69Detected(){
@@ -2829,7 +2830,7 @@ function ac69Payload(){
 }
 async function ac69Models(){
  const el=$('ac69AutoModel');
- try{const d=await api('/api/modular/semantic_models');el.replaceChildren();for(const name of d.models){const o=document.createElement('option');o.value=name;o.textContent=name;el.appendChild(o)}$('ac69AutoStatus').textContent=d.models.length?'Select a model and run AI separation.':'No checkpoint found in '+d.folder}catch(e){$('ac69AutoStatus').textContent=e.message}
+ try{const d=await api('/api/modular/semantic_models');el.replaceChildren();for(const name of d.models){const o=document.createElement('option');o.value=name;o.textContent=name;el.appendChild(o)}$('ac69AutoStatus').textContent=(d.models.length?'Select a model and run AI separation.':'No checkpoint found in '+d.folder)+(d.incomplete?.length?' · Incomplete: '+d.incomplete.map(x=>x.name+': '+x.missing.join(', ')).join('; '):'')}catch(e){$('ac69AutoStatus').textContent=e.message}
 }
 async function ac69Auto(){
  if(AC68.busy||AI68.busy||slot67Busy())return;
@@ -2849,7 +2850,7 @@ function ac68Reset(){AC68.ticket++;AC68.recipe=null;AC68.stamp=null;AC68.preview
 function ac68Ready(){return !AC68.busy&&ac68Fresh()&&AC68.preview?.part=== $('ac68Part').value;}
 function ac68Clear(){$('ad68Bind').disabled=true;AC68.candidate=null;for(const id of ['ac68Rebuilt','ac68Mask'])$(id).removeAttribute('src');$('ac68Save').disabled=true;$('ac68Download').disabled=true}
 function ac68Body(){if(!ac68Fresh())throw Error('Body or joints changed; review masks again.');return {recipe:AC68.recipe,strokes:AC68.strokes.slice(),part:$('ac68Part').value,...ac69Payload()}}
-function ac68Start(){if(AC68.busy||slot67Busy())return;AC68.recipe=JSON.parse(JSON.stringify(MD.recipe));AC68.stamp=JSON.stringify(MD.recipe);AC68.strokes=[];AC68.restore=true;AC68.preview=null;ac68Clear();return ac68Preview()}
+function ac68Start(){if(AC68.busy||slot67Busy())return;const saved=MD.recipe.rig?.semantic_binding;if(AC69.stamp!==JSON.stringify(MD.recipe)&&saved){AC69.mask=saved.detected.mask;AC69.model=saved.detected.model;AC69.palette=saved.detected.palette;AC69.confidence=saved.confidence;AC69.stamp=JSON.stringify(MD.recipe)}AC68.recipe=JSON.parse(JSON.stringify(MD.recipe));AC68.stamp=JSON.stringify(MD.recipe);AC68.strokes=[];AC68.restore=true;AC68.preview=null;ac68Clear();return ac68Preview()}
 async function ac68Preview(){
  if(AC68.busy||!AC68.recipe)return;
  ac68Clear();AC68.preview=null;$('ac68Visible').removeAttribute('src');const ticket=++AC68.ticket;ac68Busy(true);
@@ -2883,14 +2884,14 @@ function ac68Save(button){if(ac68Fresh()&&AC68.candidate?.part===$('ac68Part').v
 function ac68Download(){if(ac68Fresh()&&AC68.candidate&&!AC68.busy)downloadImage(AC68.candidate.sprite,AC68.candidate.part+'_reconstructed')}
 function ad68Bind(){
  if(!ac68Ready()||!AC68.preview?.saved_rig||MD.recipe.rig?.body_key!==AC68.preview.body_key)return;
- MD.recipe.rig.part_strokes=JSON.parse(JSON.stringify(AC68.strokes));
+ const payload=ac69Payload();MD.recipe.rig.part_strokes=JSON.parse(JSON.stringify(AC68.strokes));if(payload.detected)MD.recipe.rig.semantic_binding=JSON.parse(JSON.stringify(payload));else delete MD.recipe.rig.semantic_binding;AC69.stamp=JSON.stringify(MD.recipe);
  AC68.recipe=JSON.parse(JSON.stringify(MD.recipe));AC68.stamp=JSON.stringify(MD.recipe);
  markDirty();mrStop();mp67Refresh();$('ac68Status').textContent='Reviewed binding saved. Hair follows head; clothing and accessory labels follow torso. Preview standard animation.'
 }
 function ad68Clear(){
- if(AC68.busy||!MD.recipe.rig||!('part_strokes' in MD.recipe.rig))return;
+ if(AC68.busy||!MD.recipe.rig||!('part_strokes' in MD.recipe.rig||'semantic_binding' in MD.recipe.rig))return;
  if(!confirm('Clear reviewed binding and return to automatic geometric assignment?'))return;
- delete MD.recipe.rig.part_strokes;markDirty();mrStop();mp67Refresh();AC68.recipe=null;AC68.preview=null;AC68.strokes=[];ac68Clear();$('ac68Canvas').style.display='none';$('ac68Visible').removeAttribute('src');$('ac68Status').textContent='Saved binding cleared. Review masks again.'
+ delete MD.recipe.rig.part_strokes;delete MD.recipe.rig.semantic_binding;AC69.mask=null;AC69.stamp=null;markDirty();mrStop();mp67Refresh();AC68.recipe=null;AC68.preview=null;AC68.strokes=[];ac68Clear();$('ac68Canvas').style.display='none';$('ac68Visible').removeAttribute('src');$('ac68Status').textContent='Saved binding cleared. Review masks again.'
 }
 /* AI68C-END */
 

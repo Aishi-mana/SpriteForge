@@ -112,9 +112,7 @@ def prepare(image,profile):
     else:
         from . import artwork_parts
         joints=clean["rig"]["joints"]
-        labels=artwork_parts.assign(body,joints,clean["rig"].get("part_strokes",[]))
-        for part,bone in (("hair","head"),("clothing","torso"),("accessory","torso")):
-            labels[labels==artwork_parts.PARTS.index(part)]=rig.BONE_IDX[bone]
+        labels=artwork_parts.animation_labels(body,joints,clean["rig"])
         body_parts={name:artwork_parts.part_image(body,labels,name) for name in rig.BONE_NAMES}
     order=modular.layer_order(clean["layers"],[i for i in range(len(images)) if i!=idx],idx)
     behind=[];front=[]
