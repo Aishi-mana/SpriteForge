@@ -1493,3 +1493,6 @@ PR #215 CPU run 46345596872 succeeded; merged bf28cb7. Added face parser class m
 
 
 69E-1 (2026-12-01 PHT) — #229 CPU passed and merged. Added deterministic humanoid idle, walk, run and wave motion templates, semantic bone aliases, bounded editable timeline tracks, API and Custom Rig controls. Existing timeline replacement requires confirmation; IK disabled and frame keys/locks cleared; custom facial timeline keys block replacement. Regression added. CPU validation pending. No learned motion model, prompt parsing, foot locking or visual acceptance yet. 69D desktop acceptance, shared garment weights and attachment refitting remain open. Planned 69E-2 natural language; 69E-3 locomotion/IK; 69E-4 combat; 69E-5 expressions; 69E-6 reference transfer; 69E-7 quality; 69E-8 integration.
+
+
+69E-2 (2026-12-01 PHT) — Added bounded English instruction interpretation for idle/walk/run/wave, speed and intensity modifiers, mirrored canvas-side waves and upper-body scope. Unsupported words reported, conflicting instructions and known unsupported combinations rejected. Custom Rig presents interpreted settings for review before generating. Regression added. Stacked on #230 while CPU validation pending. Rule-based, not an LLM; no arbitrary actions, physical gait/IK, or visual acceptance yet.
