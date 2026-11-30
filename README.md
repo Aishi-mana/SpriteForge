@@ -148,3 +148,6 @@ Phase 68E: match Modular hairstyle, clothing and equipment to the active AI body
 
 
 Phase 68F adds fitted AI artwork custom rig snapshots and independent directional artwork capture and motion retargeting. [Workflow](docs/phases/PHASE68F.md).
+
+
+Phase 68G: the Modular guide starts with actual AI artwork and directs the next production action; advanced tools remain available. [Desktop/GPU acceptance checklist](docs/phases/PHASE68G.md) (not yet executed).
