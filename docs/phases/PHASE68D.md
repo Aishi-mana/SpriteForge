@@ -1,0 +1,5 @@
+# Phase 68D — Joint fitting and automatic binding
+
+Use Fit / edit joints on the actual body, drag the suggested joints and save the body rig. Review body-part masks, correct labels, then Bind reviewed parts to saved joints. The recipe stores bounded correction strokes, replays them against the same body and joints, and feeds the reviewed labels to standard Modular animation. Hair follows head, clothing and accessory labels follow torso; independent equipment attachments retain their own settings. Reload saved masks to review again. Clear saved part binding returns to geometric assignment. Changing joints requires confirmation to clear binding; stale body keys cannot drive animation. Existing unchanged template workflow is preserved.
+
+This is geometric initial joint placement and manual fitting, not learned pose detection. No reconstructed PNGs are automatically incorporated; no custom timeline cutout binding yet. CPU regression added for persistence and renderer handoff; no local full suite or desktop/GPU verification. No manual CI dispatch.
