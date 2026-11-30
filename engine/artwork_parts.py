@@ -13,7 +13,11 @@ def split(recipe,strokes=None):
 def assign(body,joints,strokes=None):
     if body.width*body.height>1_048_576:raise ValueError("Canvas too large")
     labels=rig.assign_parts(body,joints,hd=True)
+    return apply_strokes(body,labels,strokes)
+
+def apply_strokes(body,labels,strokes=None):
     alpha=np.asarray(body)[...,3]>0
+    labels=labels.copy()
     strokes=[] if strokes is None else strokes
     if not isinstance(strokes,list) or len(strokes)>256:raise ValueError("At most 256 correction strokes")
     for s in strokes:
@@ -47,6 +51,8 @@ def semantic_labels(body, joints, detected, confidence=0.65):
     if not isinstance(palette,list) or not palette or len(palette)>len(PARTS) or len(set(palette))!=len(palette) or any(p not in PARTS for p in palette):
         raise ValueError("Invalid semantic palette")
     rgba=np.asarray(raw)
+    if np.any(rgba[...,1:3][rgba[...,3]>0]):
+        raise ValueError("Semantic mask G/B channels must be zero")
     ids=rgba[...,0].astype(np.int16)
     scores=rgba[...,3]
     if np.any((ids>=len(palette)) & (scores>0)):
@@ -73,11 +79,15 @@ def part_image(body,labels,name):
 
 def preview(recipe,strokes=None,part="torso"):
     body,labels,key,joints,valid,pixel=split(recipe,strokes)
+    return _preview_images(body,labels,key,valid,part)
+
+def _preview_images(body,labels,key,valid,part,**extra):
+    if part not in PARTS:raise ValueError("Unknown part")
     overlay=np.zeros((*labels.shape,4),np.uint8)
     for i,color in enumerate(COLORS):overlay[labels==i]=(*color,180)
     return dict(body=modular.png_uri(body),overlay=modular.png_uri(Image.fromarray(overlay)),
         visible=modular.png_uri(part_image(body,labels,part)),body_key=key,saved_rig=valid,
-        size=list(body.size),parts=[{"id":p,"pixels":int((labels==i).sum())} for i,p in enumerate(PARTS)])
+        size=list(body.size),parts=[{"id":p,"pixels":int((labels==i).sum())} for i,p in enumerate(PARTS)],**extra)
 
 def reconstruction_inputs(recipe,strokes,part,region):
     body,labels,key,joints,valid,pixel=split(recipe,strokes)
