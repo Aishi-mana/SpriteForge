@@ -1460,3 +1460,6 @@ PR #215 CPU run 46345596872 succeeded; merged bf28cb7. Added face parser class m
 
 
 69C foundation (2026-11-30 PHT) — PR #212 closed as superseded by #213; #218 CPU passed and merged. Added explicit approval and persistent additive bone reconstruction patches, standard/custom rig integration and regression. Restricted to original silhouette; standard soft joints unsupported with patches. Automatic hidden-region detection, seam quality, facial integration and real GPU acceptance remain pending.
+
+
+69C-2 (2026-11-30 PHT) — Joint proximity overlap hints, cumulative hidden patches, optional inward alpha feather and hybrid soft/rigid rendering. Reconstructed limb pairs stay rigid; suggestions are geometric, not neural occlusion detection. Regression added. Facial base integration, true soft skinning of reconstructed patches, and desktop/model quality acceptance outstanding.
