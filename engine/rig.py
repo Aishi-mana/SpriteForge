@@ -395,6 +395,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         return Image.fromarray(l, "RGBA") if hd else Image.fromarray(l, "RGBA").resize((CW * ss, CH * ss), Image.NEAREST)
 
     layers, masks, meshes, mesh_children = {}, {}, {}, set()
+    reconstructed_meshes = {}
     for i in range(len(BONES)):
         m = lab == i
         if overlap > 0 and m.any():  # overlap only near the bone's pivot, where rotation opens gaps
@@ -409,9 +410,26 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         for side in ("l","r"):
             for limb in ("arm","leg"):
                 a,b = (BONE_IDX[f"{side}_{limb}_{part}"] for part in ("u","l"))
-                # Keep reconstructed pairs rigid so their distinct hidden textures are not discarded.
-                if reconstructed and any(BONE_NAMES[i] in reconstructed for i in (a,b)):continue
-                mesh = softmesh.prepare(arr,lab==a,lab==b,masks[a]|masks[b],radius,hd)
+                texture=arr
+                upper,lower=lab==a,lab==b
+                coverage=masks[a]|masks[b]
+                if reconstructed and any(BONE_NAMES[i] in reconstructed for i in (a,b)):
+                    # Mesh the visible pair together; independently deform approved
+                    # hidden underlays with the same continuous joint weights.
+                    for i in (a,b):
+                        patch=reconstructed.get(BONE_NAMES[i])
+                        if patch is None:continue
+                        pa=np.asarray(patch).copy()
+                        pm=pa[...,3]>0
+                        if not hd:
+                            pa[pa[...,3]<128]=0
+                            pa[...,3]=np.where(pa[...,3]>=128,255,0)
+                            pm=pa[...,3]>0
+                        hidden_mesh=softmesh.prepare(pa,upper,lower,pm|upper|lower,radius,hd)
+                        if hidden_mesh is not None:
+                            reconstructed_meshes.setdefault(("b",a),[]).append(hidden_mesh)
+                mesh = softmesh.prepare(texture,upper,lower,coverage,radius,hd)
+                if mesh is None:reconstructed_meshes.pop(("b",a),None)
                 if mesh is not None:
                     meshes[("b",a)] = (("b",b),mesh)
                     mesh_children.add(("b",b))
@@ -592,6 +610,11 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             if key in meshes:
                 child,mesh = meshes[key]
                 tl = softmesh.deform(mesh,mats[key],mats[child],pad,ss,canvas.size,hd)
+                if key in reconstructed_meshes:
+                    under=Image.new("RGBA",canvas.size)
+                    for hidden in reconstructed_meshes[key]:
+                        under=Image.alpha_composite(under,softmesh.deform(hidden,mats[key],mats[child],pad,ss,canvas.size,hd))
+                    tl=Image.alpha_composite(under,tl)
                 # A soft pair is one surface: either selected bone occludes the pair.
                 record_occlusion(key,tl);record_occlusion(child,tl)
                 canvas = Image.alpha_composite(canvas,tl)
