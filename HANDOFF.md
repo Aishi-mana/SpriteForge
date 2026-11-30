@@ -152,3 +152,6 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 
 
 68C PR #206 passed CPU and merged e7f1ee8. 68D reviewed binding stored in modular rig, standard motion consumes labels; CPU pending. See docs/phases/PHASE68D.md. Next 68E character-consistent equipment.
+
+
+68D PR #207 CPU passed and merged 9cc5785. 68E shared character fit/style settings and extraction guide protection on phase-68e-consistent-assets; CPU pending. See docs/phases/PHASE68E.md. Next 68F advanced rig and directional compatibility.
