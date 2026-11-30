@@ -182,4 +182,17 @@ Build on existing Modular, Custom rig, asset generation and Unified Asset Librar
 - 67L — AI-assisted seam and joint correction (posed-joint local edge/gap suggestions and guarded SDXL repair; merged; CPU passed).
 - 67M — Batch outfit and character variants (merged; CPU passed).
 - 67N — Modular game-ready exports and runtime integration (merged; CPU passed).
-- 67O — Asset Library integration, optimization and desktop validation (feature branch; CPU pending; desktop/GPU/native acceptance checklist prepared).
+- 67O — Asset Library integration, optimization and desktop validation (merged; CPU passed; desktop/GPU/native acceptance pending).
+
+
+## Phase 68 — AI-first modular character production (user-approved)
+
+Actual AI artwork is the default; procedural mannequins are optional guides. Preserve model choices and source images. Do not claim semantic segmentation or hidden anatomy reconstruction from a flattened image without review.
+
+- 68A — Direct Create to Modular and inline AI base generation (feature branch; CPU pending).
+- 68B — Existing AI artwork preparation and reference-assisted base workflow.
+- 68C — AI-assisted body-part separation and hidden-region reconstruction.
+- 68D — Joint fitting and binding for AI-generated artwork.
+- 68E — Character-consistent modular asset generation.
+- 68F — Advanced custom rig and directional compatibility for AI artwork.
+- 68G — Simplified end-to-end workflow and desktop/GPU validation.
