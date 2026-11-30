@@ -1401,3 +1401,8 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 68B — Artwork preparation and reference-assisted base (2026-11-30 PHT)
 
 68A PR #204 CPU run 46326158981 passed; squash merged at 42835d0. 68B added bounded CPU prepare helper (bde4b07), API (9c64cc7), staged reference source/cleanup/crop/padding, manual alpha editor, Library routing and shared reference queue (3409d66), regression (58c2065). Original pixels retained except explicit cleanup; no resampling in preparation. Reference generation is existing image-conditioning pipeline, not semantic segmentation or guaranteed identity preservation. Local full-suite and desktop/GPU not executed. Automatic CPU pending PR, no manual dispatch.
+
+
+### Phase 68C — AI artwork parts (2026-11-30 PHT)
+
+68B PR #205 CPU run 46326851962 passed and squash merged at 7beea0e. 68C branch phase-68c-artwork-parts: geometry-derived partition with correction stamps, exact visible cutouts and guarded masked reconstruction (ae0e7b3), API (fe9ccfc), review/export UI (0c64a77), CPU regression (8cc83aa). Inferred rectangle pixels become opaque; visible source pixels protected. Session-local masks, no semantic segmentation or automatic cutout binding. Full local suite, actual desktop and GPU not executed; automatic CPU pending PR. No manual dispatch.
