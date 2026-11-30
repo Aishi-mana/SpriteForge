@@ -677,7 +677,7 @@ main>.card{padding:16px;max-width:100%;margin-bottom:16px;border-radius:12px}
 <div class="card hide" id="modularcard" style="max-width:none">
 <h2 style="margin-top:0">Modular character production</h2>
 <div class="mut">Start with your actual AI artwork from Create or generate it here. Fit joints, add separate hair and equipment, then animate and export. The mannequin is optional.</div><div id="mp67Summary" class="mut" role="status" style="margin:8px 0"></div>
-<div class="row" style="align-items:center"><button id="ag68Next" onclick="ag68Next()">Start character</button><button class="sec" onclick="mp67Focus('mp67BasePanel','bb61Build')">Optional mannequin</button><button class="sec" onclick="mp67Focus('mk67Panel','mk67View')">Directional views</button></div><div id="mp67Steps" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:8px;margin:8px 0 12px">
+<div class="row" style="align-items:center"><button id="ag68Next" onclick="ag68Next()">Start character</button><button class="sec" onclick="mp67Focus('mp67BasePanel','bb61Build')">Optional mannequin</button><button class="sec" onclick="mp67Focus('mk67Panel','mk67View')">Directional views</button></div><details class="sf-fold" open><summary><b>Plan complete modular character</b></summary><div class="mut">Plan the whole asset package from a single description. This step does not generate images yet.</div><label>Character description</label><textarea id="pf69Prompt" maxlength="4000" placeholder="Describe character, proportions, style, hairstyle, expression, clothing and equipment"></textarea><button class="sec" onclick="$('pf69Prompt').value=$('prompt').value">Copy Create prompt</button><div id="pf69Groups"><label class="chk"><input type="checkbox" value="hair" checked><span>hair</span></label><label class="chk"><input type="checkbox" value="face" checked><span>face</span></label><label class="chk"><input type="checkbox" value="underwear" checked><span>underwear</span></label><label class="chk"><input type="checkbox" value="clothes" checked><span>clothes</span></label><label class="chk"><input type="checkbox" value="footwear" checked><span>footwear</span></label><label class="chk"><input type="checkbox" value="equipment" checked><span>equipment</span></label></div><button class="sec" id="pf69Plan" onclick="pf69Plan()">Build production plan</button><button class="sec" id="pf69Download" onclick="pf69Download()" disabled>Save plan JSON</button><div id="pf69Status" class="mut" role="status"></div><div id="pf69Rows" style="max-height:240px;overflow:auto"></div></details><div id="mp67Steps" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:8px;margin:8px 0 12px">
  <div class="card" style="margin:0;max-width:none"><b>1 · Create / import character</b><div class="mut" id="mp67BaseState"></div><button class="sec" onclick="mp67Focus('ai68Panel','ai68Prompt')">Generate AI base</button><button class="sec" onclick="mp67Focus('ab68Panel','ab68File')">Prepare existing artwork</button><button class="sec" onclick="mp67Import('body')">Import body PNG</button><button class="sec" id="mp67BodyLibrary" onclick="mp67Library('body')">Choose base from Library</button></div>
  <div class="card" style="margin:0;max-width:none"><b>2 · Prepare and bind</b><div class="mut" id="mp67RigState"></div><button class="sec" id="mp67RigAction" onclick="mp67Rig()">Load / edit joints</button><button class="sec" onclick="mp67Focus('mrpanel','mrSave')">Review &amp; save joints</button><button class="sec" id="ag68Parts" onclick="ag68OpenParts()">Review / bind body parts</button></div>
  <div class="card" style="margin:0;max-width:none"><b>3 · Dress character</b><div class="mut" id="mp67GearState"></div><button class="sec" id="ag68Hair" onclick="mp67Focus('hair67Panel','hair67Desc')">Generate complete hairstyle</button><button class="sec" id="ag68Outfit" onclick="mp67Focus('garment67Panel','garment67Desc')">Generate complete outfit</button><div class="row"><button class="sec" data-mp67-cat="hair_front" onclick="mp67Asset('hair_front')">Front hair</button><button class="sec" data-mp67-cat="hair_back" onclick="mp67Asset('hair_back')">Back hair</button></div><div class="row"><button class="sec" data-mp67-cat="outfit" onclick="mp67Asset('outfit')">Clothing</button><button class="sec" data-mp67-cat="footwear" onclick="mp67Asset('footwear')">Footwear</button><button class="sec" data-mp67-cat="accessory" onclick="mp67Asset('accessory')">Accessory</button></div><button class="sec" onclick="mp67Import('outfit')">Import transparent equipment</button></div>
@@ -1955,8 +1955,8 @@ function ctRefresh(){mf69Refresh();cl54Refresh();const c=ctClip();show('ctCreate
 function ctUpdate(){const c=ctClip();if(!c)return;$('ctScrub').value=CT.frame;const b=csSelected(),key=ctKey(),angle=ctSample(ctKeys(),CT.frame,b?.angle||0);$('ctAngle').value=Math.round(angle*100)/100;$('ctCurve').value=key?.curve||'linear';$('ctFrameInfo').textContent='Frame '+CT.frame+' / '+(c.count-1)+' · '+(b?.name||'No bone')+' · '+(key?'keyed':'interpolated / manual base')+' · '+Object.values(c.tracks).reduce((n,ks)=>n+ks.length,0)+'/512 keys';
  for(const button of $('ctGrid').querySelectorAll('button')){const current=+button.dataset.frame===CT.frame;button.style.background=current?(button.dataset.bone===CS.selected?'#3c705d':'#404956'):'';button.style.outline=button.dataset.bone===CS.selected&&current?'1px solid #77d6a9':'none'}ciTimelineChanged();if(!CT.timer)ccRefresh()}
 function ctSeek(frame){const c=ctClip();if(!c)return;ctStop();CT.frame=Math.max(0,Math.min(c.count-1,Math.round(frame)));ctUpdate();ctShow()}
-function ctSettings(){const c=ctClip();if(!c)return;const count=mdInt($('ctCount').value,2,32,8);if(count<c.count&&(Object.values(c.tracks).some(ks=>ks.some(k=>k.frame>=count))||ciChains().some(v=>v.keys.some(k=>k.frame>=count)||v.locks.some(l=>l.end>=count)))&&!confirm('Shorten clip and remove or trim keys and contacts beyond the new end?')){$('ctCount').value=c.count;return}
- c.name=$('ctName').value.trim().slice(0,60)||'custom';c.count=count;c.fps=mdInt($('ctFps').value,1,60,10);c.loop=$('ctLoop').checked;for(const b of Object.keys(c.tracks)){c.tracks[b]=c.tracks[b].filter(k=>k.frame<count);if(!c.tracks[b].length)delete c.tracks[b]}for(const v of ciChains()){v.keys=v.keys.filter(k=>k.frame<count);v.locks=v.locks.filter(l=>l.start<count).map(l=>({...l,end:Math.min(l.end,count-1)}))}csRefresh()}
+function ctSettings(){const c=ctClip();if(!c)return;const count=mdInt($('ctCount').value,2,32,8);if(count<c.count&&(Object.values(c.tracks).some(ks=>ks.some(k=>k.frame>=count))||ciChains().some(v=>v.keys.some(k=>k.frame>=count)||v.locks.some(l=>l.end>=count))||CS.profile.modular_recipe?.layers?.some(l=>l.face?.keys?.custom?.some(k=>k[0]>=count)))&&!confirm('Shorten clip and remove or trim rotation, facial keys and contacts beyond the new end?')){$('ctCount').value=c.count;return}
+ c.name=$('ctName').value.trim().slice(0,60)||'custom';c.count=count;c.fps=mdInt($('ctFps').value,1,60,10);c.loop=$('ctLoop').checked;for(const b of Object.keys(c.tracks)){c.tracks[b]=c.tracks[b].filter(k=>k.frame<count);if(!c.tracks[b].length)delete c.tracks[b]}for(const v of ciChains()){v.keys=v.keys.filter(k=>k.frame<count);v.locks=v.locks.filter(l=>l.start<count).map(l=>({...l,end:Math.min(l.end,count-1)}))}for(const l of CS.profile.modular_recipe?.layers||[])if(l.face?.keys?.custom){const keys=l.face.keys.custom.filter(k=>k[0]<count);l.face.keys.custom=keys.length?keys:[[0,l.visible]];}csRefresh()}
 function ctPut(rows){const c=ctClip();if(!c)return;const tracks=JSON.parse(JSON.stringify(c.tracks));for(const {bone,frame,angle,curve} of rows){const keys=(tracks[bone]||[]).filter(k=>k.frame!==frame);keys.push({frame,angle,curve});tracks[bone]=keys.sort((a,b)=>a.frame-b.frame)}
  if(Object.values(tracks).reduce((n,ks)=>n+ks.length,0)>512){$('ctStatus').textContent='512-key budget reached; delete unused keys.';return}
  c.tracks=tracks;csRefresh()}
@@ -1964,7 +1964,7 @@ function ctSetKey(){if(!csSelected()||!ctClip())return;const a=Number($('ctAngle
 function ctCapture(all){if(!ctClip()||!csSelected())return;ctPut((all?CS.profile.bones:[csSelected()]).map(b=>({bone:b.id,frame:CT.frame,angle:b.angle,curve:$('ctCurve').value})))}
 function ctDeleteKey(){const c=ctClip();if(!c||!ctKey())return;const keys=ctKeys().filter(k=>k.frame!==CT.frame);if(keys.length)c.tracks[CS.selected]=keys;else delete c.tracks[CS.selected];csRefresh()}
 function ctDuplicate(){const c=ctClip(),key=ctKey();if(!c||!key){$('ctStatus').textContent='Select an existing key to duplicate.';return}const frame=mdInt($('ctDest').value,0,c.count-1,CT.frame);if(frame===CT.frame)return;if(ctKeys().some(k=>k.frame===frame)&&!confirm('Replace the key at the destination frame?'))return;CT.frame=frame;ctPut([{...key,bone:CS.selected,frame}])}
-function ctClear(){if(!ctClip()||!confirm('Delete the animation clip and all tracks? The skeleton and weights remain.'))return;delete CS.profile.timeline;for(const c of ciChains()){c.keys=[];c.locks=[]}CT.frame=0;csRefresh()}
+function ctClear(){if(!ctClip()||!confirm('Delete the animation clip and all tracks? The skeleton and weights remain.'))return;delete CS.profile.timeline;mf69ResetTiming();for(const c of ciChains()){c.keys=[];c.locks=[]}CT.frame=0;csRefresh()}
 async function ctImage(index){if(!CT.frames.has(index))return null;if(CT.images.has(index))return CT.images.get(index);const url=ccUse(index)||CT.frames.get(index),im=new Image(),promise=new Promise((res,rej)=>{im.onload=()=>res(im);im.onerror=()=>rej(Error('Invalid timeline frame'));im.src=url});CT.images.set(index,promise);return promise}
 async function ctShow(){const c=ctClip(),index=CT.frame,ticket=++CT.draw,cv=$('ctCanvas');if(!c||!CT.frames.has(index)){cv.style.display='none';$('ctStatus').textContent='Frame '+index+' not rendered. Render current frame or full timeline.';return}try{const onion=$('ctOnion').checked,prev=index>0?index-1:c.loop?c.count-1:-1,next=index<c.count-1?index+1:c.loop?0:-1;
  const [im,a,b]=await Promise.all([ctImage(index),onion?ctImage(prev):null,onion&&next!==prev?ctImage(next):null]);if(ticket!==CT.draw||!im)return;
@@ -2017,7 +2017,7 @@ function csButtons(){mk67Buttons();mi67RigControls();$('csRender').disabled=CS.b
 function csLoad(profile,source,cleanup){rtReset();CC.saved=cleanup||null;$('ccUse').checked=true;CI.ticket++;clearTimeout(CI.timer);CI.selected=null;CI.result=null;CI.signature=null;CI.drag=null;CI.scope='pose';$('ciScope').value='pose';CT.frame=0;CW.ticket++;clearTimeout(CW.timer);CW.signature=null;CW.map=null;CW.drag=false;CW.busy=false;CS.epoch++;CS.loading++;CS.profile=profile||null;CS.source=source||null;CS.image=null;CS.selected=CS.profile?.bones[0]?.id||null;CS.drag=null;csInvalidate(false);csRefresh(false);if(source){const epoch=CS.epoch,im=new Image();im.onload=()=>{if(epoch===CS.epoch&&CS.source===source){CS.image=im;csRefresh(false)}};im.src=source}}
 function csRefresh(dirty=true){if(!CS.profile){CS.profile=csDefault();CS.selected='root'}const p=CS.profile,b=csSelected(),box=$('csTree');box.replaceChildren();const visit=(parent,depth)=>{for(const v of p.bones.filter(x=>x.parent===parent)){const button=document.createElement('button');button.className='sec';button.style.cssText='text-align:left;margin:2px 0;padding-left:'+Math.min(90,8+depth*12)+'px';button.textContent=(v.id===CS.selected?'▶ ':'')+v.name+' · '+v.angle+'°';button.onclick=()=>{CS.selected=v.id;csRefresh(false)};box.appendChild(button);visit(v.id,depth+1)}};visit(null,0);
  $('csSampling').value=p.pixel?'pixel':'hd';show('csEdit',!!b);if(b){$('csName').value=b.name;$('csAngle').value=b.angle;const sel=$('csParent');sel.replaceChildren();const opts=b.parent===null?[{id:'',name:'Root (no parent)'}]:p.bones.filter(v=>!csDescendants(b.id).has(v.id));for(const v of opts){const o=document.createElement('option');o.value=v.id;o.textContent=v.name;sel.appendChild(o)}sel.value=b.parent||'';sel.disabled=b.parent===null||!!(p.body_template||p.modular_recipe)}$('csAddBone').disabled=!!(p.body_template||p.modular_recipe);$('csDeleteBone').disabled=!!(p.body_template||p.modular_recipe);
- csDraw();csButtons();if(dirty)csInvalidate();cwControls();ctRefresh();ciRefresh();rtRefresh()}
+ if(dirty)csInvalidate();csDraw();csButtons();cwControls();ctRefresh();ciRefresh();rtRefresh()}
 function csDraw(){const cv=$('csCanvas'),im=CS.image,w=im?.naturalWidth||256,h=im?.naturalHeight||256,k=Math.min(6,340/Math.max(w,h));cv.width=Math.max(1,Math.round(w*k));cv.height=Math.max(1,Math.round(h*k));const ctx=cv.getContext('2d'),p=CS.profile;if(im){ctx.imageSmoothingEnabled=!p.pixel;ctx.drawImage(im,0,0,cv.width,cv.height)}const pos=q=>[q[0]*cv.width,q[1]*cv.height];ctx.lineWidth=2;for(const b of p.bones){ctx.strokeStyle=cq69Flag(b.id)?'#ff7777':b.id===CS.selected?'#5ce39b':'#ffd166';ctx.beginPath();ctx.moveTo(...pos(csHead(b)));ctx.lineTo(...pos(b.tail));ctx.stroke()}for(const b of p.bones){ctx.fillStyle=cq69Flag(b.id)?'#ff7777':b.id===CS.selected?'#5ce39b':'#ffda87';ctx.beginPath();ctx.arc(...pos(b.tail),5,0,Math.PI*2);ctx.fill()}ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(...pos(p.root_head),5,0,Math.PI*2);ctx.fill();$('csInfo').textContent=p.bones.length+'/32 bones · '+(im?w+'×'+h:'no sprite loaded')+' · white = root head'+(p.modular_recipe?' · equipped snapshot / rest joints locked':p.body_template?' · registered cutouts / rest joints locked':'')}
 function csPoint(e){const cv=$('csCanvas'),r=cv.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]}
 function csValidLengths(){return CS.profile.bones.every(b=>Math.hypot(b.tail[0]-csHead(b)[0],b.tail[1]-csHead(b)[1])>=.001)}
@@ -2069,7 +2069,7 @@ async function me69Interpret(){
 async function me69Generate(){
  const status=$('me69Status'),button=$('me69Generate');
  if(CS.busy||!CS.source||!CS.profile){status.textContent='Load a compatible humanoid rig first.';return}
- if(CS.profile.modular_recipe?.layers?.some(l=>l.face?.keys?.custom?.length)){status.textContent='Save a separate copy and clear custom facial timeline keys first.';return}
+ if(!mf69ConfirmReset())return;
  const kind=$('me69Kind').value,ik=$('me69IK').checked&&['walk','run'].includes(kind);
  if(ik&&(!CS.image?.naturalWidth||$('me69Scope').value!=='all')){status.textContent='IK gait requires loaded artwork and whole-body motion.';return}
  if((ctClip()||ciChains().length)&&!confirm('Replace the timeline and '+(ik?'existing IK chains':'disable IK and clear frame keys and locks')+'? Save your clip first.'))return;
@@ -2078,7 +2078,7 @@ async function me69Generate(){
  if(ik)Object.assign(payload,{width:CS.image.naturalWidth,height:CS.image.naturalHeight,stride:mdInt($('me69Stride').value,25,150,100)/100});
  const d=await api('/api/custom_skeleton/motion'+(ik?'/locomotion':''),{...J,body:JSON.stringify(payload)});
  if(rev!==CS.revision||epoch!==CS.epoch||CS.busy){status.textContent='Rig changed; generate again.';return}
- CS.profile.timeline=ik?d.timeline:d;
+ mf69ResetTiming();CS.profile.timeline=ik?d.timeline:d;
  if(ik){CS.profile.ik=d.ik;CI.selected=null;CI.ticket++;CI.result=null;CI.signature=null}
  else for(const chain of ciChains()){chain.keys=[];chain.locks=[];chain.enabled=false}
  CT.frame=0;csRefresh();status.textContent='Editable '+CS.profile.timeline.name+' created'+(ik?' with IK ankle contacts':'')+'. Render timeline to inspect motion.';
@@ -2088,15 +2088,21 @@ async function me69Generate(){
 async function mc69Generate(){
  const status=$('mc69Status'),button=$('mc69Generate');
  if(CS.busy||!CS.source||!CS.profile){status.textContent='Load a compatible humanoid rig first.';return}
- if(CS.profile.modular_recipe?.layers?.some(l=>l.face?.keys?.custom?.length)){status.textContent='Save a separate copy and clear custom facial timeline keys first.';return}
+ if(!mf69ConfirmReset())return;
  if((ctClip()||ciChains().length)&&!confirm('Replace the current timeline and disable IK, clearing frame keys and locks? Save your clip first.'))return;
  const rev=CS.revision,epoch=CS.epoch;button.disabled=true;status.textContent='Generating combat tracks…';
  try{const d=await api('/api/custom_skeleton/motion/combat',{...J,body:JSON.stringify({profile:CS.profile,moves:['mc69A','mc69B','mc69C'].map(id=>$(id).value).filter(Boolean),count:mdInt($('mc69Count').value,5,32,24),fps:mdInt($('mc69Fps').value,1,60,12),intensity:mdInt($('mc69Intensity').value,10,200,100)/100,side:$('mc69Side').value})});
  if(rev!==CS.revision||epoch!==CS.epoch||CS.busy){status.textContent='Rig changed; generate again.';return}
- CS.profile.timeline=d.timeline;for(const chain of ciChains()){chain.keys=[];chain.locks=[];chain.enabled=false}
+ mf69ResetTiming();CS.profile.timeline=d.timeline;for(const chain of ciChains()){chain.keys=[];chain.locks=[];chain.enabled=false}
  CT.frame=0;csRefresh();status.textContent='Editable combat clip created. Impact poses (zero-based frames): '+d.phases.map(p=>p.action+' '+p.impact).join(', ')+'. Render timeline to inspect.';
  }catch(e){if(rev===CS.revision&&epoch===CS.epoch)status.textContent='Combat generation failed: '+e.message}
  finally{button.disabled=false}
+}
+function mf69ConfirmReset(){
+ return !CS.profile?.modular_recipe?.layers?.some(l=>l.face?.keys?.custom?.some(k=>k[0]!==0||k[1]!==l.visible))||confirm('Reset existing custom facial animation to resting visibility when the new clip succeeds? Alternate artwork will be retained.');
+}
+function mf69ResetTiming(){
+ for(const l of CS.profile?.modular_recipe?.layers||[])if(l.face?.keys?.custom?.length)l.face.keys.custom=[[0,l.visible]];
 }
 function mf69Refresh(){
  const layers=CS.profile?.modular_recipe?.layers||[];
@@ -2139,13 +2145,13 @@ async function mr69Import(){
  const status=$('mr69Status'),button=$('mr69Import'),file=$('mr69File').files[0];
  if(CS.busy||!CS.profile||!CS.source||!file){status.textContent='Load a target rig and reference JSON first.';return}
  if(file.size>1000000){status.textContent='Reference JSON exceeds 1 MB.';return}
- if(CS.profile.modular_recipe?.layers?.some(l=>l.face?.keys?.custom?.length)){status.textContent='Save a separate copy and clear custom facial timeline keys first.';return}
+ if(!mf69ConfirmReset())return;
  if((ctClip()||ciChains().length)&&!confirm('Replace current timeline and disable IK, clearing existing keys and locks? Save your clip first.'))return;
  const rev=CS.revision,epoch=CS.epoch;button.disabled=true;status.textContent='Transferring landmarks…';
  try{const reference=JSON.parse(await file.text());
  const d=await api('/api/custom_skeleton/motion/reference',{...J,body:JSON.stringify({profile:CS.profile,reference})});
  if(rev!==CS.revision||epoch!==CS.epoch||CS.busy){status.textContent='Rig changed; import again.';return}
- CS.profile.timeline=d.timeline;for(const chain of ciChains()){chain.keys=[];chain.locks=[];chain.enabled=false}
+ mf69ResetTiming();CS.profile.timeline=d.timeline;for(const chain of ciChains()){chain.keys=[];chain.locks=[];chain.enabled=false}
  CT.frame=0;csRefresh();status.textContent=d.mapped+' mapped bones. '+d.warnings.join(' ')+' Render timeline to inspect.';
  }catch(e){if(rev===CS.revision&&epoch===CS.epoch)status.textContent='Transfer failed: '+e.message}
  finally{button.disabled=false}
@@ -2811,8 +2817,20 @@ function ag68Step(s,bound){
  if(s.candidate)return ['Review asset candidate','review'];
  if(!bound)return ['Review / bind body parts','parts'];
  if(!s.gear)return ['Generate hair or outfit','dress'];
- return ['Preview animation','animate'];
+ return ['Open intelligent animation','animate'];
 }
+let PF69=null;
+async function pf69Plan(){
+ const button=$('pf69Plan'),status=$('pf69Status'),rows=$('pf69Rows');
+ const description=$('pf69Prompt').value,groups=[...$('pf69Groups').querySelectorAll('input:checked')].map(x=>x.value);
+ PF69=null;$('pf69Download').disabled=true;rows.replaceChildren();button.disabled=true;
+ try{const d=await api('/api/modular/production/plan',{...J,body:JSON.stringify({description,groups})});
+ if(description!==$('pf69Prompt').value||JSON.stringify(groups)!==JSON.stringify([...$('pf69Groups').querySelectorAll('input:checked')].map(x=>x.value))){status.textContent='Settings changed; build the plan again.';return}
+ PF69=d;$('pf69Download').disabled=false;status.textContent=d.tasks.length+' planned tasks. No artwork generated.';
+ for(const t of d.tasks){const row=document.createElement('div');row.className='mut';row.textContent=t.group+' / '+t.id+' — '+t.kind+' (planned)';rows.appendChild(row)}
+ }catch(e){status.textContent='Plan failed: '+e.message}finally{button.disabled=false}
+}
+function pf69Download(){if(!PF69)return;const url=URL.createObjectURL(new Blob([JSON.stringify(PF69,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='modular_production_plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 function ag68OpenParts(){mp67Focus('ac68Panel','ac68Part');return ac68Start()}
 function ag68Next(){
  const s=mp67State(MD.recipe,MD.selected,BB61.image,!!MD.recipe.rig&&!!MR.stamp&&MR.stamp===mrBodyStamp()&&MD.recipe.rig.body_key===MR.key,!!MD.preview&&MD.previewRevision===MD.revision,MA.candidate);
@@ -2823,7 +2841,7 @@ function ag68Next(){
  if(step==='review')return mp67Focus('maCard','maAlign');
  if(step==='parts')return ag68OpenParts();
  if(step==='dress')return mp67Focus('hair67Panel','hair67Desc');
- return mp67Motion();
+ return mi67Bind();
 }
 
 /* MP67-WORKFLOW-END */
@@ -2840,9 +2858,9 @@ function mdMove(delta){const a=MD.recipe.layers,i=MD.selected,j=i+delta;if(!a[i]
 function mdWear(){const l=MD.recipe.layers[MD.selected];if(!l)return;if(l.category==='body'){for(const v of MD.recipe.layers)if(v.category==='body')v.visible=v===l}else if(l.slot&&!SLOT67_STACK.has(l.slot)){for(const v of MD.recipe.layers)if(v.slot===l.slot)v.visible=v===l}else if(!l.slot||l.slot==='none'){if(!confirm('Unassigned layer: show this item without hiding unrelated layers?'))return;l.visible=true}else l.visible=true;mdRefresh()}
 function mdRemove(){if(!MD.recipe.layers[MD.selected]||!confirm('Remove this source layer from the recipe?'))return;MD.recipe.layers.splice(MD.selected,1);MD.selected=Math.min(MD.selected,MD.recipe.layers.length-1);mdRefresh()}
 function mdReset(){if(MD.recipe.layers.length&&!confirm('Clear the modular recipe? Other character assets are unchanged.'))return;mdLoad(null);markDirty()}
-async function mdAdd(u,category,name,open=false,options=null){if(!u){$('status').textContent='Choose a source image first';return}const epoch=MD.epoch,revision=MD.revision;try{const im=new Image();await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(Error('Invalid image'));im.src=u});if(epoch!==MD.epoch||revision!==MD.revision)throw Error('Character changed during import; retry');if(Math.max(im.naturalWidth,im.naturalHeight)>1024)throw Error('Layer must be at most 1024 px per side');const r=MD.recipe;if(r.layers.length>=24)throw Error('Maximum 24 layers');const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);const image=cv.toDataURL('image/png');if(r.layers.reduce((n,l)=>n+l.image.length,0)+image.length>24000000)throw Error('Layer library exceeds 24 MB');if(options?.template&&r.layers.length&&(r.width!==im.naturalWidth||r.height!==im.naturalHeight))throw Error('Template canvas differs from this character. Choose matching canvas settings or start a new recipe.');if(!r.layers.length){r.width=Math.max(16,im.naturalWidth);r.height=Math.max(16,im.naturalHeight);r.pixel=options?.pixel??(Math.max(r.width,r.height)<=160)}const layer={name:String(name||MD_CATS[category]).slice(0,80),category,attachment:MD_ATTACH_DEFAULT[category],image,x:Math.floor((r.width-im.naturalWidth)/2),y:Math.floor((r.height-im.naturalHeight)/2),scale:100,opacity:100,visible:true,flip:false};
- if(category==='body')for(const old of r.layers)if(old.category==='body')old.visible=false;
- const order=Object.keys(MD_CATS);let index=r.layers.findIndex(old=>order.indexOf(old.category)>order.indexOf(category));if(index<0)index=r.layers.length;r.layers.splice(index,0,layer);MD.selected=index;if(open)tab(11);else mdRefresh();$('status').textContent='Layer added: '+layer.name;markDirty();return true}catch(e){$('status').textContent='Error: '+e.message;return false}}
+async function mdAdd(u,category,name,open=false,options=null){if(!u){$('status').textContent='Choose a source image first';return}const epoch=MD.epoch,revision=MD.revision;try{const im=new Image();await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(Error('Invalid image'));im.src=u});if(epoch!==MD.epoch||revision!==MD.revision)throw Error('Character changed during import; retry');if(Math.max(im.naturalWidth,im.naturalHeight)>1024)throw Error('Layer must be at most 1024 px per side');const fresh=category==='body'&&options?.fresh===true,r=fresh?mdDefault():MD.recipe;if(r.layers.length>=24)throw Error('Maximum 24 layers');const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;cv.getContext('2d').drawImage(im,0,0);const image=cv.toDataURL('image/png');if(r.layers.reduce((n,l)=>n+l.image.length,0)+image.length>24000000)throw Error('Layer library exceeds 24 MB');if(options?.template&&r.layers.length&&(r.width!==im.naturalWidth||r.height!==im.naturalHeight))throw Error('Template canvas differs from this character. Choose matching canvas settings or start a new recipe.');if(!r.layers.length){r.width=Math.max(16,im.naturalWidth);r.height=Math.max(16,im.naturalHeight);r.pixel=options?.pixel??(Math.max(r.width,r.height)<=160)}const layer={name:String(name||MD_CATS[category]).slice(0,80),category,attachment:MD_ATTACH_DEFAULT[category],image,x:Math.floor((r.width-im.naturalWidth)/2),y:Math.floor((r.height-im.naturalHeight)/2),scale:100,opacity:100,visible:true,flip:false};
+ if(category==='body'){for(const old of r.layers)if(old.category==='body')old.visible=false;delete r.rig;if(!options?.template)bb61Load(null)}
+ const order=Object.keys(MD_CATS);let index=r.layers.findIndex(old=>order.indexOf(old.category)>order.indexOf(category));if(index<0)index=r.layers.length;r.layers.splice(index,0,layer);if(fresh)mdLoad(r);MD.selected=index;if(open)tab(11);else mdRefresh();$('status').textContent='Layer added: '+layer.name;markDirty();return true}catch(e){$('status').textContent='Error: '+e.message;return false}}
 function mdFile(input){const file=input.files[0],category=$('mdcategory').value;input.value='';if(!file)return;if(file.size>8000000){$('status').textContent='Layer file exceeds 8 MB';return}if(category==='body'&&MD.recipe.layers.some(l=>l.category==='body'&&l.visible)&&!confirm('Add alternative body and hide the previous body? Review equipment and joints.'))return;const epoch=MD.epoch,revision=MD.revision,r=new FileReader();r.onload=()=>{if(epoch===MD.epoch&&revision===MD.revision)mdAdd(r.result,category,file.name.replace(/\.[^.]+$/,''));else $('status').textContent='Character changed during import; choose the file again.'};r.readAsDataURL(file)}
 async function mdImport(input){const file=input.files[0];input.value='';if(!file)return;if(file.size>26000000){$('status').textContent='Recipe file too large';return}if(MD.recipe.layers.length&&!confirm('Replace the current modular recipe?'))return;const epoch=MD.epoch,rev=MD.revision;try{const raw=JSON.parse(await file.text());const clean=await api('/api/modular/validate',{...J,body:JSON.stringify(raw)});if(epoch!==MD.epoch||rev!==MD.revision)throw Error('Recipe changed during import; retry');mdLoad(clean);markDirty();$('status').textContent='Recipe imported'}catch(e){$('status').textContent='Import failed: '+e.message}}
 function mdDownloadLayer(){const l=MD.recipe.layers[MD.selected];if(!l)return;downloadImage(l.image,l.name.replace(/[^a-zA-Z0-9_-]/g,'_'))}
@@ -2859,8 +2877,10 @@ async function ai68Use(image,name,pixel=null){
  if(AI68.using||AI68.busy||slot67Busy()||MV67.busy||MK67.busy||LIB.busy){$('status').textContent='Finish the active Modular or Library operation first.';return false}
  AI68.using=true;
  try{
-  if(MD.recipe.layers.length&&!confirm('Add this artwork as an alternative body in the current recipe? Existing bodies will be hidden and other layers kept. For a fresh canvas, save your current character and clear the recipe first.'))return false;
-  const options=pixel===null?null:{pixel};
+  // Choose fresh or alternative import before decoding; commit only after validation.
+  const fresh=MD.recipe.layers.length?confirm('Start a fresh character with its own canvas and no previous equipment? Choose Cancel to consider adding an alternative body instead.'):true;
+  if(!fresh&&!confirm('Add an alternative body to the existing canvas, hide the old body and keep equipment?'))return false;
+  const options={...(pixel===null?{}:{pixel}),fresh};
   const ok=await mdAdd(image,'body',name,true,options);
   if(ok){$('ai68Status').textContent='AI artwork loaded. Next: load/edit joints, save the rig, then fit separate equipment. Baked hair/clothing is still part of the source image.';mp67Focus('mp67Steps','mp67RigAction')}
   return !!ok;

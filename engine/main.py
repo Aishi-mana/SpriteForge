@@ -2061,6 +2061,12 @@ def modular_custom_binding(body: dict=Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/modular/production/plan")
+def modular_production_plan(body: dict=Body(...)):
+    from . import modular_production
+    try:return modular_production.plan(body.get("description"),body.get("groups"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/custom_skeleton/motion/quality")
 def custom_skeleton_motion_quality(body: dict=Body(...)):
     from . import motion_quality
