@@ -1421,3 +1421,5 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 68F — Artwork custom rig and directions (2026-11-30 PHT)
 
 68E PR #208 CPU run 46332799635 passed; squash merged a59329a. 68F fitted connected geometry and reviewed cutout snapshot (46ed1d3), custom profile validation (641e125), artwork directional collection/retarget (c84bea6, a9e93b1), UI (bbebe80), refresh guard (34b457f), regression (4d2783d). Separate artwork views required; rigid visible cutouts, no inferred hidden PNG integration or learned pose detection. Local full-suite and actual desktop/GPU not executed; automatic CPU pending PR. No manual dispatch.
+
+68F PR #209 CPU run 46333584043 failed on Windows and Linux in test_phase68f_artwork: body_binding.deform assumed procedural-only hand/foot surfaces. Skip absent surfaces for artwork whose hands/feet remain part of forearm/shin; legacy complete template parts unchanged. Automatic revalidation pending.
