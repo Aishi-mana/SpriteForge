@@ -88,3 +88,35 @@ def feather(body,labels,part,patch,width=2):
     arr[...,3]=np.rint(arr[...,3]*np.minimum(1.,distance/(width+1))).astype(np.uint8)
     arr[~mask]=0
     return Image.fromarray(arr,"RGBA")
+
+def bundle(recipe):
+    """Portable saved-binding cutouts with provenance and editable recipe."""
+    import io,json,zipfile
+    from . import modular_rig,artwork_parts
+    clean,body,key,joints,valid,_=modular_rig.prepare(recipe)
+    if not valid:raise ValueError("Save fitted joints before exporting complete cutouts")
+    labels=artwork_parts.animation_labels(body,joints,clean["rig"])
+    extra=patches(body,labels,clean["rig"])
+    completed=complete(body,labels,clean["rig"])
+    buf=io.BytesIO()
+    with zipfile.ZipFile(buf,"w",zipfile.ZIP_DEFLATED) as z:
+        def png(path,im):
+            data=io.BytesIO();im.save(data,"PNG");z.writestr(path,data.getvalue())
+        png("original.png",body)
+        rows=[]
+        for bone in rig.BONE_NAMES:
+            visible="visible/"+bone+".png";full="complete/"+bone+".png"
+            png(visible,artwork_parts.part_image(body,labels,bone));png(full,completed[bone])
+            row={"id":bone,"visible":visible,"complete":full,"inferred":None}
+            if bone in extra:
+                row["inferred"]="inferred/"+bone+".png";png(row["inferred"],extra[bone])
+            rows.append(row)
+        faces=[]
+        for i,l in enumerate(clean["layers"]):
+            if not l.get("face"):continue
+            path=f"face/{i:02d}.png"
+            png(path,modular.decode(l["image"]))
+            faces.append({**{k:v for k,v in l.items() if k!="image"},"file":path})
+        z.writestr("recipe.json",json.dumps(clean,indent=2))
+        z.writestr("manifest.json",json.dumps({"version":1,"body_key":key,"size":list(body.size),"joints":joints,"parts":rows,"face":faces,"expression_presets":clean.get("expression_presets",[]),"note":"Complete cutouts may overlap; use fitted skeleton and depth ordering. Inferred regions are approved estimates."},indent=2))
+    return buf.getvalue()
