@@ -215,3 +215,5 @@ Actual AI artwork is the default; procedural mannequins are optional guides. Pre
 
 
 - 69B-2 — Persistent reviewed semantic binding in standard/custom rigs, local checkpoint diagnostics; CPU validation pending. 69B-3 facial layers next.
+
+- 69B-3 — Facial overlays, standard clip visibility keys and blink preset; AI face extraction, clean-face generation, grouped expression presets and custom timeline integration pending.
