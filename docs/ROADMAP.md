@@ -219,3 +219,6 @@ Actual AI artwork is the default; procedural mannequins are optional guides. Pre
 - 69B-3 — Facial overlays, standard clip visibility keys and blink preset; AI face extraction, clean-face generation, grouped expression presets and custom timeline integration pending.
 
 - 69B-3B — Local facial parsing and SDXL masked expression/clean-face candidates; real models unverified. Grouped expression presets and custom timeline next.
+
+
+69B-3C — Named expression groups, group visibility keys, custom timeline facial overlays, blink and alternating mouth presets. Custom tracks are authored in Modular and transferred with the custom rig snapshot. Regression added; CPU and desktop validation pending. No audio lip sync or verified AI quality.
