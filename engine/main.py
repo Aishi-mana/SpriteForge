@@ -2061,6 +2061,15 @@ def modular_custom_binding(body: dict=Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/custom_skeleton/motion/quality")
+def custom_skeleton_motion_quality(body: dict=Body(...)):
+    from . import motion_quality
+    try:
+        size=(body.get("width"),body.get("height"))
+        if body.get("refine") is True:return motion_quality.refine(body.get("profile"),size,body.get("strength",.35),body.get("threshold",45))
+        return motion_quality.inspect(body.get("profile"),size,body.get("threshold",45))
+    except (ValueError,AttributeError,TypeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/custom_skeleton/motion/reference")
 def custom_skeleton_reference_motion(body: dict=Body(...)):
     from . import reference_motion
