@@ -27,3 +27,19 @@ def plan(description,groups=None):
     add("assembly","rig",[t["id"] for t in tasks if t["group"] not in ("base","rig")],"assemble","Review alignment, layer order and joints")
     add("package","export",["assembly"],"export","Individual PNGs, registration metadata, rig and editable recipe")
     return {"version":1,"description":description,"groups":list(groups),"tasks":tasks,"status":"plan_only","notes":["Body cutouts are package assets, not 15 additional recipe layers.","Waist cutout and automated orchestration require subsequent implementation."]}
+
+
+def identity_prompts(description,base_notes=""):
+    """Separate identity design from reference-conditioned body instructions."""
+    description=plan(description,[])["description"]
+    if not isinstance(base_notes,str) or len(base_notes)>1500:raise ValueError("Base notes must be at most 1500 characters")
+    return {
+        "identity":description+"; single full-body character, neutral standing A-pose, head and feet visible, simple plain background",
+        "base":"Same character as reference. Preserve face shape, skin tone, body proportions and drawing style. Full body neutral A-pose, arms separated from torso, legs separated, hands and feet visible. Plain fitted base garment, no outer clothing, accessories, weapons or obstructing hair. Plain background. "+base_notes.strip(),
+    }
+
+def prepare_candidate(image,options=None):
+    from . import modular_prepare
+    result=modular_prepare.prepare(image,options)
+    result["warnings"].append("Review anatomy, identity and baked clothing/hair before accepting. Preparation does not remove garments or infer anatomy.")
+    return result
