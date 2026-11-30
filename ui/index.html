@@ -1956,7 +1956,7 @@ function ctUpdate(){const c=ctClip();if(!c)return;$('ctScrub').value=CT.frame;co
  for(const button of $('ctGrid').querySelectorAll('button')){const current=+button.dataset.frame===CT.frame;button.style.background=current?(button.dataset.bone===CS.selected?'#3c705d':'#404956'):'';button.style.outline=button.dataset.bone===CS.selected&&current?'1px solid #77d6a9':'none'}ciTimelineChanged();if(!CT.timer)ccRefresh()}
 function ctSeek(frame){const c=ctClip();if(!c)return;ctStop();CT.frame=Math.max(0,Math.min(c.count-1,Math.round(frame)));ctUpdate();ctShow()}
 function ctSettings(){const c=ctClip();if(!c)return;const count=mdInt($('ctCount').value,2,32,8);if(count<c.count&&(Object.values(c.tracks).some(ks=>ks.some(k=>k.frame>=count))||ciChains().some(v=>v.keys.some(k=>k.frame>=count)||v.locks.some(l=>l.end>=count))||CS.profile.modular_recipe?.layers?.some(l=>l.face?.keys?.custom?.some(k=>k[0]>=count)))&&!confirm('Shorten clip and remove or trim rotation, facial keys and contacts beyond the new end?')){$('ctCount').value=c.count;return}
- c.name=$('ctName').value.trim().slice(0,60)||'custom';c.count=count;c.fps=mdInt($('ctFps').value,1,60,10);c.loop=$('ctLoop').checked;for(const b of Object.keys(c.tracks)){c.tracks[b]=c.tracks[b].filter(k=>k.frame<count);if(!c.tracks[b].length)delete c.tracks[b]}for(const v of ciChains()){v.keys=v.keys.filter(k=>k.frame<count);v.locks=v.locks.filter(l=>l.start<count).map(l=>({...l,end:Math.min(l.end,count-1)}))}for(const l of CS.profile.modular_recipe?.layers||[])if(l.face?.keys?.custom)l.face.keys.custom=l.face.keys.custom.filter(k=>k[0]<count);csRefresh()}
+ c.name=$('ctName').value.trim().slice(0,60)||'custom';c.count=count;c.fps=mdInt($('ctFps').value,1,60,10);c.loop=$('ctLoop').checked;for(const b of Object.keys(c.tracks)){c.tracks[b]=c.tracks[b].filter(k=>k.frame<count);if(!c.tracks[b].length)delete c.tracks[b]}for(const v of ciChains()){v.keys=v.keys.filter(k=>k.frame<count);v.locks=v.locks.filter(l=>l.start<count).map(l=>({...l,end:Math.min(l.end,count-1)}))}for(const l of CS.profile.modular_recipe?.layers||[])if(l.face?.keys?.custom){const keys=l.face.keys.custom.filter(k=>k[0]<count);l.face.keys.custom=keys.length?keys:[[0,l.visible]];}csRefresh()}
 function ctPut(rows){const c=ctClip();if(!c)return;const tracks=JSON.parse(JSON.stringify(c.tracks));for(const {bone,frame,angle,curve} of rows){const keys=(tracks[bone]||[]).filter(k=>k.frame!==frame);keys.push({frame,angle,curve});tracks[bone]=keys.sort((a,b)=>a.frame-b.frame)}
  if(Object.values(tracks).reduce((n,ks)=>n+ks.length,0)>512){$('ctStatus').textContent='512-key budget reached; delete unused keys.';return}
  c.tracks=tracks;csRefresh()}
@@ -1964,7 +1964,7 @@ function ctSetKey(){if(!csSelected()||!ctClip())return;const a=Number($('ctAngle
 function ctCapture(all){if(!ctClip()||!csSelected())return;ctPut((all?CS.profile.bones:[csSelected()]).map(b=>({bone:b.id,frame:CT.frame,angle:b.angle,curve:$('ctCurve').value})))}
 function ctDeleteKey(){const c=ctClip();if(!c||!ctKey())return;const keys=ctKeys().filter(k=>k.frame!==CT.frame);if(keys.length)c.tracks[CS.selected]=keys;else delete c.tracks[CS.selected];csRefresh()}
 function ctDuplicate(){const c=ctClip(),key=ctKey();if(!c||!key){$('ctStatus').textContent='Select an existing key to duplicate.';return}const frame=mdInt($('ctDest').value,0,c.count-1,CT.frame);if(frame===CT.frame)return;if(ctKeys().some(k=>k.frame===frame)&&!confirm('Replace the key at the destination frame?'))return;CT.frame=frame;ctPut([{...key,bone:CS.selected,frame}])}
-function ctClear(){if(!ctClip()||!confirm('Delete the animation clip and all tracks? The skeleton and weights remain.'))return;delete CS.profile.timeline;for(const c of ciChains()){c.keys=[];c.locks=[]}CT.frame=0;csRefresh()}
+function ctClear(){if(!ctClip()||!confirm('Delete the animation clip and all tracks? The skeleton and weights remain.'))return;delete CS.profile.timeline;mf69ResetTiming();for(const c of ciChains()){c.keys=[];c.locks=[]}CT.frame=0;csRefresh()}
 async function ctImage(index){if(!CT.frames.has(index))return null;if(CT.images.has(index))return CT.images.get(index);const url=ccUse(index)||CT.frames.get(index),im=new Image(),promise=new Promise((res,rej)=>{im.onload=()=>res(im);im.onerror=()=>rej(Error('Invalid timeline frame'));im.src=url});CT.images.set(index,promise);return promise}
 async function ctShow(){const c=ctClip(),index=CT.frame,ticket=++CT.draw,cv=$('ctCanvas');if(!c||!CT.frames.has(index)){cv.style.display='none';$('ctStatus').textContent='Frame '+index+' not rendered. Render current frame or full timeline.';return}try{const onion=$('ctOnion').checked,prev=index>0?index-1:c.loop?c.count-1:-1,next=index<c.count-1?index+1:c.loop?0:-1;
  const [im,a,b]=await Promise.all([ctImage(index),onion?ctImage(prev):null,onion&&next!==prev?ctImage(next):null]);if(ticket!==CT.draw||!im)return;
@@ -2069,7 +2069,7 @@ async function me69Interpret(){
 async function me69Generate(){
  const status=$('me69Status'),button=$('me69Generate');
  if(CS.busy||!CS.source||!CS.profile){status.textContent='Load a compatible humanoid rig first.';return}
- if(CS.profile.modular_recipe?.layers?.some(l=>l.face?.keys?.custom?.length)){status.textContent='Save a separate copy and clear custom facial timeline keys first.';return}
+ if(!mf69ConfirmReset())return;
  const kind=$('me69Kind').value,ik=$('me69IK').checked&&['walk','run'].includes(kind);
  if(ik&&(!CS.image?.naturalWidth||$('me69Scope').value!=='all')){status.textContent='IK gait requires loaded artwork and whole-body motion.';return}
  if((ctClip()||ciChains().length)&&!confirm('Replace the timeline and '+(ik?'existing IK chains':'disable IK and clear frame keys and locks')+'? Save your clip first.'))return;
@@ -2078,7 +2078,7 @@ async function me69Generate(){
  if(ik)Object.assign(payload,{width:CS.image.naturalWidth,height:CS.image.naturalHeight,stride:mdInt($('me69Stride').value,25,150,100)/100});
  const d=await api('/api/custom_skeleton/motion'+(ik?'/locomotion':''),{...J,body:JSON.stringify(payload)});
  if(rev!==CS.revision||epoch!==CS.epoch||CS.busy){status.textContent='Rig changed; generate again.';return}
- CS.profile.timeline=ik?d.timeline:d;
+ mf69ResetTiming();CS.profile.timeline=ik?d.timeline:d;
  if(ik){CS.profile.ik=d.ik;CI.selected=null;CI.ticket++;CI.result=null;CI.signature=null}
  else for(const chain of ciChains()){chain.keys=[];chain.locks=[];chain.enabled=false}
  CT.frame=0;csRefresh();status.textContent='Editable '+CS.profile.timeline.name+' created'+(ik?' with IK ankle contacts':'')+'. Render timeline to inspect motion.';
@@ -2088,15 +2088,21 @@ async function me69Generate(){
 async function mc69Generate(){
  const status=$('mc69Status'),button=$('mc69Generate');
  if(CS.busy||!CS.source||!CS.profile){status.textContent='Load a compatible humanoid rig first.';return}
- if(CS.profile.modular_recipe?.layers?.some(l=>l.face?.keys?.custom?.length)){status.textContent='Save a separate copy and clear custom facial timeline keys first.';return}
+ if(!mf69ConfirmReset())return;
  if((ctClip()||ciChains().length)&&!confirm('Replace the current timeline and disable IK, clearing frame keys and locks? Save your clip first.'))return;
  const rev=CS.revision,epoch=CS.epoch;button.disabled=true;status.textContent='Generating combat tracks…';
  try{const d=await api('/api/custom_skeleton/motion/combat',{...J,body:JSON.stringify({profile:CS.profile,moves:['mc69A','mc69B','mc69C'].map(id=>$(id).value).filter(Boolean),count:mdInt($('mc69Count').value,5,32,24),fps:mdInt($('mc69Fps').value,1,60,12),intensity:mdInt($('mc69Intensity').value,10,200,100)/100,side:$('mc69Side').value})});
  if(rev!==CS.revision||epoch!==CS.epoch||CS.busy){status.textContent='Rig changed; generate again.';return}
- CS.profile.timeline=d.timeline;for(const chain of ciChains()){chain.keys=[];chain.locks=[];chain.enabled=false}
+ mf69ResetTiming();CS.profile.timeline=d.timeline;for(const chain of ciChains()){chain.keys=[];chain.locks=[];chain.enabled=false}
  CT.frame=0;csRefresh();status.textContent='Editable combat clip created. Impact poses (zero-based frames): '+d.phases.map(p=>p.action+' '+p.impact).join(', ')+'. Render timeline to inspect.';
  }catch(e){if(rev===CS.revision&&epoch===CS.epoch)status.textContent='Combat generation failed: '+e.message}
  finally{button.disabled=false}
+}
+function mf69ConfirmReset(){
+ return !CS.profile?.modular_recipe?.layers?.some(l=>l.face?.keys?.custom?.some(k=>k[0]!==0||k[1]!==l.visible))||confirm('Reset existing custom facial animation to resting visibility when the new clip succeeds? Alternate artwork will be retained.');
+}
+function mf69ResetTiming(){
+ for(const l of CS.profile?.modular_recipe?.layers||[])if(l.face?.keys?.custom?.length)l.face.keys.custom=[[0,l.visible]];
 }
 function mf69Refresh(){
  const layers=CS.profile?.modular_recipe?.layers||[];
@@ -2139,13 +2145,13 @@ async function mr69Import(){
  const status=$('mr69Status'),button=$('mr69Import'),file=$('mr69File').files[0];
  if(CS.busy||!CS.profile||!CS.source||!file){status.textContent='Load a target rig and reference JSON first.';return}
  if(file.size>1000000){status.textContent='Reference JSON exceeds 1 MB.';return}
- if(CS.profile.modular_recipe?.layers?.some(l=>l.face?.keys?.custom?.length)){status.textContent='Save a separate copy and clear custom facial timeline keys first.';return}
+ if(!mf69ConfirmReset())return;
  if((ctClip()||ciChains().length)&&!confirm('Replace current timeline and disable IK, clearing existing keys and locks? Save your clip first.'))return;
  const rev=CS.revision,epoch=CS.epoch;button.disabled=true;status.textContent='Transferring landmarks…';
  try{const reference=JSON.parse(await file.text());
  const d=await api('/api/custom_skeleton/motion/reference',{...J,body:JSON.stringify({profile:CS.profile,reference})});
  if(rev!==CS.revision||epoch!==CS.epoch||CS.busy){status.textContent='Rig changed; import again.';return}
- CS.profile.timeline=d.timeline;for(const chain of ciChains()){chain.keys=[];chain.locks=[];chain.enabled=false}
+ mf69ResetTiming();CS.profile.timeline=d.timeline;for(const chain of ciChains()){chain.keys=[];chain.locks=[];chain.enabled=false}
  CT.frame=0;csRefresh();status.textContent=d.mapped+' mapped bones. '+d.warnings.join(' ')+' Render timeline to inspect.';
  }catch(e){if(rev===CS.revision&&epoch===CS.epoch)status.textContent='Transfer failed: '+e.message}
  finally{button.disabled=false}
