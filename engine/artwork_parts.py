@@ -31,6 +31,27 @@ def apply_strokes(body,labels,strokes=None):
     return labels
 
 
+def encode_semantic_mask(labels, confidence=None):
+    """Encode model label IDs in red and per-pixel confidence in alpha.
+
+    Green and blue must be zero. Zero alpha means "use joint-guided fallback".
+    Does not perform inference.
+    """
+    ids=np.asarray(labels)
+    if ids.ndim!=2 or ids.size>1_048_576 or not np.issubdtype(ids.dtype,np.integer):
+        raise ValueError("Invalid semantic label raster")
+    if np.any(ids<0) or np.any(ids>=len(PARTS)):
+        raise ValueError("Unknown semantic part index")
+    if confidence is None:confidence=np.full(ids.shape,255,dtype=np.uint8)
+    conf=np.asarray(confidence)
+    if conf.shape!=ids.shape or np.any(conf<0) or np.any(conf>255):
+        raise ValueError("Invalid semantic confidence raster")
+    rgba=np.zeros((*ids.shape,4),dtype=np.uint8)
+    rgba[...,0]=ids
+    rgba[...,3]=conf
+    return modular.png_uri(Image.fromarray(rgba,"RGBA"))
+
+
 def semantic_labels(body, joints, detected, confidence=0.65):
     """Combine externally inferred per-pixel semantic labels with joint-guided anatomy.
 
