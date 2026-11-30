@@ -53,7 +53,7 @@ def prepare(recipe,include_hidden=False,clip=None):
     # Hidden alternatives render at their saved transform without changing the recipe.
     order=modular.layer_order(clean["layers"],indices,idx)
     behind=set(order[:order.index(idx)])
-    attachments=[(modular.composite({**clean,"layers":[{**clean["layers"][i],"visible":True}]},[images[i]]),clean["layers"][i]["attachment"],i in behind,clean["layers"][i]["motion"],clean["layers"][i].get("occlusion",{}).get("bones",[]), [face_layers.active(clean["layers"][i]["face"],clip,fi,clean["layers"][i]["visible"] or include_hidden) for fi in range(32)] if clip and "face" in clean["layers"][i] and (not include_hidden or face_layers.animated(clean["layers"][i],clip)) else None) for i in indices]
+    attachments=[(modular.composite({**clean,"layers":[{**clean["layers"][i],"visible":True}]},[images[i]]),clean["layers"][i]["attachment"],i in behind,clean["layers"][i]["motion"],clean["layers"][i].get("occlusion",{}).get("bones",[]), [face_layers.active(clean["layers"][i]["face"],clip,fi,clean["layers"][i]["visible"]) for fi in range(32)] if clip and "face" in clean["layers"][i] and (not include_hidden or face_layers.animated(clean["layers"][i],clip)) else None) for i in indices]
     return clean,body,key,joints,valid,attachments
 
 def describe(recipe):
