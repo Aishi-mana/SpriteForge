@@ -138,6 +138,9 @@ def validate(recipe):
         out.append(row);images.append(im)
     if sum(len(l["image"]) for l in out)>MAX_ENCODED:raise ValueError("Normalized PNG layers exceed 24 MB encoded budget")
     clean=dict(version=1,width=w,height=h,pixel=pixel,layers=out)
+    if recipe.get("expression_presets") is not None:
+        from . import face_layers
+        clean["expression_presets"]=face_layers.validate_presets(recipe["expression_presets"],out)
     if recipe.get("outfit_presets") is not None:clean["outfit_presets"]=ep.validate_presets(recipe["outfit_presets"])
     if recipe.get("rig") is not None:
         from . import modular_rig

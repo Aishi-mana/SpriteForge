@@ -4,3 +4,6 @@ Open Modular > Facial features & expressions. Import aligned transparent artwork
 
 ## 69B-3B — AI candidates
 Select a compatible installed face parser in the semantic model selector; AI separate facial features returns recognized eyes, brows and mouth. For clean face or expression generation choose a tight rectangle and SDXL checkpoint; review the patch before adding it as a head-bound layer. Original body is untouched. The parser may miss features, particularly on stylized artwork; no real-model results verified. Patches need manual alignment/order review. Grouped presets and custom timeline remain pending.
+
+
+69B-3C — Named expression groups, group visibility keys, custom timeline facial overlays, blink and alternating mouth presets. Custom tracks are authored in Modular and transferred with the custom rig snapshot. Regression added; CPU and desktop validation pending. No audio lip sync or verified AI quality.
