@@ -81,7 +81,7 @@ def bind(recipe,template,previous=None):
     preserved=False
     if previous is not None:
         old=cs.validate(previous)
-        if old.get("body_template")!=template or signature(old)!=signature(profile):
+        if old.get("body_template")!=template or signature(old)!=signature(profile) or (template is None and old.get("modular_recipe",{}).get("rig")!=snapshot.get("rig")):
             raise ValueError("Existing timeline belongs to a different registered template")
         profile={**old}
         preserved=True
