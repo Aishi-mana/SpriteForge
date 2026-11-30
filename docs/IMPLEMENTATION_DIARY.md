@@ -1433,3 +1433,8 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 69A — Workflow acceptance and fixes (2026-11-30 PHT)
 
 68G PR #210 CPU run 46335110271 passed; squash merged f1b41f0. 69A code audit fixed stale part preview and recipe invalidation, request-time selector locking, candidate selection guards and binding-clear readiness (6a62526); Node regression a6445de and desktop acceptance record 1b9cc5a. No actual desktop/GPU observations yet; CPU pending PR, no manual dispatch.
+
+
+### Phase 69B — Semantic label-mask review integration (2026-11-30 PHT)
+
+Branch phase-69b-semantic-segmentation built on open 69A PR #211. Added lossless RGBA semantic label interchange, confidence threshold fallback to rig-based anatomy, manual correction preservation, experimental Modular import controls, API review/export/reconstruction threading, focused regression tests and Phase 69B documentation. Code implementation only; actual model inference, permanent semantic rig binding, CPU test execution, desktop/GPU and accuracy validation remain NOT RUN / not implemented. Existing geometric mode remains default. Facial eyebrows/eyes/mouth expression layers noted as future modular work.
