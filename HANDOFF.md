@@ -149,3 +149,6 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 ## Phase 68C handoff (2026-11-30 PHT)
 
 68B PR #205 CPU passed and merged at 7beea0e. 68C reviewed geometric masks, visible cutouts ZIP and selective SDXL reconstruction on phase-68c-artwork-parts. See docs/phases/PHASE68C.md. CPU/desktop/GPU pending. Next 68D joint fitting and binding; no semantic segmentation or persistent cutout binding yet.
+
+
+68C PR #206 passed CPU and merged e7f1ee8. 68D reviewed binding stored in modular rig, standard motion consumes labels; CPU pending. See docs/phases/PHASE68D.md. Next 68E character-consistent equipment.

@@ -17,7 +17,16 @@ def validate_profile(profile):
         if not isinstance(p,(tuple,list)) or len(p)!=2 or any(isinstance(v,bool) or not isinstance(v,(float,int)) or not math.isfinite(v) or not 0<=v<=1024 for v in p):
             raise ValueError("Invalid modular rig joint")
         out[name]=[float(v) for v in p]
-    return {"body_key":key,"joints":out}
+    result={"body_key":key,"joints":out}
+    if "part_strokes" in profile:
+        strokes=profile["part_strokes"]
+        allowed=set(rig.BONE_NAMES)|{"hair","clothing","accessory"}
+        if not isinstance(strokes,list) or len(strokes)>256:raise ValueError("Invalid binding strokes")
+        result["part_strokes"]=[]
+        for s in strokes:
+            if not isinstance(s,list) or len(s)!=4 or s[0] not in allowed:raise ValueError("Invalid binding stroke")
+            result["part_strokes"].append([s[0],modular.integer(s[1],0,1023,"x"),modular.integer(s[2],0,1023,"y"),modular.integer(s[3],1,128,"radius")])
+    return result
 
 def prepare(recipe,include_hidden=False):
     clean,images=modular.validate(recipe)
@@ -65,5 +74,11 @@ def render(recipe,anim,count=8,facing="right",near="r",weapon="r",amp=1.,pad=0,o
     if pixels*ss*ss*(parts+len(rig.BONES)+len(occluders))>32_000_000:raise ValueError("Too many visible bone layers for this canvas; hide alternatives or reduce size")
     if any(m["mode"]!="rigid" for _,_,_,m,_ in attachments) and pixels*ss*ss>8_000_000:
         raise ValueError("Deformable modular canvas exceeds memory budget; reduce size or padding")
+    labels=None
+    if valid and "part_strokes" in clean["rig"]:
+        from . import artwork_parts
+        labels=artwork_parts.assign(body,joints,clean["rig"]["part_strokes"])
+        for part,bone in (("hair","head"),("clothing","torso"),("accessory","torso")):
+            labels[labels==artwork_parts.PARTS.index(part)]=rig.BONE_IDX[bone]
     return rig.render(body,joints,[],anim,count,facing,near,weapon,amp,pad,overlap,ss,
-                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink)
+                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels)
