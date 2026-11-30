@@ -279,3 +279,6 @@ Actual AI artwork is the default; procedural mannequins are optional guides. Pre
 
 
 69E-7 (2026-12-01 PHT) — #234 and #235 CPU passed and merged. Added solved timeline geometry inspection for rotation jumps, loop transitions and IK residuals; conservative dense-track smoothing with before/after metrics, locked-contact residual rejection, explicit acceptance and revision-scoped undo. Sparse/stepped tracks, IK-controlled bones and one-shot endpoints are preserved. Added regression tests. CPU validation pending; visual before/after playback, automatic contact correction, image-based flicker detection and desktop acceptance remain outstanding.
+
+
+69E-8 (2026-12-01 PHT) — #236 CPU passed and merged. Added guided Custom Rig modular animation workflow with readiness feedback and shortcuts to motion, combat, reference JSON, expressions, quality inspection, render and export. Added equipped character CPU integration regression and desktop acceptance checklist. CPU validation pending. Phase 69E implementation scope is consolidated, not desktop accepted; outstanding image/video pose extraction, learned motion planning, physical gait/grip solving, rendered before/after comparison and 69D rigging gaps remain documented.
