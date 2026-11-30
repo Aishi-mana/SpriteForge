@@ -1451,3 +1451,6 @@ Added head-bound front facial overlay roles, persistent standard clip visibility
 
 ### 69B-3B — Facial AI candidates (2026-11-30 PHT)
 PR #215 CPU run 46345596872 succeeded; merged bf28cb7. Added face parser class mapping, exact transparent cutouts, bounded SDXL expression patches, staged UI acceptance and regression. Real model accuracy, desktop/GPU acceptance, grouped presets and custom timeline remain pending.
+
+
+69B-3C — Named expression groups, group visibility keys, custom timeline facial overlays, blink and alternating mouth presets. Custom tracks are authored in Modular and transferred with the custom rig snapshot. Regression added; CPU and desktop validation pending. No audio lip sync or verified AI quality.
