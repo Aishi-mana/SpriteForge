@@ -1406,3 +1406,8 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 68C — AI artwork parts (2026-11-30 PHT)
 
 68B PR #205 CPU run 46326851962 passed and squash merged at 7beea0e. 68C branch phase-68c-artwork-parts: geometry-derived partition with correction stamps, exact visible cutouts and guarded masked reconstruction (ae0e7b3), API (fe9ccfc), review/export UI (0c64a77), CPU regression (8cc83aa). Inferred rectangle pixels become opaque; visible source pixels protected. Session-local masks, no semantic segmentation or automatic cutout binding. Full local suite, actual desktop and GPU not executed; automatic CPU pending PR. No manual dispatch.
+
+
+### Phase 68D — Artwork joint fitting and binding (2026-11-30 PHT)
+
+68C PR #206 CPU run 46331406420 passed; squash merged e7f1ee8. 68D added validated part strokes in modular rig (beec31f), shared raster assignment and renderer labels (aa1b691, c5e984d), bind/reload/clear UI and stale guards (43fb2bd, bbfd74a), regression (7132014). Existing manual joint editor reused; geometric not learned fitting, rigid label mapping for hair/clothing/accessory. Reconstructed PNG integration and custom timeline deferred. Local full suite and desktop/GPU not executed; automatic CPU pending PR. No manual dispatch.
