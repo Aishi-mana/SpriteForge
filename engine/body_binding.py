@@ -55,10 +55,55 @@ def bind(image,template):
     return {"profile":profile,"bindings":[{"part":name,"bone":name} for name in body_parts.PARTS],
             "size":body_base.describe(profile["body_template"])["size"]}
 
+def joint_underlay(original,profile,matrices,shift,parts):
+    """Small source-textured patches at articulated, actually covered joints.
+
+    Draw behind reconstructed cutouts; do not invent colors or bridge empty
+    source regions. Only joints with two present neighboring cutouts qualify.
+    """
+    from . import custom_skeleton
+    _,segments=custom_skeleton.transforms(profile,original.size)
+    w,h=original.size
+    src=np.asarray(original)
+    by={b["id"]:b for b in profile["bones"]}
+    for name in body_parts.PARTS:
+        if name not in parts or name not in by:continue
+        b=by[name]
+        if not b["angle"]:continue
+        parent=b["parent"]
+        # Shoulder/hip connector bones have no independent cutout.
+        while parent is not None and parent not in parts:
+            parent=by[parent]["parent"]
+        if parent is None:continue
+        pivot=segments[name][0]
+        radius=max(1.,min(8.,min(w,h)*.025))
+        x,y=pivot
+        x0=max(0,int(np.floor(x-radius)));x1=min(w,int(np.ceil(x+radius)))
+        y0=max(0,int(np.floor(y-radius)));y1=min(h,int(np.ceil(y+radius)))
+        if x0>=x1 or y0>=y1:continue
+        yy,xx=np.mgrid[y0:y1,x0:x1]
+        circle=(xx+.5-x)**2+(yy+.5-y)**2<=radius**2
+        a=np.asarray(parts[parent].getchannel("A"))[y0:y1,x0:x1]
+        c=np.asarray(parts[name].getchannel("A"))[y0:y1,x0:x1]
+        if not np.any(circle & (a>0)) or not np.any(circle & (c>0)):continue
+        patch=src[y0:y1,x0:x1].copy()
+        patch[~(circle & ((a>0)|(c>0)))]=0
+        # Half-angle transform around the same rest pivot as the child.
+        from . import rig
+        M=matrices[b["parent"]]@rig._rot(x,y,b["angle"]*.5)
+        offset=np.array([[1.,0,x0],[0,1.,y0],[0,0,1.]])
+        yield Image.fromarray(patch).transform(
+            (w+int(2*shift[0,2]),h+int(2*shift[1,2])),
+            Image.Transform.AFFINE,tuple(np.linalg.inv(shift@M@offset)[:2].flatten()),
+            resample=Image.Resampling.NEAREST if profile["pixel"] else Image.Resampling.BICUBIC)
+
+
 def deform(original,profile,matrices,shift,padding,parts):
     w,h=original.size;size=(w+2*padding,h+2*padding)
     out=Image.new("RGBA",size)
     resample=Image.Resampling.NEAREST if profile["pixel"] else Image.Resampling.BICUBIC
+    for patch in joint_underlay(original,profile,matrices,shift,parts):
+        out.alpha_composite(patch)
     for name in body_parts.PARTS:
         im=parts.get(name)
         if im is None:continue  # artwork cutouts combine hands/feet with forearms/shins

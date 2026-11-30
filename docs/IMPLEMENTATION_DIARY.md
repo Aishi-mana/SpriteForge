@@ -1478,3 +1478,6 @@ PR #215 CPU run 46345596872 succeeded; merged bf28cb7. Added face parser class m
 
 
 69D-3 (2026-11-30 PHT) — Added connected-joint angular correction for free custom weighted skeletons using the existing Anatomy automatic method. Smooth pair weighting preserves radius at equal influence, retains single-bone transforms and legacy distance behavior. Regression covers signed bends through 180 degrees and fixed shared pivots. CPU validation pending; mesh foldover, seam repair, attachment alignment, Modular cutout integration and visual acceptance remain outstanding. Previous 69D-2 actual PR #224 passed CPU and merged.
+
+
+69D-4 (2026-11-30 PHT) — #225 CPU passed and merged. Added bounded signed-triangle backtracking for anatomy corrections and source-textured half-angle joint underlays behind registered reconstructed body cutouts. Tests cover unsafe correction, safe translation, patch bounds, missing neighbors and rest. Existing baseline folds, connector-only shoulder/hip rotations, attachment/occlusion synchronization and desktop visual acceptance remain outstanding. CPU validation pending.

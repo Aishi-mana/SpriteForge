@@ -98,6 +98,7 @@ def deform_vertices(profile,uv,weights,ids,matrices,segments):
         dst+=(uv@M[:2,:2].T+M[:2,2])*weights[...,i,None]
     if profile["skin"].get("automatic","distance")!="anatomy":
         return dst
+    baseline=dst.copy()
     index={k:i for i,k in enumerate(ids)}
     for bone in profile["bones"]:
         k,parent=bone["id"],bone["parent"]
@@ -121,7 +122,7 @@ def deform_vertices(profile,uv,weights,ids,matrices,segments):
                       s*local[...,0]+c*local[...,1]),axis=-1)
         chord=(1-t[...,None])*local+t[...,None]*(local@relative.T)
         dst+=strength[...,None]*(arc-chord)
-    return dst
+    return softmesh.stabilize_correction(uv,baseline,dst) if uv.shape[0]>1 and uv.shape[1]>1 else dst
 
 def deform(image,profile,matrices,segments,padding,binding=None):
     uv,weights,ids=binding if binding is not None else build_weights(profile,image.size,segments)
