@@ -26,6 +26,45 @@ def assign(body,joints,strokes=None):
         labels[y0:y1,x0:x1][mask]=PARTS.index(s[0])
     return labels
 
+
+def semantic_labels(body, joints, detected, confidence=0.65):
+    """Combine externally inferred per-pixel semantic labels with joint-guided anatomy.
+
+    No model is silently substituted: detected must be a user-selected model's
+    explicit result. Human review remains required before binding.
+    """
+    if not isinstance(detected,dict):
+        raise ValueError("Expected semantic result with model and labeled PNG mask")
+    model=detected.get("model")
+    if not isinstance(model,str) or not model.strip() or len(model)>100:
+        raise ValueError("Name the segmentation model")
+    if isinstance(confidence,bool) or not isinstance(confidence,(float,int)) or not 0 <= confidence <= 1:
+        raise ValueError("Invalid semantic confidence")
+    raw=modular.decode(detected.get("mask"))
+    if raw.size != body.size:
+        raise ValueError("Semantic mask must match original canvas exactly")
+    palette=detected.get("palette")
+    if not isinstance(palette,list) or not palette or len(palette)>len(PARTS) or len(set(palette))!=len(palette) or any(p not in PARTS for p in palette):
+        raise ValueError("Invalid semantic palette")
+    rgba=np.asarray(raw)
+    ids=rgba[...,0].astype(np.int16)
+    scores=rgba[...,3]
+    if np.any((ids>=len(palette)) & (scores>0)):
+        raise ValueError("Semantic mask contains an unknown class index")
+    alpha=np.asarray(body)[...,3]>0
+    labels=rig.assign_parts(body,joints,hd=True)
+    accepted=alpha & (scores>=int(round(confidence*255)))
+    lookup=np.array([PARTS.index(p) for p in palette],dtype=labels.dtype)
+    labels[accepted]=lookup[ids[accepted]]
+    return labels, int(accepted.sum()), int(alpha.sum()), model
+
+def semantic_preview(recipe, detected, strokes=None, part="torso", confidence=0.65):
+    """Preview model-assisted partition without persisting or changing original pixels."""
+    body,_,key,joints,valid,pixel=split(recipe)
+    labels,count,total,model=semantic_labels(body,joints,detected,confidence)
+    labels=apply_strokes(body,labels,strokes)
+    return _preview_images(body,labels,key,valid,part,source="semantic",model=model,accepted=count,total=total)
+
 def part_image(body,labels,name):
     if name not in PARTS:raise ValueError("Unknown part")
     arr=np.asarray(body).copy()
