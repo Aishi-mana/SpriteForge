@@ -155,3 +155,6 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 
 
 68D PR #207 CPU passed and merged 9cc5785. 68E shared character fit/style settings and extraction guide protection on phase-68e-consistent-assets; CPU pending. See docs/phases/PHASE68E.md. Next 68F advanced rig and directional compatibility.
+
+
+68E PR #208 CPU passed and merged a59329a. 68F fitted AI artwork custom snapshots and independently captured directions on phase-68f-artwork-directions; CPU pending. See docs/phases/PHASE68F.md. Next 68G workspace simplification and desktop acceptance.

@@ -59,9 +59,8 @@ def validate(profile):
         from . import body_binding
         clean["body_template"]=body_binding.validate_geometry(clean,profile["body_template"])
     if profile.get("modular_recipe") is not None:
-        if "body_template" not in clean:raise ValueError("Modular snapshot requires registered template geometry")
         from . import modular_binding
-        clean["modular_recipe"]=modular_binding.validate_snapshot(profile["modular_recipe"],clean["body_template"])
+        clean["modular_recipe"]=modular_binding.validate_snapshot(profile["modular_recipe"],clean.get("body_template"),clean)
     return clean
 
 def validate_skin(skin,ids):
