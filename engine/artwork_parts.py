@@ -95,7 +95,7 @@ def semantic_labels(body, joints, detected, confidence=0.65):
     if not isinstance(palette,list) or not palette or len(palette)>len(PARTS) or len(set(palette))!=len(palette) or any(p not in PARTS for p in palette):
         raise ValueError("Invalid semantic palette")
     rgba=np.asarray(raw)
-    if np.any(rgba[...,1:3][rgba[...,3]>0]):
+    if np.any(rgba[...,1:3]):
         raise ValueError("Semantic mask G/B channels must be zero")
     ids=rgba[...,0].astype(np.int16)
     scores=rgba[...,3]
