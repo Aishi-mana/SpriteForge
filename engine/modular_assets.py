@@ -210,10 +210,10 @@ def extract_edit(body,edited,guide,tolerance=30):
 
 def qwen_asset_instruction(category,description,view):
     prompt(category,description,view)  # validate category, length and view
-    return ("Equip the reference mannequin with "+description.strip()+". Category: "+LABELS[category]+
+    return ("Equip the reference character with "+description.strip()+". Category: "+LABELS[category]+
             ". Keep the exact "+view+" view, pose, framing, body proportions and all uncovered body pixels unchanged. "
-            "Add only the requested wearable, without shifting or resizing the mannequin. "
-            "Do not change the background or add shadows. Keep the mannequin visible for comparison.")
+            "Add only the requested wearable, without shifting or resizing the character. "
+            "Do not change the background or add shadows. Keep the original character visible for comparison.")
 
 
 def qwen_asset(body,guide,model,ckpt,lora_dir,category,description,view,**settings):
@@ -351,3 +351,67 @@ def review_candidate(recipe,layer,replace_category=True,guide=None):
             raise ValueError("Placement mask must match recipe canvas")
         info["placement"]=placement_review(placed,guide.convert("L"))
     return candidate,candidate_preview(clean,images,candidate,replace_category),placed,info
+
+
+def character_guide(recipe,body,category,profile="auto",hand="right"):
+    """Use verified fitted joints to adjust broad silhouette guides, without clipping assets."""
+    import hashlib
+    rect,mask,marks=specialized_guide(body,category,profile,hand)
+    w,h=body.size
+    saved=recipe.get("rig")
+    key=hashlib.sha256(f"{w}x{h}:".encode()+body.tobytes()).hexdigest()
+    if not saved or saved["body_key"]!=key:
+        return rect,mask,{**marks,"joint_source":"silhouette_bands"}
+    j=saved["joints"]
+    if any(not (0<=x<=w and 0<=y<=h) for x,y in j.values()):
+        raise ValueError("Saved joints outside character canvas")
+    x,y,r,b=marks["body"];bh=b-y;bw=r-x
+    pad=max(2,round(bh*.06))
+    def bounds(points,extra_x=0,extra_y=0):
+        xs=[j[p][0] for p in points];ys=[j[p][1] for p in points]
+        return (max(0,int(min(xs)-pad-extra_x)),max(0,int(min(ys)-pad-extra_y)),
+                min(w,int(np.ceil(max(xs)+pad+extra_x))),min(h,int(np.ceil(max(ys)+pad+extra_y))))
+    if category in ("hair_front","hair_back"):
+        # Head extent is measured from real artwork above fitted neck.
+        neck=max(y+1,min(b,int(np.ceil(j["neck"][1]))))
+        alpha=np.asarray(body)[y:neck,:,3]>=32
+        cols=np.flatnonzero(alpha.any(axis=0))
+        if len(cols):
+            head=[int(cols[0]),y,int(cols[-1])+1,neck]
+            marks["head"]=head
+            left,top,right,bottom=head
+            allowance=max(pad,round((right-left)*.2))
+            bottom=bottom+pad if category=="hair_front" else max(bottom,rect[3])
+            if profile=="full_front_hair":bottom=max(bottom,rect[3])
+            rect=(max(0,left-allowance),max(0,top-pad),min(w,right+allowance),min(h,bottom))
+    elif category=="outfit":
+        rect=bounds(("neck","l_shoulder","r_shoulder","l_elbow","r_elbow","l_wrist","r_wrist","pelvis","l_hip","r_hip","l_knee","r_knee","l_ankle","r_ankle"),bw*.1,bh*.02)
+    elif category=="footwear":
+        rect=bounds(("l_ankle","r_ankle"),bw*.13,bh*.04)
+        rect=(rect[0],rect[1],rect[2],max(rect[3],b))
+    if rect[2]<=rect[0] or rect[3]<=rect[1]:raise ValueError("Empty fitted placement guide")
+    mask=Image.new("L",body.size,0);mask.paste(255,rect)
+    return rect,mask,{**marks,"joint_source":"saved_rig"}
+
+def consistency_context(body):
+    """Small visual palette hint, descriptive only; never force equipment to skin colors."""
+    a=np.asarray(body.convert("RGBA"))
+    pixels=a[a[:,:,3]>=128,:3]
+    if not len(pixels):raise ValueError("Empty character reference")
+    # Quantize for a compact descriptive palette, without modifying the source.
+    sample=pixels[::max(1,len(pixels)//4096)]
+    colors,counts=np.unique(sample//32,axis=0,return_counts=True)
+    top=colors[np.argsort(-counts,kind="stable")[:5]]*32+16
+    return {"palette":["#%02x%02x%02x"%tuple(map(int,c)) for c in top],
+            "reference_size":list(body.size),"style_match":"reference_guidance_only"}
+
+def restrict_extraction(asset,guide):
+    """Remove changed pixels outside the reviewed guide, preserving all inside pixels."""
+    if asset.size!=guide.size:raise ValueError("Guide canvas mismatch")
+    a=np.asarray(asset.convert("RGBA")).copy()
+    outside=np.asarray(guide.convert("L"))==0
+    removed=int(((a[:,:,3]>0)&outside).sum())
+    a[outside]=0
+    out=Image.fromarray(a,"RGBA")
+    if not out.getchannel("A").getbbox():raise ValueError("No extracted asset pixels inside placement guide")
+    return out,removed
