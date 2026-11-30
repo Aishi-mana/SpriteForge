@@ -6,9 +6,14 @@ from . import modular,modular_rig,rig,custom_cleanup
 
 PARTS=tuple(rig.BONE_NAMES)+("hair","clothing","accessory")
 COLORS=rig.BONE_RGB[:10]+[(120,70,200),(240,170,60),(60,200,140)]
-def split(recipe,strokes=None):
+def split(recipe,strokes=None,detected=None,confidence=0.65):
     clean,body,key,joints,valid,_=modular_rig.prepare(recipe)
-    return body,assign(body,joints,strokes),key,joints,valid,clean["pixel"]
+    if detected is None:
+        labels=assign(body,joints,strokes)
+    else:
+        labels,_,_,_=semantic_labels(body,joints,detected,confidence)
+        labels=apply_strokes(body,labels,strokes)
+    return body,labels,key,joints,valid,clean["pixel"]
 
 def assign(body,joints,strokes=None):
     if body.width*body.height>1_048_576:raise ValueError("Canvas too large")
@@ -102,8 +107,8 @@ def part_image(body,labels,name):
     arr[labels!=PARTS.index(name)]=0
     return Image.fromarray(arr,"RGBA")
 
-def preview(recipe,strokes=None,part="torso"):
-    body,labels,key,joints,valid,pixel=split(recipe,strokes)
+def preview(recipe,strokes=None,part="torso",detected=None,confidence=0.65):
+    body,labels,key,joints,valid,pixel=split(recipe,strokes,detected,confidence)
     return _preview_images(body,labels,key,valid,part)
 
 def _preview_images(body,labels,key,valid,part,**extra):
@@ -114,8 +119,8 @@ def _preview_images(body,labels,key,valid,part,**extra):
         visible=modular.png_uri(part_image(body,labels,part)),body_key=key,saved_rig=valid,
         size=list(body.size),parts=[{"id":p,"pixels":int((labels==i).sum())} for i,p in enumerate(PARTS)],**extra)
 
-def reconstruction_inputs(recipe,strokes,part,region):
-    body,labels,key,joints,valid,pixel=split(recipe,strokes)
+def reconstruction_inputs(recipe,strokes,part,region,detected=None,confidence=0.65):
+    body,labels,key,joints,valid,pixel=split(recipe,strokes,detected,confidence)
     visible=part_image(body,labels,part)
     occupied=np.asarray(visible)[...,3]>0
     if not occupied.any():raise ValueError("Selected part has no visible pixels")
@@ -143,8 +148,8 @@ def reconstruct(visible,mask,pixel,inpaint_fn,*args,**kwargs):
     result=np.asarray(visible).copy();result[mask]=np.asarray(out)[mask]
     return Image.fromarray(result,"RGBA"),info
 
-def bundle(recipe,strokes=None):
-    body,labels,key,joints,valid,pixel=split(recipe,strokes)
+def bundle(recipe,strokes=None,detected=None,confidence=0.65):
+    body,labels,key,joints,valid,pixel=split(recipe,strokes,detected,confidence)
     buf=io.BytesIO()
     with zipfile.ZipFile(buf,"w",zipfile.ZIP_DEFLATED) as z:
         def png(path,im):
@@ -155,5 +160,5 @@ def bundle(recipe,strokes=None):
             path="visible/"+name+".png"
             png(path,part_image(body,labels,name))
             rows.append({"id":name,"file":path,"pixels":int((labels==i).sum())})
-        z.writestr("manifest.json",json.dumps(dict(version=1,source="reviewed_joint_partition",body_key=key,size=list(body.size),joints=joints,pixel=pixel,parts=rows,strokes=strokes or []),indent=2))
+        z.writestr("manifest.json",json.dumps(dict(version=1,source="reviewed_semantic_partition" if detected is not None else "reviewed_joint_partition",body_key=key,size=list(body.size),joints=joints,pixel=pixel,parts=rows,strokes=strokes or []),indent=2))
     return buf.getvalue()
