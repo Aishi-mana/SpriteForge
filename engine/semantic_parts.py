@@ -11,9 +11,13 @@ ALIASES={"face":"head","head":"head","hair":"hair","upper clothes":"clothing","u
 def readiness(root):
     path=Path(root)/FOLDER if root else None
     models=[]
+    incomplete=[]
     if path and path.is_dir():
         models=sorted(p.name for p in path.iterdir() if p.is_dir() and (p/"config.json").is_file() and (p/"preprocessor_config.json").is_file() and (p/"model.safetensors").is_file())
-    return {"models":models,"folder":str(path) if path else FOLDER}
+        for entry in sorted(path.iterdir()):
+            if entry.is_dir() and entry.name not in models:
+                incomplete.append({"name":entry.name,"missing":[n for n in ("config.json","preprocessor_config.json","model.safetensors") if not (entry/n).is_file()]})
+    return {"models":models,"folder":str(path) if path else FOLDER,"incomplete":incomplete}
 
 def map_predictions(ids,scores,names):
     ids=np.asarray(ids);scores=np.asarray(scores)
