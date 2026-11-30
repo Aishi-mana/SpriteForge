@@ -1448,3 +1448,6 @@ PR #213 CPU run 46337906249 passed and merged 2643708c. Added validated recipe s
 
 ### 69B-3 — Facial overlays (2026-11-30 PHT)
 Added head-bound front facial overlay roles, persistent standard clip visibility keyframes, blink preset, import/tag controls and synchronized export blank frames; added CPU regression. Based on PR #214 pending validation. No real desktop/GPU tests. Automatic facial separation, clean-face generation, grouped expression presets and custom timeline integration remain pending.
+
+### 69B-3B — Facial AI candidates (2026-11-30 PHT)
+PR #215 CPU run 46345596872 succeeded; merged bf28cb7. Added face parser class mapping, exact transparent cutouts, bounded SDXL expression patches, staged UI acceptance and regression. Real model accuracy, desktop/GPU acceptance, grouped presets and custom timeline remain pending.

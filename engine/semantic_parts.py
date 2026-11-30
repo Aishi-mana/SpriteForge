@@ -31,7 +31,7 @@ def map_predictions(ids,scores,names):
         conf[sel]=np.rint(np.clip(scores[sel],0,1)*255).astype(np.uint8)
     return out,conf
 
-def infer(recipe,root,model,device="cpu"):
+def infer(recipe,root,model,device="cpu",face=False):
     if not isinstance(model,str) or model not in readiness(root)["models"]:raise ValueError("Install a local semantic segmentation checkpoint and select it")
     if device not in ("cpu","cuda"):raise ValueError("Choose CPU or CUDA")
     _,body,key,_,_,_=modular_rig.prepare(recipe)
@@ -50,6 +50,11 @@ def infer(recipe,root,model,device="cpu"):
             logits=net(**{k:v.to(device) for k,v in inputs.items()}).logits
             logits=torch.nn.functional.interpolate(logits,size=(body.height,body.width),mode="bilinear",align_corners=False)
             scores,ids=logits.softmax(dim=1).max(dim=1)
+        if face:
+            from . import face_generation
+            parts=face_generation.cutouts(body,ids[0].cpu().numpy(),scores[0].cpu().numpy(),net.config.id2label)
+            if not parts:raise ValueError("No facial features detected; install a face-parsing checkpoint")
+            return {"body_key":key,"parts":parts,"model":model}
         labels,confidence=map_predictions(ids[0].cpu().numpy(),scores[0].cpu().numpy(),net.config.id2label)
         confidence[np.asarray(body)[...,3]==0]=0
         if not confidence.any():raise ValueError("Model returned no recognized character classes; choose a human-parsing model")
