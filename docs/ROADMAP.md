@@ -255,3 +255,6 @@ Actual AI artwork is the default; procedural mannequins are optional guides. Pre
 
 
 69D-6 (2026-11-30 PHT) — #227 CPU passed and merged. Added guarded shared-pivot angular correction for directly connected Modular garment meshes, retained linear fallback for other pairs, and engine-only current-pose rig quality report (short bones, extreme rotations, canvas bounds, weighted triangle quality). Added regression and desktop acceptance checklist. CPU validation pending. Full body/garment weight-field synchronization, UI diagnostics, automatic attachment refitting and real Create-to-Animate desktop/GPU acceptance remain outstanding.
+
+
+69D-7 (2026-11-30 23:22 PHT) — #228 CPU passed and merged. Added Custom Rig inspection endpoint and panel with clickable flagged bones, red source/posed overlays, revision-safe invalidation and attachment warnings for unsupported/nonconnected pairs. Added regression for report and UI wiring. Desktop acceptance: open Custom Rig > Rig quality inspection > Inspect current rig; verify warnings, change pose and confirm stale report clears. Current local angles only, not IK or timeline evaluation. CPU validation pending; automatic attachment refitting, shared body/garment weights and real desktop/GPU acceptance remain outstanding.
