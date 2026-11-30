@@ -2161,6 +2161,20 @@ def artwork_parts_preview(body: dict=Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.get("/api/modular/semantic_models")
+def modular_semantic_models():
+    from . import semantic_parts
+    return semantic_parts.readiness(cfg()["models_dir"])
+
+
+@app.post("/api/modular/semantic_infer")
+def modular_semantic_infer(body:dict=Body(...)):
+    from . import semantic_parts
+    try:return semantic_parts.infer(body.get("recipe"),cfg()["models_dir"],body.get("model"),body.get("device","cpu"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except (RuntimeError,OSError,ImportError) as e:raise HTTPException(503,str(e))
+
+
 @app.post("/api/modular/artwork_parts/semantic_preview")
 def artwork_parts_semantic_preview(body: dict=Body(...)):
     from . import artwork_parts as P
