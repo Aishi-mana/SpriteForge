@@ -349,7 +349,7 @@ def _custom_pose(keys, t, rest, pad, ss):
 
 
 def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", near="r", weapon="r", amp=1.0,
-           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None):
+           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None,reconstructed=None):
     sprite = sprite.convert("RGBA")
     W0, H0 = sprite.size
     if max(W0,H0)>1024 or not 1<=frames<=64 or not 0<=pad<=200 or not 1<=ss<=4 or not 0<=overlap<=12:
@@ -395,6 +395,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         return Image.fromarray(l, "RGBA") if hd else Image.fromarray(l, "RGBA").resize((CW * ss, CH * ss), Image.NEAREST)
 
     layers, masks, meshes, mesh_children = {}, {}, {}, set()
+    reconstructed_meshes = {}
     for i in range(len(BONES)):
         m = lab == i
         if overlap > 0 and m.any():  # overlap only near the bone's pivot, where rotation opens gaps
@@ -409,7 +410,26 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         for side in ("l","r"):
             for limb in ("arm","leg"):
                 a,b = (BONE_IDX[f"{side}_{limb}_{part}"] for part in ("u","l"))
-                mesh = softmesh.prepare(arr,lab==a,lab==b,masks[a]|masks[b],radius,hd)
+                texture=arr
+                upper,lower=lab==a,lab==b
+                coverage=masks[a]|masks[b]
+                if reconstructed and any(BONE_NAMES[i] in reconstructed for i in (a,b)):
+                    # Mesh the visible pair together; independently deform approved
+                    # hidden underlays with the same continuous joint weights.
+                    for i in (a,b):
+                        patch=reconstructed.get(BONE_NAMES[i])
+                        if patch is None:continue
+                        pa=np.asarray(patch).copy()
+                        pm=pa[...,3]>0
+                        if not hd:
+                            pa[pa[...,3]<128]=0
+                            pa[...,3]=np.where(pa[...,3]>=128,255,0)
+                            pm=pa[...,3]>0
+                        hidden_mesh=softmesh.prepare(pa,upper,lower,pm|upper|lower,radius,hd)
+                        if hidden_mesh is not None:
+                            reconstructed_meshes.setdefault(("b",a),[]).append(hidden_mesh)
+                mesh = softmesh.prepare(texture,upper,lower,coverage,radius,hd)
+                if mesh is None:reconstructed_meshes.pop(("b",a),None)
                 if mesh is not None:
                     meshes[("b",a)] = (("b",b),mesh)
                     mesh_children.add(("b",b))
@@ -417,6 +437,10 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         key = ("b",i)
         if key not in meshes and key not in mesh_children:
             layers[key] = layer(m)
+            if reconstructed and BONE_NAMES[i] in reconstructed:
+                patch=Image.new("RGBA",(CW,CH));patch.paste(reconstructed[BONE_NAMES[i]],(pad,pad))
+                if ss!=1:patch=patch.resize((CW*ss,CH*ss),Image.Resampling.NEAREST)
+                layers[key]=Image.alpha_composite(patch,layers[key])
     for pt in parts:
         for i in range(pt["nseg"]):
             m = pt["seg"] == i
@@ -426,6 +450,9 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             layers[("s", pt["name"], i)] = layer(m)
     piv = {n: (joints[n][0] + pad) * ss for n in JOINTS}, {n: (joints[n][1] + pad) * ss for n in JOINTS}
     cols = np.unique(arr[opaque][:, :3], axis=0) if not hd and opaque.any() else np.zeros((0, 3), np.uint8)  # palette for crisp 'mode' downsampling
+    if reconstructed and not hd:
+        extra=[np.asarray(im)[np.asarray(im)[...,3]>0][:,:3] for im in reconstructed.values()]
+        if extra:cols=np.unique(np.concatenate([cols,*extra],axis=0),axis=0)
     use_pal = 0 < len(cols) <= 64
     keys = ((cols[:, 0].astype(np.int64) << 16) | (cols[:, 1].astype(np.int64) << 8) | cols[:, 2].astype(np.int64)) if use_pal else None
     F = -1 if facing == "right" else 1
@@ -457,6 +484,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
     # Independent modular attachment surfaces, using the same pose matrices.
     from . import layer_motion
     attached = []
+    attachment_tracks={}
     wanted_occlusion=set()
     palette_parts=[cols] if not hd else []
     def asset_surface(aa,mask):
@@ -465,6 +493,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         return im if ss==1 else im.resize((CW*ss,CH*ss),Image.Resampling.NEAREST)
     for attachment_index,entry in enumerate(attachments or []):
         asset,bone,behind=entry[:3]
+        if len(entry)>5 and entry[5] is not None:attachment_tracks[attachment_index]=entry[5]
         motion=entry[3] if len(entry)>3 else {"mode":"rigid"}
         occlude=entry[4] if len(entry)>4 and not behind else []
         wanted_occlusion.update(occlude)
@@ -515,6 +544,9 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             return im.transform(im.size,Image.AFFINE,tuple(inv[:2].flatten()),resample=Image.Resampling.BICUBIC if hd else Image.Resampling.NEAREST)
         for index,back,bone,kind,payload,occlude in attached:
             if back!=behind:continue
+            if index in attachment_tracks and not attachment_tracks[index][fi]:
+                if layer_sink is not None:layer_sink(index,fi,isolated_frame(Image.new("RGBA",canvas.size)))
+                continue
             isolated=layer_sink is not None or bool(occlude)
             target=Image.new("RGBA",canvas.size) if isolated else canvas
             if kind=="spring":
@@ -578,6 +610,11 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             if key in meshes:
                 child,mesh = meshes[key]
                 tl = softmesh.deform(mesh,mats[key],mats[child],pad,ss,canvas.size,hd)
+                if key in reconstructed_meshes:
+                    under=Image.new("RGBA",canvas.size)
+                    for hidden in reconstructed_meshes[key]:
+                        under=Image.alpha_composite(under,softmesh.deform(hidden,mats[key],mats[child],pad,ss,canvas.size,hd))
+                    tl=Image.alpha_composite(under,tl)
                 # A soft pair is one surface: either selected bone occludes the pair.
                 record_occlusion(key,tl);record_occlusion(child,tl)
                 canvas = Image.alpha_composite(canvas,tl)

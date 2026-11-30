@@ -2061,12 +2061,34 @@ def modular_custom_binding(body: dict=Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/custom_skeleton/motion")
+def custom_skeleton_motion(body: dict=Body(...)):
+    from . import modular_motion
+    try:
+        return modular_motion.generate(body.get("profile"),body.get("kind","idle"),body.get("count",12),body.get("fps",12),body.get("intensity",1))
+    except (ValueError,AttributeError,TypeError) as e:raise HTTPException(400,str(e))
+
+@app.post("/api/custom_skeleton/quality")
+def custom_skeleton_quality(body: dict=Body(...)):
+    from . import rig_quality
+    try:
+        size=tuple(modular.integer(body.get(k),1,1024,k) for k in ("width","height"))
+        return rig_quality.inspect(body.get("profile"),size)
+    except (ValueError,AttributeError,TypeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/custom_skeleton/pose")
 def custom_skeleton_pose(body: dict=Body(...)):
     try:
         image,points=custom_skeleton.render(body.get("image"),body.get("profile"),body.get("padding",32))
         return {"sprite":b64(image),"size":list(image.size),"bones":points}
     except (ValueError,AttributeError,TypeError) as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/rig/refine")
+def modular_rig_refine(body:dict=Body(...)):
+    from . import anatomy_fit
+    try:return anatomy_fit.suggest(body)
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
 @app.post("/api/modular/rig")
@@ -2157,14 +2179,89 @@ def modular_variants_export(body: dict = Body(...)):
 @app.post("/api/modular/artwork_parts/preview")
 def artwork_parts_preview(body: dict=Body(...)):
     from . import artwork_parts as P
-    try:return P.preview(body.get("recipe"),body.get("strokes"),body.get("part","torso"))
+    try:return P.preview(body.get("recipe"),body.get("strokes"),body.get("part","torso"),body.get("detected"),body.get("confidence",0.65))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.get("/api/modular/semantic_models")
+def modular_semantic_models():
+    from . import semantic_parts
+    return semantic_parts.readiness(cfg()["models_dir"])
+
+
+@app.post("/api/modular/semantic_infer")
+def modular_semantic_infer(body:dict=Body(...)):
+    from . import semantic_parts
+    try:return semantic_parts.infer(body.get("recipe"),cfg()["models_dir"],body.get("model"),body.get("device","cpu"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except (RuntimeError,OSError,ImportError) as e:raise HTTPException(503,str(e))
+
+
+@app.post("/api/modular/face_suggest")
+def modular_face_suggest(body:dict=Body(...)):
+    from . import face_generation
+    try:return face_generation.suggest(body.get("recipe"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/face_parse")
+def modular_face_parse(body:dict=Body(...)):
+    from . import semantic_parts
+    try:return semantic_parts.infer(body.get("recipe"),cfg()["models_dir"],body.get("model"),body.get("device","cpu"),face=True)
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except (RuntimeError,OSError,ImportError) as e:raise HTTPException(503,str(e))
+
+
+@app.post("/api/modular/face_generate")
+def modular_face_generate(body:dict=Body(...)):
+    from . import face_generation as F,modular_rig
+    from .custom_skeleton import number
+    try:
+        clean,source,key,_,_,_=modular_rig.prepare(body.get("recipe"))
+        role=body.get("role")
+        if role not in ("clean_face",*F.ROLES,"details"):raise ValueError("Choose a facial role")
+        mask=F.region_mask(source,body.get("region"))
+        source=F.reference(body.get("recipe"),role)
+        prompt=body.get("prompt","");negative=body.get("negative","")
+        if not isinstance(prompt,str) or not isinstance(negative,str) or max(len(prompt),len(negative))>1800:raise ValueError("Invalid expression prompt")
+        if role!="clean_face" and not prompt.strip():raise ValueError("Describe the desired expression")
+        ckpt,lora_dir=_paths(body.get("checkpoint"))
+        model=mf.describe(ckpt)
+        if model["family"]!="sdxl" or model.get("backend"):raise ValueError("Choose an SDXL inpainting-compatible checkpoint")
+        lora=body.get("lora","")
+        if not isinstance(lora,str):raise ValueError("Invalid LoRA")
+        mf.check_lora(ckpt,lora_dir,lora)
+        gen.set_sampler(body.get("sampler","euler_a"))
+        instruction="blank natural facial skin, remove eyes eyebrows and mouth within mask" if role=="clean_face" else "same character "+role+", "+prompt
+        out,info=F.candidate(source,mask,clean["pixel"],gen.inpaint,ckpt,lora,number(body.get("lora_weight",1),0,2,"LoRA weight"),lora_dir,
+            "preserve character identity, pose, colors and linework; "+instruction,negative,number(body.get("strength",.55),.15,.75,"strength"),20,5,modular.integer(body.get("seed",0),0,2**31-1,"seed"),768,art_style="pixel" if clean["pixel"] else "custom")
+        return {"sprite":modular.png_uri(out),"body_key":key,"role":role,"info":info}
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except RuntimeError as e:raise HTTPException(503,str(e))
+
+
+@app.post("/api/modular/artwork_parts/semantic_preview")
+def artwork_parts_semantic_preview(body: dict=Body(...)):
+    from . import artwork_parts as P
+    try:
+        return P.semantic_preview(body.get("recipe"),body.get("detected"),
+                                  body.get("strokes"),body.get("part","torso"),
+                                  body.get("confidence",0.65))
+    except (ValueError,TypeError,AttributeError) as e:
+        raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/artwork_parts/export_complete")
+def artwork_parts_export_complete(body:dict=Body(...)):
+    from . import reconstructed_parts
+    try:return StreamingResponse(io.BytesIO(reconstructed_parts.bundle(body.get("recipe"))),media_type="application/zip",headers={"Content-Disposition":'attachment; filename="complete_cutouts.zip"'})
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
 @app.post("/api/modular/artwork_parts/export")
 def artwork_parts_export(body: dict=Body(...)):
     from . import artwork_parts as P
-    try:return StreamingResponse(io.BytesIO(P.bundle(body.get("recipe"),body.get("strokes"))),media_type="application/zip",headers={"Content-Disposition":'attachment; filename="artwork_parts.zip"'})
+    try:return StreamingResponse(io.BytesIO(P.bundle(body.get("recipe"),body.get("strokes"),body.get("detected"),body.get("confidence",0.65))),media_type="application/zip",headers={"Content-Disposition":'attachment; filename="artwork_parts.zip"'})
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
@@ -2173,7 +2270,7 @@ def artwork_parts_reconstruct(body: dict=Body(...)):
     from . import artwork_parts as P
     from .custom_skeleton import number
     try:
-        visible,mask,pixel,key=P.reconstruction_inputs(body.get("recipe"),body.get("strokes"),body.get("part"),body.get("region"))
+        visible,mask,pixel,key=P.reconstruction_inputs(body.get("recipe"),body.get("strokes"),body.get("part"),body.get("region"),body.get("detected"),body.get("confidence",0.65))
         ckpt,lora_dir=_paths(body.get("checkpoint"))
         model=mf.describe(ckpt)
         if model["family"]!="sdxl" or model.get("backend"):raise ValueError("Choose an SDXL inpainting-compatible checkpoint")
@@ -2191,6 +2288,20 @@ def artwork_parts_reconstruct(body: dict=Body(...)):
         return {"sprite":b64(out),"visible":b64(visible),"mask":b64(Image.fromarray(mask.astype("uint8")*255,"L")),"body_key":key,"info":info}
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
     except RuntimeError as e:raise HTTPException(500,"Reconstruction failed: "+str(e))
+
+
+@app.post("/api/modular/artwork_parts/suggest_reconstruction")
+def modular_suggest_reconstruction(body:dict=Body(...)):
+    from . import reconstructed_parts
+    try:return reconstructed_parts.suggest(body.get("recipe"),body.get("part"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.post("/api/modular/artwork_parts/accept_reconstruction")
+def modular_accept_reconstruction(body:dict=Body(...)):
+    from . import reconstructed_parts
+    try:return {"rig":reconstructed_parts.accept(body.get("recipe"),body.get("part"),body.get("candidate"),body.get("feather_width",0))}
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
 @app.post("/api/modular/prepare_artwork")

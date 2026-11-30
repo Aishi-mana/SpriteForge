@@ -196,3 +196,68 @@ Actual AI artwork is the default; procedural mannequins are optional guides. Pre
 - 68E — Character-consistent modular asset generation (merged; CPU passed).
 - 68F — Advanced custom rig and directional compatibility for AI artwork (merged; CPU passed).
 - 68G — Simplified end-to-end workflow (feature branch; CPU pending); desktop/GPU acceptance pending.
+
+
+## Phase 69 — Real-world modular asset production and quality refinement
+
+68A–G implementation merged; desktop/GPU acceptance pending.
+
+- 69A — Desktop acceptance and modular workflow fixes (feature branch; CPU pending, desktop NOT RUN).
+- 69B — Semantic segmentation interchange (experimental; opt-in external label masks, confidence fallback, manual corrections; local automatic inference implemented, real checkpoint acceptance pending). [Phase note](phases/PHASE69B.md). Facial layers (eyebrows, eyes, mouth) and animation expressions remain planned.
+- 69C — Hidden-region reconstruction and automatic cutout integration.
+- 69D — Advanced body deformation and seamless joints.
+- 69E — Character identity and art-style consistency.
+- 69F — Automatic multi-direction character generation.
+- 69G — Cross-direction hair, clothing and equipment consistency.
+- 69H — Reusable character designs and appearance presets.
+- 69I — Batch asset production and quality comparison.
+- 69J — Performance, stability and final acceptance.
+
+
+- 69B-2 — Persistent reviewed semantic binding in standard/custom rigs, local checkpoint diagnostics; CPU validation pending. 69B-3 facial layers next.
+
+- 69B-3 — Facial overlays, standard clip visibility keys and blink preset; AI face extraction, clean-face generation, grouped expression presets and custom timeline integration pending.
+
+- 69B-3B — Local facial parsing and SDXL masked expression/clean-face candidates; real models unverified. Grouped expression presets and custom timeline next.
+
+
+69B-3C — Named expression groups, group visibility keys, custom timeline facial overlays, blink and alternating mouth presets. Custom tracks are authored in Modular and transferred with the custom rig snapshot. Regression added; CPU and desktop validation pending. No audio lip sync or verified AI quality.
+
+
+69B-3D (2026-11-30 PHT) — PRs #216 and #217 passed CPU validation and merged. Added joint-estimated facial rectangles, parser-derived feature bounds, draggable region preview, expression preset selector, opt-in facial ordering and clickable visibility timeline. Added bounds regression. Actual model quality, desktop GPU acceptance, and shared Asset Library facial preset integration remain outstanding; no real model tests performed.
+
+
+69C foundation (2026-11-30 PHT) — PR #212 closed as superseded by #213; #218 CPU passed and merged. Added explicit approval and persistent additive bone reconstruction patches, standard/custom rig integration and regression. Restricted to original silhouette; standard soft joints unsupported with patches. Automatic hidden-region detection, seam quality, facial integration and real GPU acceptance remain pending.
+
+
+69C-2 (2026-11-30 PHT) — Joint proximity overlap hints, cumulative hidden patches, optional inward alpha feather and hybrid soft/rigid rendering. Reconstructed limb pairs stay rigid; suggestions are geometric, not neural occlusion detection. Regression added. Facial base integration, true soft skinning of reconstructed patches, and desktop/model quality acceptance outstanding.
+
+
+69C-3 (2026-11-30 PHT) — #219/#220 CPU passed and merged. Added complete cutout ZIP endpoint with visible/inferred/complete bone PNGs, facial assets, expressions and editable recipe; separate hidden texture soft-mesh underlays for standard animation. Regression added. UI export control blocked by empty connector response for large UI file. Actual soft deformation quality, hidden areas beneath equipment, desktop/GPU validation remain outstanding.
+
+
+69C-4 (2026-11-30 PHT) — #221 CPU passed and merged. Recovered large UI via Git blob and connected complete ZIP export; aligned reconstruction generation with saved binding acceptance masks; conditioned facial expressions on visible approved clean-face layers; included independent equipment PNGs in complete archive. Added round-trip CPU regression. Hidden anatomy beneath embedded equipment, visual deformation quality, actual model and desktop/GPU acceptance remain unverified; no claim of full acceptance.
+
+
+69D foundation (2026-11-30 PHT) — #222 CPU passed and merged. Added optional bounded silhouette/semantic-assisted joint refinement, per-joint review report and Modular refine button; explicit confirmation before changing saved joints invalidates reviewed masks and reconstruction. Existing soft skinning consumes fitted geometry. Regression added. Learned pose estimation, new automatic skin weights, attachment alignment and real desktop/GPU quality acceptance remain pending.
+
+
+69D-2 (2026-11-30 PHT) — #223 CPU passed and merged. Added opt-in hierarchy-limited automatic weights for free custom weighted skeletons, smooth shared-pivot falloff, existing heatmap/paint integration and normalized-weight regression. Legacy distance method remains default. Registered Modular cutout snapshots retain their existing binding; semantic-aware per-pixel weights, reconstructed modular mesh integration and visual desktop acceptance remain outstanding.
+
+
+69D-3 (2026-11-30 PHT) — Added connected-joint angular correction for free custom weighted skeletons using the existing Anatomy automatic method. Smooth pair weighting preserves radius at equal influence, retains single-bone transforms and legacy distance behavior. Regression covers signed bends through 180 degrees and fixed shared pivots. CPU validation pending; mesh foldover, seam repair, attachment alignment, Modular cutout integration and visual acceptance remain outstanding. Previous 69D-2 actual PR #224 passed CPU and merged.
+
+
+69D-4 (2026-11-30 PHT) — #225 CPU passed and merged. Added bounded signed-triangle backtracking for anatomy corrections and source-textured half-angle joint underlays behind registered reconstructed body cutouts. Tests cover unsafe correction, safe translation, patch bounds, missing neighbors and rest. Existing baseline folds, connector-only shoulder/hip rotations, attachment/occlusion synchronization and desktop visual acceptance remain outstanding. CPU validation pending.
+
+
+69D-5 (2026-11-30 PHT) — #226 CPU passed and merged. Added tagged source-textured underlays for active connector hinges and reused rendered seam pixels in selective equipment occlusion, including hand/foot grouping. Retained existing attachment, facial and spring transforms and snapshot format. Regression covers connector rotation, selective occlusion and rest. CPU validation pending; garment mesh/body shape synchronization, visual attachment stability and desktop acceptance remain outstanding.
+
+
+69D-6 (2026-11-30 PHT) — #227 CPU passed and merged. Added guarded shared-pivot angular correction for directly connected Modular garment meshes, retained linear fallback for other pairs, and engine-only current-pose rig quality report (short bones, extreme rotations, canvas bounds, weighted triangle quality). Added regression and desktop acceptance checklist. CPU validation pending. Full body/garment weight-field synchronization, UI diagnostics, automatic attachment refitting and real Create-to-Animate desktop/GPU acceptance remain outstanding.
+
+
+69D-7 (2026-11-30 23:22 PHT) — #228 CPU passed and merged. Added Custom Rig inspection endpoint and panel with clickable flagged bones, red source/posed overlays, revision-safe invalidation and attachment warnings for unsupported/nonconnected pairs. Added regression for report and UI wiring. Desktop acceptance: open Custom Rig > Rig quality inspection > Inspect current rig; verify warnings, change pose and confirm stale report clears. Current local angles only, not IK or timeline evaluation. CPU validation pending; automatic attachment refitting, shared body/garment weights and real desktop/GPU acceptance remain outstanding.
+
+
+69E-1 (2026-12-01 PHT) — #229 CPU passed and merged. Added deterministic humanoid idle, walk, run and wave motion templates, semantic bone aliases, bounded editable timeline tracks, API and Custom Rig controls. Existing timeline replacement requires confirmation; IK disabled and frame keys/locks cleared; custom facial timeline keys block replacement. Regression added. CPU validation pending. No learned motion model, prompt parsing, foot locking or visual acceptance yet. 69D desktop acceptance, shared garment weights and attachment refitting remain open. Planned 69E-2 natural language; 69E-3 locomotion/IK; 69E-4 combat; 69E-5 expressions; 69E-6 reference transfer; 69E-7 quality; 69E-8 integration.

@@ -56,7 +56,7 @@ def signature(p):
 
 def validate_snapshot(recipe,template=None,profile=None):
     clean,images=modular.validate(recipe)
-    if any(not l["visible"] or not l["opacity"] for l in clean["layers"]):
+    if any(not l["opacity"] or (not l["visible"] and not l.get("face",{}).get("keys",{}).get("custom")) for l in clean["layers"]):
         raise ValueError("Custom modular snapshot must contain only active layers")
     i,body=_body(clean,images)
     if template is None:
@@ -76,7 +76,8 @@ def bind(recipe,template,previous=None):
     template=body_base.validate_saved(template)
 
     clean,_=modular.validate(recipe)
-    snapshot=validate_snapshot({**clean,"layers":[l for l in clean["layers"] if l["visible"] and l["opacity"]]},template)
+    clean.pop("expression_presets",None)
+    snapshot=validate_snapshot({**clean,"layers":[l for l in clean["layers"] if l["opacity"] and (l["visible"] or l.get("face",{}).get("keys",{}).get("custom"))]},template)
     profile=body_binding.geometry(template) if template is not None else artwork_geometry(snapshot,_body(*modular.validate(snapshot))[1])
     preserved=False
     if previous is not None:
@@ -112,21 +113,23 @@ def prepare(image,profile):
     else:
         from . import artwork_parts
         joints=clean["rig"]["joints"]
-        labels=artwork_parts.assign(body,joints,clean["rig"].get("part_strokes",[]))
-        for part,bone in (("hair","head"),("clothing","torso"),("accessory","torso")):
-            labels[labels==artwork_parts.PARTS.index(part)]=rig.BONE_IDX[bone]
-        body_parts={name:artwork_parts.part_image(body,labels,name) for name in rig.BONE_NAMES}
+        labels=artwork_parts.animation_labels(body,joints,clean["rig"])
+        from . import reconstructed_parts
+        body_parts=reconstructed_parts.complete(body,labels,clean["rig"])
     order=modular.layer_order(clean["layers"],[i for i in range(len(images)) if i!=idx],idx)
     behind=[];front=[]
     for i in order:
         if i==idx:continue
         row=clean["layers"][i]
-        placed=modular.composite({**clean,"layers":[row]},[images[i]])
+        placed=modular.composite({**clean,"layers":[{**row,"visible":True}]},[images[i]])
         if not placed.getchannel("A").getbbox():continue
         surfaces=behind if order.index(i)<order.index(idx) else front
         attachment=row["attachment"]
         motion=row["motion"]
         masks=row.get("occlusion",{}).get("bones",[]) if surfaces is front else []
+        if row.get("face"):
+            surfaces.append(("$face",{"image":placed,"face":row["face"],"visible":row["visible"]}))
+            continue
         if motion["mode"]!="rigid" or masks:
             surfaces.append(("$effect",prepare_effect(placed,attachment,motion,masks,joints,not profile["pixel"])))
             continue
@@ -213,6 +216,7 @@ def prepare_clip(binding,profile):
         effect["relative"]=rig._simulate(pt,angles,anchors,"custom",clip["loop"],1,size[1],effect["motion"])
 
 def needs_effect_render(binding,frame):
+    if frame is not None and any(bone=="$face" for bone,_ in binding["front"]):return True
     for effect in effects(binding):
         if effect["occlude"]:return True
         rel=effect["relative"]
@@ -232,7 +236,24 @@ def deform(profile,matrices,shift,padding,binding,frame=None):
         x,y=box[:2];offset=np.array([[1.,0,x],[0,1.,y],[0,0,1.]])
         inv=np.linalg.inv(shift@matrix@offset)
         return im.crop(box).transform(size,Image.Transform.AFFINE,tuple(inv[:2].flatten()),resample=resample)
+    from . import custom_skeleton
+    _,segments=custom_skeleton.transforms(profile,body.size)
+    parents={b["id"]:b["parent"] for b in profile["bones"]}
     wanted={b for e in effects(binding) for b in e["occlude"]}
+    # Render each seam once; use the same pixels for the body and its
+    # selective equipment occlusion. Stream patches to bound full surfaces.
+    seam_layer=Image.new("RGBA",size)
+    seam_alpha={}
+    if not rest:
+        for child,parent,patch in body_binding.joint_underlay(body,profile,matrices,shift,binding["parts"],tagged=True):
+            seam_layer.alpha_composite(patch)
+            alpha=patch.getchannel("A")
+            for name in (child,parent):
+                owner=name
+                if name.endswith("_hand"):owner=name[0]+"_arm_l"
+                if name.endswith("_foot"):owner=name[0]+"_leg_l"
+                if owner not in wanted:continue
+                seam_alpha[owner]=ImageChops.lighter(seam_alpha[owner],alpha) if owner in seam_alpha else alpha
     body_alpha={}
     for b in wanted:
         names=[b]
@@ -243,6 +264,7 @@ def deform(profile,matrices,shift,padding,binding,frame=None):
         for name in names:
             if name in binding["parts"]:
                 alpha=ImageChops.lighter(alpha,surface(binding["parts"][name],matrices[name]).getchannel("A"))
+        if b in seam_alpha:alpha=ImageChops.lighter(alpha,seam_alpha[b])
         body_alpha[b]=alpha
     def draw_effect(effect):
         pt=effect["spring"];rel=effect["relative"]
@@ -261,7 +283,8 @@ def deform(profile,matrices,shift,padding,binding,frame=None):
                 for bone,kind,data in effect["pieces"]:
                     if kind=="mesh":
                         child,mesh=data
-                        layer=softmesh.deform(mesh,shift@matrices[bone],shift@matrices[child],0,1,size,not profile["pixel"])
+                        pivot=segments[child][0] if parents.get(child)==bone else segments[bone][0] if parents.get(bone)==child else None
+                        layer=softmesh.deform(mesh,shift@matrices[bone],shift@matrices[child],0,1,size,not profile["pixel"],pivot=pivot)
                     else:layer=surface(data,matrices[bone])
                     target.alpha_composite(layer)
         if effect["occlude"]:
@@ -271,8 +294,12 @@ def deform(profile,matrices,shift,padding,binding,frame=None):
         return target
     def draw(rows):
         for bone,im in rows:
-            out.alpha_composite(draw_effect(im) if bone=="$effect" else surface(im,matrices[bone]))
+            if bone=="$face":
+                from . import face_layers
+                if im["visible"] if frame is None else face_layers.active(im["face"],"custom",frame,im["visible"]):
+                    out.alpha_composite(placed(im["image"]) if rest else surface(im["image"],matrices["head"]))
+            else:out.alpha_composite(draw_effect(im) if bone=="$effect" else surface(im,matrices[bone]))
     draw(binding["behind"])
-    out.alpha_composite(placed(body) if rest else body_binding.deform(body,profile,matrices,shift,padding,binding["parts"]))
+    out.alpha_composite(placed(body) if rest else body_binding.deform(body,profile,matrices,shift,padding,binding["parts"],underlays=[seam_layer]))
     draw(binding["front"])
     return out

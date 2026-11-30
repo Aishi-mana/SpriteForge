@@ -26,9 +26,15 @@ def validate_profile(profile):
         for s in strokes:
             if not isinstance(s,list) or len(s)!=4 or s[0] not in allowed:raise ValueError("Invalid binding stroke")
             result["part_strokes"].append([s[0],modular.integer(s[1],0,1023,"x"),modular.integer(s[2],0,1023,"y"),modular.integer(s[3],1,128,"radius")])
+    if "semantic_binding" in profile:
+        from . import artwork_parts
+        result["semantic_binding"]=artwork_parts.validate_semantic_binding(profile["semantic_binding"])
+    if "reconstructed_parts" in profile:
+        from . import reconstructed_parts
+        result["reconstructed_parts"]=reconstructed_parts.validate(profile["reconstructed_parts"])
     return result
 
-def prepare(recipe,include_hidden=False):
+def prepare(recipe,include_hidden=False,clip=None):
     clean,images=modular.validate(recipe)
     visible=[i for i,l in enumerate(clean["layers"]) if l["visible"] and l["opacity"]]
     bodies=[i for i in visible if clean["layers"][i]["category"]=="body"]
@@ -45,11 +51,12 @@ def prepare(recipe,include_hidden=False):
     joints=profile["joints"] if valid else rig.autoplace(body)
     for xy in joints.values():
         if xy[0]>body.width or xy[1]>body.height:raise ValueError("Joint outside body canvas")
-    indices=[i for i,l in enumerate(clean["layers"]) if i!=idx and l["category"]!="body" and l["opacity"] and (l["visible"] or include_hidden)]
+    from . import face_layers
+    indices=[i for i,l in enumerate(clean["layers"]) if i!=idx and l["category"]!="body" and face_layers.included(l,clip,include_hidden)]
     # Hidden alternatives render at their saved transform without changing the recipe.
     order=modular.layer_order(clean["layers"],indices,idx)
     behind=set(order[:order.index(idx)])
-    attachments=[(modular.composite({**clean,"layers":[{**clean["layers"][i],"visible":True}]},[images[i]]),clean["layers"][i]["attachment"],i in behind,clean["layers"][i]["motion"],clean["layers"][i].get("occlusion",{}).get("bones",[])) for i in indices]
+    attachments=[(modular.composite({**clean,"layers":[{**clean["layers"][i],"visible":True}]},[images[i]]),clean["layers"][i]["attachment"],i in behind,clean["layers"][i]["motion"],clean["layers"][i].get("occlusion",{}).get("bones",[]), [face_layers.active(clean["layers"][i]["face"],clip,fi,clean["layers"][i]["visible"]) for fi in range(32)] if clip and "face" in clean["layers"][i] and (not include_hidden or face_layers.animated(clean["layers"][i],clip)) else None) for i in indices]
     return clean,body,key,joints,valid,attachments
 
 def describe(recipe):
@@ -57,7 +64,7 @@ def describe(recipe):
     return {"body":modular.png_uri(body),"body_key":key,"joints":joints,"saved_rig":valid,"bones":list(modular.ATTACHMENTS)}
 
 def render(recipe,anim,count=8,facing="right",near="r",weapon="r",amp=1.,pad=0,overlap=1,softness=0,layer_sink=None,include_hidden=False):
-    clean,body,key,joints,valid,attachments=prepare(recipe,include_hidden)
+    clean,body,key,joints,valid,attachments=prepare(recipe,include_hidden,anim)
     if anim not in rig.CLIPS:raise ValueError("Select a standard rig animation")
     if facing not in ("left","right") or near not in ("l","r","both") or weapon not in ("l","r"):raise ValueError("Invalid rig orientation")
     count=modular.integer(count,1,32,"frame count")
@@ -68,17 +75,19 @@ def render(recipe,anim,count=8,facing="right",near="r",weapon="r",amp=1.,pad=0,o
     pixels=(body.width+2*margin)*(body.height+2*margin)
     if pixels*count>32_000_000:raise ValueError("Modular clip exceeds frame memory budget; lower size, frames or padding")
     # Each auto-partitioned layer may allocate up to ten surfaces; cap aggregate supersampled work.
-    parts=sum(1 if motion["mode"]=="weighted" else len(rig.BONES) if bone=="auto" else motion["segments"] if motion["mode"]=="spring" else 1 for _,bone,_,motion,_ in attachments)
-    occluders={b for _,_,behind,_,bones in attachments if not behind for b in bones}
+    parts=sum(1 if motion["mode"]=="weighted" else len(rig.BONES) if bone=="auto" else motion["segments"] if motion["mode"]=="spring" else 1 for _,bone,_,motion,_,_ in attachments)
+    occluders={b for _,_,behind,_,bones,_ in attachments if not behind for b in bones}
     ss=2 if clean["pixel"] else 1
     if pixels*ss*ss*(parts+len(rig.BONES)+len(occluders))>32_000_000:raise ValueError("Too many visible bone layers for this canvas; hide alternatives or reduce size")
-    if any(m["mode"]!="rigid" for _,_,_,m,_ in attachments) and pixels*ss*ss>8_000_000:
+    if any(m["mode"]!="rigid" for _,_,_,m,_,_ in attachments) and pixels*ss*ss>8_000_000:
         raise ValueError("Deformable modular canvas exceeds memory budget; reduce size or padding")
     labels=None
-    if valid and "part_strokes" in clean["rig"]:
+    reconstructed=None
+    if valid and ("part_strokes" in clean["rig"] or "semantic_binding" in clean["rig"] or "reconstructed_parts" in clean["rig"]):
         from . import artwork_parts
-        labels=artwork_parts.assign(body,joints,clean["rig"]["part_strokes"])
-        for part,bone in (("hair","head"),("clothing","torso"),("accessory","torso")):
-            labels[labels==artwork_parts.PARTS.index(part)]=rig.BONE_IDX[bone]
+        labels=artwork_parts.animation_labels(body,joints,clean["rig"])
+        if clean["rig"].get("reconstructed_parts"):
+            from . import reconstructed_parts
+            reconstructed=reconstructed_parts.patches(body,labels,clean["rig"])
     return rig.render(body,joints,[],anim,count,facing,near,weapon,amp,pad,overlap,ss,
-                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels)
+                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels,reconstructed=reconstructed)

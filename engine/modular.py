@@ -131,9 +131,16 @@ def validate(recipe):
         if l.get("occlusion") is not None:
             row["occlusion"]=occlusion_settings(l["occlusion"])
         if category=="body" and motion["mode"]=="weighted":raise ValueError("Manual two-bone weights apply to non-body layers")
+        if l.get("face") is not None:
+            from . import face_layers
+            if category=="body" or attachment!="head" or motion["mode"]!="rigid" or l.get("occlusion",{}).get("depth")!="front":raise ValueError("Facial layers must be rigid, head-bound front overlays")
+            row["face"]=face_layers.validate(l["face"])
         out.append(row);images.append(im)
     if sum(len(l["image"]) for l in out)>MAX_ENCODED:raise ValueError("Normalized PNG layers exceed 24 MB encoded budget")
     clean=dict(version=1,width=w,height=h,pixel=pixel,layers=out)
+    if recipe.get("expression_presets") is not None:
+        from . import face_layers
+        clean["expression_presets"]=face_layers.validate_presets(recipe["expression_presets"],out)
     if recipe.get("outfit_presets") is not None:clean["outfit_presets"]=ep.validate_presets(recipe["outfit_presets"])
     if recipe.get("rig") is not None:
         from . import modular_rig
