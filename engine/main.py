@@ -2029,7 +2029,7 @@ def custom_skeleton_ik(body: dict=Body(...)):
 @app.post("/api/modular/directions/capture")
 def modular_direction_capture(body: dict=Body(...)):
     from . import modular_directions
-    try:return modular_directions.capture(body.get("collection"),body.get("recipe"),body.get("preset"))
+    try:return modular_directions.capture(body.get("collection"),body.get("recipe"),body.get("preset"),body.get("view"))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
