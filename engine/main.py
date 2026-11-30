@@ -2061,6 +2061,14 @@ def modular_custom_binding(body: dict=Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/custom_skeleton/quality")
+def custom_skeleton_quality(body: dict=Body(...)):
+    from . import rig_quality
+    try:
+        size=tuple(modular.integer(body.get(k),1,1024,k) for k in ("width","height"))
+        return rig_quality.inspect(body.get("profile"),size)
+    except (ValueError,AttributeError,TypeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/custom_skeleton/pose")
 def custom_skeleton_pose(body: dict=Body(...)):
     try:
