@@ -85,12 +85,47 @@ def build_weights(profile,size,segments):
     weights/=np.maximum(weights.sum(axis=-1,keepdims=True),1e-12)
     return uv,weights,ids
 
-def deform(image,profile,matrices,segments,padding,binding=None):
-    uv,weights,ids=binding if binding is not None else build_weights(profile,image.size,segments)
+def deform_vertices(profile,uv,weights,ids,matrices,segments):
+    """Linear blend plus bounded connected-joint angular correction.
+
+    Rotation about the shared pivot avoids the chord shrinkage of linear
+    blending. Pair corrections fade with both influences, including at
+    painted boundaries. Unrelated influences retain their linear behavior.
+    """
     dst=np.zeros_like(uv)
     for i,k in enumerate(ids):
         M=matrices[k]
         dst+=(uv@M[:2,:2].T+M[:2,2])*weights[...,i,None]
+    if profile["skin"].get("automatic","distance")!="anatomy":
+        return dst
+    index={k:i for i,k in enumerate(ids)}
+    for bone in profile["bones"]:
+        k,parent=bone["id"],bone["parent"]
+        if parent is None or not bone["angle"]:continue
+        a,b=weights[...,index[parent]],weights[...,index[k]]
+        strength=4*a*b
+        if not np.any(strength>0):continue
+        t=np.divide(b,a+b,out=np.zeros_like(b),where=a+b>0)
+        pivot=segments[k][0]
+        P=matrices[parent]
+        local=(uv-pivot)@P[:2,:2].T
+        angle=np.deg2rad(bone["angle"])
+        # Use the actual signed transform rather than assuming a screen
+        # rotation convention. Both transforms share the rest pivot.
+        relative=matrices[k][:2,:2]@P[:2,:2].T
+        signed=np.arctan2(relative[1,0],relative[0,0])
+        if abs(abs(angle)-np.pi)<1e-9:
+            signed=np.copysign(np.pi,signed)
+        c,s=np.cos(t*signed),np.sin(t*signed)
+        arc=np.stack((c*local[...,0]-s*local[...,1],
+                      s*local[...,0]+c*local[...,1]),axis=-1)
+        chord=(1-t[...,None])*local+t[...,None]*(local@relative.T)
+        dst+=strength[...,None]*(arc-chord)
+    return dst
+
+def deform(image,profile,matrices,segments,padding,binding=None):
+    uv,weights,ids=binding if binding is not None else build_weights(profile,image.size,segments)
+    dst=deform_vertices(profile,uv,weights,ids,matrices,segments)
     dst+=padding
     w,h=image.size
     return softmesh.rasterize(np.asarray(image),uv,dst,(w+2*padding,h+2*padding),not profile["pixel"])
