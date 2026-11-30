@@ -59,3 +59,15 @@ def suggest(recipe):
         return [x0,y0,x1-x0,y1-y0]
     regions={"clean_face":rect(cx,cy,length*.85,length*.65),"eyebrows":rect(cx,hy+length*.15,length*.75,length*.16),"eyes":rect(cx,hy+length*.35,length*.75,length*.2),"mouth":rect(cx,hy+length*.7,length*.45,length*.18),"details":rect(cx,cy,length*.85,length*.65)}
     return {"body":modular.png_uri(body),"body_key":key,"regions":regions,"source":"saved joints" if valid else "estimated joints"}
+
+def reference(recipe,role):
+    """Use approved clean-face overlays as expression context, never modify body."""
+    clean,body,key,_,_,_=modular_rig.prepare(recipe)
+    if role=="clean_face":return body
+    clean,images=modular.validate(recipe)
+    result=body.copy()
+    for l,im in zip(clean["layers"],images):
+        if l.get("face",{}).get("role")=="clean_face" and l["visible"] and l["opacity"]:
+            patch=modular.composite({**clean,"layers":[l]},[im])
+            result=Image.alpha_composite(result,patch)
+    return result

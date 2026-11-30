@@ -2196,9 +2196,10 @@ def modular_face_generate(body:dict=Body(...)):
     from .custom_skeleton import number
     try:
         clean,source,key,_,_,_=modular_rig.prepare(body.get("recipe"))
-        mask=F.region_mask(source,body.get("region"))
         role=body.get("role")
         if role not in ("clean_face",*F.ROLES,"details"):raise ValueError("Choose a facial role")
+        mask=F.region_mask(source,body.get("region"))
+        source=F.reference(body.get("recipe"),role)
         prompt=body.get("prompt","");negative=body.get("negative","")
         if not isinstance(prompt,str) or not isinstance(negative,str) or max(len(prompt),len(negative))>1800:raise ValueError("Invalid expression prompt")
         if role!="clean_face" and not prompt.strip():raise ValueError("Describe the desired expression")

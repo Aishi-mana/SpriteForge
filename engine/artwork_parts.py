@@ -174,6 +174,18 @@ def reconstruction_inputs(recipe,strokes,part,region,detected=None,confidence=0.
     rw=modular.integer(region[2],1,w-x,"width");rh=modular.integer(region[3],1,h-y,"height")
     mask=np.zeros((h,w),bool);mask[y:y+rh,x:x+rw]=True
     mask &= ~occupied
+    # Rig bone reconstruction must match the acceptance silhouette and saved
+    # animation label mapping, including embedded hair/clothing labels.
+    if valid and part in rig.BONE_NAMES:
+        clean,_,_,_,_,_=modular_rig.prepare(recipe)
+        saved=animation_labels(body,joints,clean["rig"])
+        reviewed=labels.copy()
+        for name,bone in (("hair","head"),("clothing","torso"),("accessory","torso")):
+            reviewed[reviewed==PARTS.index(name)]=rig.BONE_IDX[bone]
+        if not np.array_equal(saved,reviewed):raise ValueError("Bind reviewed parts to saved joints before reconstructing")
+        visible=part_image(body,saved,part)
+        occupied=np.asarray(visible)[...,3]>0
+        mask &= ~occupied & (np.asarray(body)[...,3]>0)
     if not mask.any() or mask.mean()>.25:raise ValueError("Choose missing pixels covering at most 25% of canvas")
     # Explicitly fill only the user-approved region; visible part pixels are never editable.
     return visible,mask,pixel,key
