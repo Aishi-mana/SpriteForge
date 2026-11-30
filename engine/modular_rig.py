@@ -26,6 +26,9 @@ def validate_profile(profile):
         for s in strokes:
             if not isinstance(s,list) or len(s)!=4 or s[0] not in allowed:raise ValueError("Invalid binding stroke")
             result["part_strokes"].append([s[0],modular.integer(s[1],0,1023,"x"),modular.integer(s[2],0,1023,"y"),modular.integer(s[3],1,128,"radius")])
+    if "semantic_binding" in profile:
+        from . import artwork_parts
+        result["semantic_binding"]=artwork_parts.validate_semantic_binding(profile["semantic_binding"])
     return result
 
 def prepare(recipe,include_hidden=False):
@@ -75,10 +78,8 @@ def render(recipe,anim,count=8,facing="right",near="r",weapon="r",amp=1.,pad=0,o
     if any(m["mode"]!="rigid" for _,_,_,m,_ in attachments) and pixels*ss*ss>8_000_000:
         raise ValueError("Deformable modular canvas exceeds memory budget; reduce size or padding")
     labels=None
-    if valid and "part_strokes" in clean["rig"]:
+    if valid and ("part_strokes" in clean["rig"] or "semantic_binding" in clean["rig"]):
         from . import artwork_parts
-        labels=artwork_parts.assign(body,joints,clean["rig"]["part_strokes"])
-        for part,bone in (("hair","head"),("clothing","torso"),("accessory","torso")):
-            labels[labels==artwork_parts.PARTS.index(part)]=rig.BONE_IDX[bone]
+        labels=artwork_parts.animation_labels(body,joints,clean["rig"])
     return rig.render(body,joints,[],anim,count,facing,near,weapon,amp,pad,overlap,ss,
                       softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels)
