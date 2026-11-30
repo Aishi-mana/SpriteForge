@@ -194,5 +194,5 @@ Actual AI artwork is the default; procedural mannequins are optional guides. Pre
 - 68C — AI-assisted body-part separation and hidden-region reconstruction (merged; CPU passed; geometric masks plus reviewed SDXL inpainting).
 - 68D — Joint fitting and binding for AI-generated artwork (merged; CPU passed).
 - 68E — Character-consistent modular asset generation (merged; CPU passed).
-- 68F — Advanced custom rig and directional compatibility for AI artwork (feature branch; CPU pending).
-- 68G — Simplified end-to-end workflow and desktop/GPU validation.
+- 68F — Advanced custom rig and directional compatibility for AI artwork (merged; CPU passed).
+- 68G — Simplified end-to-end workflow (feature branch; CPU pending); desktop/GPU acceptance pending.
