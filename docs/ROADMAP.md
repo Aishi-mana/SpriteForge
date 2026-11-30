@@ -225,3 +225,6 @@ Actual AI artwork is the default; procedural mannequins are optional guides. Pre
 
 
 69B-3D (2026-11-30 PHT) — PRs #216 and #217 passed CPU validation and merged. Added joint-estimated facial rectangles, parser-derived feature bounds, draggable region preview, expression preset selector, opt-in facial ordering and clickable visibility timeline. Added bounds regression. Actual model quality, desktop GPU acceptance, and shared Asset Library facial preset integration remain outstanding; no real model tests performed.
+
+
+69C foundation (2026-11-30 PHT) — PR #212 closed as superseded by #213; #218 CPU passed and merged. Added explicit approval and persistent additive bone reconstruction patches, standard/custom rig integration and regression. Restricted to original silhouette; standard soft joints unsupported with patches. Automatic hidden-region detection, seam quality, facial integration and real GPU acceptance remain pending.

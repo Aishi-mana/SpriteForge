@@ -114,7 +114,8 @@ def prepare(image,profile):
         from . import artwork_parts
         joints=clean["rig"]["joints"]
         labels=artwork_parts.animation_labels(body,joints,clean["rig"])
-        body_parts={name:artwork_parts.part_image(body,labels,name) for name in rig.BONE_NAMES}
+        from . import reconstructed_parts
+        body_parts=reconstructed_parts.complete(body,labels,clean["rig"])
     order=modular.layer_order(clean["layers"],[i for i in range(len(images)) if i!=idx],idx)
     behind=[];front=[]
     for i in order:

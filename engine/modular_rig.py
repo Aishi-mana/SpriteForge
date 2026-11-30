@@ -29,6 +29,9 @@ def validate_profile(profile):
     if "semantic_binding" in profile:
         from . import artwork_parts
         result["semantic_binding"]=artwork_parts.validate_semantic_binding(profile["semantic_binding"])
+    if "reconstructed_parts" in profile:
+        from . import reconstructed_parts
+        result["reconstructed_parts"]=reconstructed_parts.validate(profile["reconstructed_parts"])
     return result
 
 def prepare(recipe,include_hidden=False,clip=None):
@@ -79,8 +82,12 @@ def render(recipe,anim,count=8,facing="right",near="r",weapon="r",amp=1.,pad=0,o
     if any(m["mode"]!="rigid" for _,_,_,m,_,_ in attachments) and pixels*ss*ss>8_000_000:
         raise ValueError("Deformable modular canvas exceeds memory budget; reduce size or padding")
     labels=None
-    if valid and ("part_strokes" in clean["rig"] or "semantic_binding" in clean["rig"]):
+    reconstructed=None
+    if valid and ("part_strokes" in clean["rig"] or "semantic_binding" in clean["rig"] or "reconstructed_parts" in clean["rig"]):
         from . import artwork_parts
         labels=artwork_parts.animation_labels(body,joints,clean["rig"])
+        if clean["rig"].get("reconstructed_parts"):
+            from . import reconstructed_parts
+            reconstructed=reconstructed_parts.patches(body,labels,clean["rig"])
     return rig.render(body,joints,[],anim,count,facing,near,weapon,amp,pad,overlap,ss,
-                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels)
+                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels,reconstructed=reconstructed)
