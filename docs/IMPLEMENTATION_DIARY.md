@@ -1496,3 +1496,6 @@ PR #215 CPU run 46345596872 succeeded; merged bf28cb7. Added face parser class m
 
 
 69E-2 (2026-12-01 PHT) — Added bounded English instruction interpretation for idle/walk/run/wave, speed and intensity modifiers, mirrored canvas-side waves and upper-body scope. Unsupported words reported, conflicting instructions and known unsupported combinations rejected. Custom Rig presents interpreted settings for review before generating. Regression added. Stacked on #230 while CPU validation pending. Rule-based, not an LLM; no arbitrary actions, physical gait/IK, or visual acceptance yet.
+
+
+69E-3 (2026-12-01 02:06 PHT) — #231 CPU passed and merged. Added optional in-place walk/run IK ankle trajectories, alternating scheduled stance locks, normalized targets, stride controls and editable contact keys. Generated leg IK replaces previous chains after confirmation; competing rotation tracks removed. Legacy procedural option retained. Regression covers finite solve, reachable stance, stride and source preservation. CPU validation pending. Synthetic contacts are not measured from artwork; ankle locks do not guarantee sole contact, realistic gait, root translation or visual loop quality. Desktop acceptance remains open.
