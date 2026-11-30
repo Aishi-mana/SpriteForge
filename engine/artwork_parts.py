@@ -104,7 +104,7 @@ def semantic_labels(body, joints, detected, confidence=0.65):
     alpha=np.asarray(body)[...,3]>0
     if body.width*body.height>1_048_576:raise ValueError("Canvas too large")
     labels=rig.assign_parts(body,joints,hd=True)
-    accepted=alpha & (scores>=int(round(confidence*255)))
+    accepted=alpha & (scores>0) & (scores>=int(round(confidence*255)))
     lookup=np.array([PARTS.index(p) for p in palette],dtype=labels.dtype)
     labels[accepted]=lookup[ids[accepted]]
     return labels, int(accepted.sum()), int(alpha.sum()), model
