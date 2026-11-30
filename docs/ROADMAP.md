@@ -203,7 +203,7 @@ Actual AI artwork is the default; procedural mannequins are optional guides. Pre
 68A–G implementation merged; desktop/GPU acceptance pending.
 
 - 69A — Desktop acceptance and modular workflow fixes (feature branch; CPU pending, desktop NOT RUN).
-- 69B — Semantic segmentation interchange (experimental; opt-in external label masks, confidence fallback, manual corrections; **automatic model inference not yet implemented**). [Phase note](phases/PHASE69B.md). Facial layers (eyebrows, eyes, mouth) and animation expressions remain planned.
+- 69B — Semantic segmentation interchange (experimental; opt-in external label masks, confidence fallback, manual corrections; local automatic inference implemented, real checkpoint acceptance pending). [Phase note](phases/PHASE69B.md). Facial layers (eyebrows, eyes, mouth) and animation expressions remain planned.
 - 69C — Hidden-region reconstruction and automatic cutout integration.
 - 69D — Advanced body deformation and seamless joints.
 - 69E — Character identity and art-style consistency.
