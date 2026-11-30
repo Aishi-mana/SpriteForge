@@ -2157,14 +2157,39 @@ def modular_variants_export(body: dict = Body(...)):
 @app.post("/api/modular/artwork_parts/preview")
 def artwork_parts_preview(body: dict=Body(...)):
     from . import artwork_parts as P
-    try:return P.preview(body.get("recipe"),body.get("strokes"),body.get("part","torso"))
+    try:return P.preview(body.get("recipe"),body.get("strokes"),body.get("part","torso"),body.get("detected"),body.get("confidence",0.65))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
+@app.get("/api/modular/semantic_models")
+def modular_semantic_models():
+    from . import semantic_parts
+    return semantic_parts.readiness(cfg()["models_dir"])
+
+
+@app.post("/api/modular/semantic_infer")
+def modular_semantic_infer(body:dict=Body(...)):
+    from . import semantic_parts
+    try:return semantic_parts.infer(body.get("recipe"),cfg()["models_dir"],body.get("model"),body.get("device","cpu"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except (RuntimeError,OSError,ImportError) as e:raise HTTPException(503,str(e))
+
+
+@app.post("/api/modular/artwork_parts/semantic_preview")
+def artwork_parts_semantic_preview(body: dict=Body(...)):
+    from . import artwork_parts as P
+    try:
+        return P.semantic_preview(body.get("recipe"),body.get("detected"),
+                                  body.get("strokes"),body.get("part","torso"),
+                                  body.get("confidence",0.65))
+    except (ValueError,TypeError,AttributeError) as e:
+        raise HTTPException(400,str(e))
 
 
 @app.post("/api/modular/artwork_parts/export")
 def artwork_parts_export(body: dict=Body(...)):
     from . import artwork_parts as P
-    try:return StreamingResponse(io.BytesIO(P.bundle(body.get("recipe"),body.get("strokes"))),media_type="application/zip",headers={"Content-Disposition":'attachment; filename="artwork_parts.zip"'})
+    try:return StreamingResponse(io.BytesIO(P.bundle(body.get("recipe"),body.get("strokes"),body.get("detected"),body.get("confidence",0.65))),media_type="application/zip",headers={"Content-Disposition":'attachment; filename="artwork_parts.zip"'})
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
@@ -2173,7 +2198,7 @@ def artwork_parts_reconstruct(body: dict=Body(...)):
     from . import artwork_parts as P
     from .custom_skeleton import number
     try:
-        visible,mask,pixel,key=P.reconstruction_inputs(body.get("recipe"),body.get("strokes"),body.get("part"),body.get("region"))
+        visible,mask,pixel,key=P.reconstruction_inputs(body.get("recipe"),body.get("strokes"),body.get("part"),body.get("region"),body.get("detected"),body.get("confidence",0.65))
         ckpt,lora_dir=_paths(body.get("checkpoint"))
         model=mf.describe(ckpt)
         if model["family"]!="sdxl" or model.get("backend"):raise ValueError("Choose an SDXL inpainting-compatible checkpoint")
