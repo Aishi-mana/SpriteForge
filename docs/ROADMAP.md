@@ -249,3 +249,6 @@ Actual AI artwork is the default; procedural mannequins are optional guides. Pre
 
 
 69D-4 (2026-11-30 PHT) — #225 CPU passed and merged. Added bounded signed-triangle backtracking for anatomy corrections and source-textured half-angle joint underlays behind registered reconstructed body cutouts. Tests cover unsafe correction, safe translation, patch bounds, missing neighbors and rest. Existing baseline folds, connector-only shoulder/hip rotations, attachment/occlusion synchronization and desktop visual acceptance remain outstanding. CPU validation pending.
+
+
+69D-5 (2026-11-30 PHT) — #226 CPU passed and merged. Added tagged source-textured underlays for active connector hinges and reused rendered seam pixels in selective equipment occlusion, including hand/foot grouping. Retained existing attachment, facial and spring transforms and snapshot format. Regression covers connector rotation, selective occlusion and rest. CPU validation pending; garment mesh/body shape synchronization, visual attachment stability and desktop acceptance remain outstanding.
