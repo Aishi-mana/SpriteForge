@@ -31,6 +31,30 @@ def build_weights(profile,size,segments):
         keep=np.zeros_like(base,dtype=bool)
         np.put_along_axis(keep,nearest,True,axis=-1)
         base[~keep]=0
+    if settings.get("automatic","distance")=="anatomy":
+        # The nearest bone owns each mesh vertex. Only its direct parent
+        # and children can share automatic influence; unrelated branches
+        # cannot pull a crossing limb toward themselves.
+        nearest=np.argmin(d,axis=-1)
+        allowed=np.eye(len(ids),dtype=bool)
+        for bone in profile["bones"]:
+            parent=bone["parent"]
+            if parent is not None:
+                i,j=ids.index(bone["id"]),ids.index(parent)
+                allowed[i,j]=allowed[j,i]=True
+        base[~allowed[nearest]]=0
+        # Avoid spreading weights far along long bones: influence is
+        # localized around the shared endpoint, with smooth falloff.
+        for i,bone in enumerate(profile["bones"]):
+            parent=bone["parent"]
+            if parent is None:continue
+            j=ids.index(parent)
+            pivot=segments[bone["id"]][0]
+            distance=np.linalg.norm(uv-pivot,axis=-1)
+            fade=np.clip(1-distance/(radius*2),0,1)
+            fade=fade*fade*(3-2*fade)
+            base[...,i]*=np.where(nearest==j,fade,1)
+            base[...,j]*=np.where(nearest==i,fade,1)
     base/=base.sum(axis=-1,keepdims=True)
     weights=base.copy()
     w,h=size

@@ -1472,3 +1472,6 @@ PR #215 CPU run 46345596872 succeeded; merged bf28cb7. Added face parser class m
 
 
 69D foundation (2026-11-30 PHT) — #222 CPU passed and merged. Added optional bounded silhouette/semantic-assisted joint refinement, per-joint review report and Modular refine button; explicit confirmation before changing saved joints invalidates reviewed masks and reconstruction. Existing soft skinning consumes fitted geometry. Regression added. Learned pose estimation, new automatic skin weights, attachment alignment and real desktop/GPU quality acceptance remain pending.
+
+
+69D-2 (2026-11-30 PHT) — #223 CPU passed and merged. Added opt-in hierarchy-limited automatic weights for free custom weighted skeletons, smooth shared-pivot falloff, existing heatmap/paint integration and normalized-weight regression. Legacy distance method remains default. Registered Modular cutout snapshots retain their existing binding; semantic-aware per-pixel weights, reconstructed modular mesh integration and visual desktop acceptance remain outstanding.
