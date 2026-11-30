@@ -2050,6 +2050,7 @@ async function cq69Inspect(){
   status.textContent=d.binding+' binding · '+d.joints.length+' flagged bones'+(m?' · '+m.inverted+' inverted, '+m.collapsed+' collapsed, '+m.compressed+' compressed, '+m.stretched+' stretched / '+m.triangles+' triangles (includes transparent cells)':' · no weighted-body triangle metrics')+'. Review visually before export.';
   const labels={short_bone:'Short bone',extreme_rotation:'Extreme rotation',outside_source_canvas:'Outside source canvas (may be intentional)'};
   for(const j of d.joints){const b=document.createElement('button');b.className='sec';b.textContent=(CS.profile.bones.find(v=>v.id===j.bone)?.name||j.bone)+': '+j.flags.map(f=>labels[f]||f).join(', ');b.onclick=()=>{CS.selected=j.bone;csRefresh(false)};rows.appendChild(b)}
+  for(const a of d.attachments||[]){const line=document.createElement('div');line.className='mut';line.textContent=a.layer+': '+a.flags.map(f=>({unknown_attachment:'Unknown attachment',unknown_weight_bone:'Unknown weighted bone',linear_blend_pair:'Nonconnected pair — legacy linear blend'}[f]||f)).join(', ');rows.appendChild(line)}
   csDraw();csDrawPose();
  }catch(e){if(rev===CS.revision&&epoch===CS.epoch)status.textContent='Inspection failed: '+e.message}
  finally{button.disabled=false}
