@@ -2228,6 +2228,13 @@ def artwork_parts_semantic_preview(body: dict=Body(...)):
         raise HTTPException(400,str(e))
 
 
+@app.post("/api/modular/artwork_parts/export_complete")
+def artwork_parts_export_complete(body:dict=Body(...)):
+    from . import reconstructed_parts
+    try:return StreamingResponse(io.BytesIO(reconstructed_parts.bundle(body.get("recipe"))),media_type="application/zip",headers={"Content-Disposition":'attachment; filename="complete_cutouts.zip"'})
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/modular/artwork_parts/export")
 def artwork_parts_export(body: dict=Body(...)):
     from . import artwork_parts as P

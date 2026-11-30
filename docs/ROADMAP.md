@@ -231,3 +231,6 @@ Actual AI artwork is the default; procedural mannequins are optional guides. Pre
 
 
 69C-2 (2026-11-30 PHT) — Joint proximity overlap hints, cumulative hidden patches, optional inward alpha feather and hybrid soft/rigid rendering. Reconstructed limb pairs stay rigid; suggestions are geometric, not neural occlusion detection. Regression added. Facial base integration, true soft skinning of reconstructed patches, and desktop/model quality acceptance outstanding.
+
+
+69C-3 (2026-11-30 PHT) — #219/#220 CPU passed and merged. Added complete cutout ZIP endpoint with visible/inferred/complete bone PNGs, facial assets, expressions and editable recipe; separate hidden texture soft-mesh underlays for standard animation. Regression added. UI export control blocked by empty connector response for large UI file. Actual soft deformation quality, hidden areas beneath equipment, desktop/GPU validation remain outstanding.
