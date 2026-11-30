@@ -1428,3 +1428,8 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 68G — Guided production and acceptance (2026-11-30 PHT)
 
 68F PR #209 corrected CPU run 46334271691 passed; squash merged 009d79e. 68G moved guide before technical panels, added recommended-next navigation, explicit body-mask, complete hairstyle/outfit and game-export shortcuts, updated stale template-only instructions, and collapsed optional batch and game settings (119f68f, 1ab634e). Regression 06e4937; acceptance checklist 7b3fe3c. CPU pending PR; actual desktop/GPU/native acceptance not performed. No manual CI dispatch. Geometric separation and reference-guided consistency limitations remain.
+
+
+### Phase 69A — Workflow acceptance and fixes (2026-11-30 PHT)
+
+68G PR #210 CPU run 46335110271 passed; squash merged f1b41f0. 69A code audit fixed stale part preview and recipe invalidation, request-time selector locking, candidate selection guards and binding-clear readiness (6a62526); Node regression a6445de and desktop acceptance record 1b9cc5a. No actual desktop/GPU observations yet; CPU pending PR, no manual dispatch.
