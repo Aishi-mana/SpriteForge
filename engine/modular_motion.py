@@ -83,3 +83,64 @@ def interpret(prompt):
             "intensity":.35 if gentle else 1.65 if strong else 1.,
             "side":"left" if "left" in words else "right","scope":"upper" if upper else "all",
             "warnings":["Uninterpreted: "+", ".join(ignored)] if ignored else []}
+
+
+def locomotion(profile,size,kind="walk",count=12,fps=12,intensity=1,stride=1):
+    """Generate in-place ankle trajectories and scheduled stance locks.
+
+    Contacts are synthetic gait phases, not detected from rendered pixels.
+    All targets are normalized canvas coordinates; geometry is never edited.
+    """
+    import numpy as np
+    from . import custom_ik
+    if kind not in ("walk","run"):raise ValueError("Choose walk or run for IK locomotion")
+    w,h=(modular.integer(v,1,1024,"canvas dimension") for v in size)
+    stride=custom_skeleton.number(stride,.25,1.5,"stride")
+    p=custom_skeleton.validate(profile)
+    clip=generate(p,kind,count,fps,intensity)
+    count=clip["count"]
+    if count<8:raise ValueError("IK locomotion needs at least eight frames")
+    by={b["id"]:b for b in p["bones"]}
+    mat,seg=custom_skeleton.transforms(p,(w,h))
+    chains=[]
+    for side,offset in (("l",0),("r",count//2)):
+        upper=next(k for k in ROLES[side+"_leg"] if k in by)
+        end=next(k for k in ROLES[side+"_knee"] if k in by)
+        if by[end]["parent"]!=upper:raise ValueError("Locomotion requires connected thigh and shin")
+        a,j=seg[upper];_,z=seg[end]
+        length=float(np.linalg.norm(j-a)+np.linalg.norm(z-j))
+        origin=custom_ik.apply(mat[upper],a)
+        ankle=custom_ik.apply(mat[end],z)
+        reach=length*.96
+        ground=min(float(ankle[1]),float(origin[1]+reach*.92))
+        ground=max(float(origin[1]+length*.45),ground)
+        # Keep stance targets inside the reachable circle even for straight legs.
+        span=math.sqrt(max(0,reach**2-(ground-origin[1])**2))
+        amplitude=min(length*(.14 if kind=="walk" else .23)*stride*intensity,span*.65)
+        center=float(np.clip(ankle[0],origin[0]-span+amplitude,origin[0]+span-amplitude))
+        stance=max(1,int(count*(.55 if kind=="walk" else .38)))
+        contact=np.array([center-amplitude,ground])
+        keys=[];locked=[]
+        for i in range(count):
+            phase=(i+offset)%count
+            if phase<stance:
+                xy=contact.copy();locked.append(i)
+            else:
+                t=(phase-stance+1)/(count-stance+1)
+                xy=np.array([contact[0]+2*amplitude*math.sin(math.pi*t),
+                             ground-length*(.12 if kind=="walk" else .21)*math.sin(math.pi*t)*min(intensity,1.5)])
+            xy=np.clip(xy/[w,h],-.5,1.5)
+            keys.append({"frame":i,"target":xy.tolist(),"curve":"linear"})
+        locks=[]
+        for i in locked:
+            if locks and locks[-1]["end"]==i-1:locks[-1]["end"]=i
+            else:locks.append({"start":i,"end":i,"target":keys[i]["target"]})
+        # Preserve the rest knee bend direction when discernible.
+        cross=float((j-a)[0]*(z-j)[1]-(j-a)[1]*(z-j)[0])
+        bend=1 if cross>=0 else -1
+        chains.append({"end":end,"enabled":True,"target":keys[0]["target"],"bend":bend,
+                       "strength":1,"min_bend":0,"max_bend":170,"keys":keys,"locks":locks})
+        # IK is the sole controller of the generated leg rotations.
+        clip["tracks"].pop(upper,None);clip["tracks"].pop(end,None)
+    chains=custom_ik.validate(chains,p["bones"],count)
+    return {"timeline":clip,"ik":chains}
