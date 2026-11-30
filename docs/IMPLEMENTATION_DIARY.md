@@ -1423,3 +1423,8 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 68E PR #208 CPU run 46332799635 passed; squash merged a59329a. 68F fitted connected geometry and reviewed cutout snapshot (46ed1d3), custom profile validation (641e125), artwork directional collection/retarget (c84bea6, a9e93b1), UI (bbebe80), refresh guard (34b457f), regression (4d2783d). Separate artwork views required; rigid visible cutouts, no inferred hidden PNG integration or learned pose detection. Local full-suite and actual desktop/GPU not executed; automatic CPU pending PR. No manual dispatch.
 
 68F PR #209 CPU run 46333584043 failed on Windows and Linux in test_phase68f_artwork: body_binding.deform assumed procedural-only hand/foot surfaces. Skip absent surfaces for artwork whose hands/feet remain part of forearm/shin; legacy complete template parts unchanged. Automatic revalidation pending.
+
+
+### Phase 68G — Guided production and acceptance (2026-11-30 PHT)
+
+68F PR #209 corrected CPU run 46334271691 passed; squash merged 009d79e. 68G moved guide before technical panels, added recommended-next navigation, explicit body-mask, complete hairstyle/outfit and game-export shortcuts, updated stale template-only instructions, and collapsed optional batch and game settings (119f68f, 1ab634e). Regression 06e4937; acceptance checklist 7b3fe3c. CPU pending PR; actual desktop/GPU/native acceptance not performed. No manual CI dispatch. Geometric separation and reference-guided consistency limitations remain.
