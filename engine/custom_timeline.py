@@ -66,7 +66,8 @@ def render(image,profile,padding=32,preview=True,frame=None,include_bones=False)
     profile=cs.validate(profile)
     if "timeline" not in profile:raise ValueError("Create a custom animation timeline first")
     clip=profile["timeline"]
-    if not clip["tracks"] and not any(c["enabled"] and (c["keys"] or c["locks"]) for c in profile.get("ik",[])):
+    facial=any(l.get("face",{}).get("keys",{}).get("custom") for l in profile.get("modular_recipe",{}).get("layers",[]))
+    if not facial and not clip["tracks"] and not any(c["enabled"] and (c["keys"] or c["locks"]) for c in profile.get("ik",[])):
         raise ValueError("Add at least one bone or IK keyframe, or foot lock")
     im=modular.decode(image)
     pad=modular.integer(padding,0,256,"padding")
