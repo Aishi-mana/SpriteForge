@@ -139,3 +139,6 @@ Save reviewed outfit variants and baked standard rig previews directly to the Un
 ### AI-first Modular (Phase 68A)
 
 Generate an actual AI character directly in Modular using the shared Create model settings, or select Use as Modular base on a Create result. Review and accept a candidate before adding a body. The procedural mannequin remains an optional guide. [Workflow and limits](docs/phases/PHASE68A.md).
+
+
+Phase 68B adds Prepare Modular reference, non-destructive artwork cleanup and framing, and reference-assisted generation using the existing compatible model queue. [Workflow](docs/phases/PHASE68B.md).
