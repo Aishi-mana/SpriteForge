@@ -2175,6 +2175,41 @@ def modular_semantic_infer(body:dict=Body(...)):
     except (RuntimeError,OSError,ImportError) as e:raise HTTPException(503,str(e))
 
 
+@app.post("/api/modular/face_parse")
+def modular_face_parse(body:dict=Body(...)):
+    from . import semantic_parts
+    try:return semantic_parts.infer(body.get("recipe"),cfg()["models_dir"],body.get("model"),body.get("device","cpu"),face=True)
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except (RuntimeError,OSError,ImportError) as e:raise HTTPException(503,str(e))
+
+
+@app.post("/api/modular/face_generate")
+def modular_face_generate(body:dict=Body(...)):
+    from . import face_generation as F,modular_rig
+    from .custom_skeleton import number
+    try:
+        clean,source,key,_,_,_=modular_rig.prepare(body.get("recipe"))
+        mask=F.region_mask(source,body.get("region"))
+        role=body.get("role")
+        if role not in ("clean_face",*F.ROLES,"details"):raise ValueError("Choose a facial role")
+        prompt=body.get("prompt","");negative=body.get("negative","")
+        if not isinstance(prompt,str) or not isinstance(negative,str) or max(len(prompt),len(negative))>1800:raise ValueError("Invalid expression prompt")
+        if role!="clean_face" and not prompt.strip():raise ValueError("Describe the desired expression")
+        ckpt,lora_dir=_paths(body.get("checkpoint"))
+        model=mf.describe(ckpt)
+        if model["family"]!="sdxl" or model.get("backend"):raise ValueError("Choose an SDXL inpainting-compatible checkpoint")
+        lora=body.get("lora","")
+        if not isinstance(lora,str):raise ValueError("Invalid LoRA")
+        mf.check_lora(ckpt,lora_dir,lora)
+        gen.set_sampler(body.get("sampler","euler_a"))
+        instruction="blank natural facial skin, remove eyes eyebrows and mouth within mask" if role=="clean_face" else "same character "+role+", "+prompt
+        out,info=F.candidate(source,mask,clean["pixel"],gen.inpaint,ckpt,lora,number(body.get("lora_weight",1),0,2,"LoRA weight"),lora_dir,
+            "preserve character identity, pose, colors and linework; "+instruction,negative,number(body.get("strength",.55),.15,.75,"strength"),20,5,modular.integer(body.get("seed",0),0,2**31-1,"seed"),768,art_style="pixel" if clean["pixel"] else "custom")
+        return {"sprite":modular.png_uri(out),"body_key":key,"role":role,"info":info}
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except RuntimeError as e:raise HTTPException(503,str(e))
+
+
 @app.post("/api/modular/artwork_parts/semantic_preview")
 def artwork_parts_semantic_preview(body: dict=Body(...)):
     from . import artwork_parts as P
