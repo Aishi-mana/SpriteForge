@@ -349,7 +349,7 @@ def _custom_pose(keys, t, rest, pad, ss):
 
 
 def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", near="r", weapon="r", amp=1.0,
-           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None):
+           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None,reconstructed=None):
     sprite = sprite.convert("RGBA")
     W0, H0 = sprite.size
     if max(W0,H0)>1024 or not 1<=frames<=64 or not 0<=pad<=200 or not 1<=ss<=4 or not 0<=overlap<=12:
@@ -402,6 +402,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             near_pivot = (gx + .5 - jx) ** 2 + (gy + .5 - jy) ** 2 <= rad ** 2
             m = m | (ndi.binary_dilation(m, iterations=overlap) & opaque & ~secmask & near_pivot)
         masks[i] = m
+    if reconstructed and softness:raise ValueError("Reconstructed cutouts currently require rigid joints; set softness to zero")
     if softness:
         if CW * CH * ss * ss > 16_000_000:
             raise ValueError("Soft mesh canvas exceeds memory budget; reduce padding or size")
@@ -417,6 +418,10 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         key = ("b",i)
         if key not in meshes and key not in mesh_children:
             layers[key] = layer(m)
+            if reconstructed and BONE_NAMES[i] in reconstructed:
+                patch=Image.new("RGBA",(CW,CH));patch.paste(reconstructed[BONE_NAMES[i]],(pad,pad))
+                if ss!=1:patch=patch.resize((CW*ss,CH*ss),Image.Resampling.NEAREST)
+                layers[key]=Image.alpha_composite(patch,layers[key])
     for pt in parts:
         for i in range(pt["nseg"]):
             m = pt["seg"] == i
