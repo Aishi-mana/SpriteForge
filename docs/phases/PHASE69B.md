@@ -18,3 +18,6 @@
 
 ## Verification
 Added `tests/test_phase69b_semantic.py` to check confidence fallback, user corrections, pixel conservation, provenance and invalid input rejection. Run locally with `python tests/test_phase69b_semantic.py` and existing artwork-part regression tests. Runtime validation not performed through GitHub connector.
+
+## Continuation — local automatic inference
+Install a compatible Transformers semantic-segmentation human-parsing checkpoint in `<configured models directory>/semantic_segmentation/<model name>/` with config.json, preprocessor_config.json and model.safetensors. No automatic download or remote code execution. In Modular > Separate AI artwork into body parts, refresh models, choose CPU or CUDA and click AI separate body parts. The checkpoint's recognized class labels are mapped to existing part IDs; unknown classes use joint estimates. Model inference is implemented but not verified with real weights. Face maps to head; individual facial features, persistent semantic binding and fine limb labels are not delivered. CPU default minimizes VRAM contention. Tests cover mapping/readiness, not real inference.
