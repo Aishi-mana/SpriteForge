@@ -2175,6 +2175,13 @@ def modular_semantic_infer(body:dict=Body(...)):
     except (RuntimeError,OSError,ImportError) as e:raise HTTPException(503,str(e))
 
 
+@app.post("/api/modular/face_suggest")
+def modular_face_suggest(body:dict=Body(...)):
+    from . import face_generation
+    try:return face_generation.suggest(body.get("recipe"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/modular/face_parse")
 def modular_face_parse(body:dict=Body(...)):
     from . import semantic_parts
