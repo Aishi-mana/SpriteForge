@@ -14,11 +14,57 @@ def _body(clean,images):
     i=ids[0]
     return i,modular.composite({**clean,"layers":[rows[i]]},[images[i]])
 
-def validate_snapshot(recipe,template):
+def artwork_geometry(clean,body):
+    """Connected humanoid topology from the fitted artwork joints."""
+    from . import modular_rig
+    _,_,key,j,valid,_=modular_rig.prepare(clean)
+    if not valid:raise ValueError("Fit and save body joints before binding AI artwork")
+    w,h=body.size
+    def norm(p):return [max(0,min(1,p[0]/w)),max(0,min(1,p[1]/h))]
+    def mid(a,b):return [(x+y)/2 for x,y in zip(j[a],j[b])]
+    bones=[]
+    def add(name,parent,p):
+        tail=norm(p)
+        head=root if parent is None else next(b["tail"] for b in bones if b["id"]==parent)
+        if np.linalg.norm(np.asarray(tail)-head)<.001:raise ValueError("Coincident fitted joints: adjust "+name+" in Modular")
+        bones.append(dict(id=name,name=name.replace("_"," ").title(),parent=parent,tail=tail,angle=0))
+    pelvis=j["pelvis"]
+    root=norm([pelvis[0],min(h,pelvis[1]+max(2,h*.03))])
+    if root==norm(pelvis):root=norm([pelvis[0],max(0,pelvis[1]-max(2,h*.03))])
+    add("pelvis",None,pelvis)
+    add("torso","pelvis",mid("l_shoulder","r_shoulder"))
+    add("neck","torso",j["neck"]);add("head","neck",j["head"])
+    for s in ("l","r"):
+        def p(n):return j[s+"_"+n]
+        def tip(a,b):
+            a,b=np.asarray(a),np.asarray(b);d=b-a
+            if np.linalg.norm(d)<.001:raise ValueError("Coincident limb joints")
+            t=b+d/np.linalg.norm(d)*max(2,h*.025)
+            return [min(w,max(0,t[0])),min(h,max(0,t[1]))]
+        add(s+"_shoulder","torso",p("shoulder"))
+        add(s+"_arm_u",s+"_shoulder",p("elbow"))
+        add(s+"_arm_l",s+"_arm_u",p("wrist"))
+        add(s+"_hand",s+"_arm_l",tip(p("elbow"),p("wrist")))
+        add(s+"_hip","pelvis",p("hip"))
+        add(s+"_leg_u",s+"_hip",p("knee"))
+        add(s+"_leg_l",s+"_leg_u",p("ankle"))
+        add(s+"_foot",s+"_leg_l",tip(p("knee"),p("ankle")))
+    return dict(version=1,root_head=root,pixel=clean["pixel"],bones=bones)
+
+def signature(p):
+    return (p["root_head"],p["pixel"],{b["id"]:(b["parent"],b["tail"]) for b in p["bones"]})
+
+def validate_snapshot(recipe,template=None,profile=None):
     clean,images=modular.validate(recipe)
     if any(not l["visible"] or not l["opacity"] for l in clean["layers"]):
         raise ValueError("Custom modular snapshot must contain only active layers")
     i,body=_body(clean,images)
+    if template is None:
+        expected=artwork_geometry(clean,body)
+        if profile is not None and (signature(profile)!=signature(expected) or profile.get("skin",{}).get("mode")=="weighted"):
+            raise ValueError("Artwork snapshot rest geometry is locked; refit in Modular")
+        clean.pop("outfit_presets",None)
+        return clean
     expected=body_base.render(**template)
     if clean["pixel"]!=template["pixel"] or body.size!=expected.size or body.tobytes()!=expected.tobytes():
         raise ValueError("Active body must match the unchanged registered body template and canvas")
@@ -28,14 +74,14 @@ def validate_snapshot(recipe,template):
 def bind(recipe,template,previous=None):
     from . import custom_skeleton as cs
     template=body_base.validate_saved(template)
-    if template is None:raise ValueError("Generate or reopen an unchanged body template first")
+
     clean,_=modular.validate(recipe)
     snapshot=validate_snapshot({**clean,"layers":[l for l in clean["layers"] if l["visible"] and l["opacity"]]},template)
-    profile=body_binding.geometry(template)
+    profile=body_binding.geometry(template) if template is not None else artwork_geometry(snapshot,_body(*modular.validate(snapshot))[1])
     preserved=False
     if previous is not None:
         old=cs.validate(previous)
-        if old.get("body_template")!=template:
+        if old.get("body_template")!=template or signature(old)!=signature(profile):
             raise ValueError("Existing timeline belongs to a different registered template")
         profile={**old}
         preserved=True
@@ -60,10 +106,18 @@ def prepare(image,profile):
     estimate=14+sum(estimate_layer(l) for k,l in enumerate(clean["layers"]) if k!=idx)
     if body.width*body.height*estimate>32_000_000:
         raise ValueError("Custom modular attachment surfaces exceed memory budget; reduce canvas or auto-split layers")
-    body_parts=body_binding.prepare(body,profile["body_template"])
+    if profile.get("body_template") is not None:
+        body_parts=body_binding.prepare(body,profile["body_template"])
+        joints=body_base.describe(profile["body_template"])["joints"]
+    else:
+        from . import artwork_parts
+        joints=clean["rig"]["joints"]
+        labels=artwork_parts.assign(body,joints,clean["rig"].get("part_strokes",[]))
+        for part,bone in (("hair","head"),("clothing","torso"),("accessory","torso")):
+            labels[labels==artwork_parts.PARTS.index(part)]=rig.BONE_IDX[bone]
+        body_parts={name:artwork_parts.part_image(body,labels,name) for name in rig.BONE_NAMES}
     order=modular.layer_order(clean["layers"],[i for i in range(len(images)) if i!=idx],idx)
     behind=[];front=[]
-    joints=body_base.describe(profile["body_template"])["joints"]
     for i in order:
         if i==idx:continue
         row=clean["layers"][i]
