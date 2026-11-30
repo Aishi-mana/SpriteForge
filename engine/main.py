@@ -2260,6 +2260,13 @@ def artwork_parts_reconstruct(body: dict=Body(...)):
     except RuntimeError as e:raise HTTPException(500,"Reconstruction failed: "+str(e))
 
 
+@app.post("/api/modular/artwork_parts/accept_reconstruction")
+def modular_accept_reconstruction(body:dict=Body(...)):
+    from . import reconstructed_parts
+    try:return {"rig":reconstructed_parts.accept(body.get("recipe"),body.get("part"),body.get("candidate"))}
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/modular/prepare_artwork")
 def modular_prepare_artwork(body: dict = Body(...)):
     from . import modular_prepare
