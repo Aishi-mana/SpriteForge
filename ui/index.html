@@ -2269,7 +2269,7 @@ function mrPoint(e){const cv=$('mrCanvas'),r=cv.getBoundingClientRect();return [
 $('mrCanvas').onpointerdown=e=>{if(!MR.joints||MR.busy)return;const p=mrPoint(e),cv=$('mrCanvas'),sx=cv.width/MR.image.naturalWidth,sy=cv.height/MR.image.naturalHeight;let best=14;MR.drag=null;for(const n of JN){const j=MR.joints[n],d=Math.hypot(j[0]*sx-p[0],j[1]*sy-p[1]);if(d<best){best=d;MR.drag=n}}if(MR.drag)cv.setPointerCapture(e.pointerId)};
 $('mrCanvas').onpointermove=e=>{if(!MR.drag||!MR.joints)return;const p=mrPoint(e),cv=$('mrCanvas'),w=MR.image.naturalWidth,h=MR.image.naturalHeight;MR.joints[MR.drag]=[Math.max(0,Math.min(w,Math.round(p[0]*w/cv.width*2)/2)),Math.max(0,Math.min(h,Math.round(p[1]*h/cv.height*2)/2))];mrDraw();$('mrStatus').textContent='Unsaved joint edits. Press Save body rig.'};
 $('mrCanvas').onpointerup=$('mrCanvas').onpointercancel=()=>{MR.drag=null};
-function mrSave(){if(MR.busy||!MR.joints||MR.stamp!==mrBodyStamp())return;MD.recipe.rig={body_key:MR.key,joints:JSON.parse(JSON.stringify(MR.joints))};markDirty();maShow();mrStop();$('mrStatus').textContent='Body rig saved. Equipment changes preserve these joints.';mrButtons()}
+function mrSave(){if(MR.busy||!MR.joints||MR.stamp!==mrBodyStamp())return;const prior=MD.recipe.rig;if(prior?.part_strokes&&prior.body_key===MR.key&&JSON.stringify(prior.joints)!==JSON.stringify(MR.joints)&&!confirm('Changing joints clears reviewed part binding. Continue?'))return;MD.recipe.rig={body_key:MR.key,joints:JSON.parse(JSON.stringify(MR.joints)),...(prior?.body_key===MR.key&&JSON.stringify(prior.joints)===JSON.stringify(MR.joints)&&prior.part_strokes?{part_strokes:prior.part_strokes}:{})};markDirty();maShow();mrStop();$('mrStatus').textContent='Body rig saved. Equipment changes preserve these joints.';mrButtons()}
 function mrParams(recipe){return {recipe,anim:$('mrAnim').value,count:mdInt($('mrCount').value,1,32,8),fps:mdInt($('mrFps').value,1,60,10),facing:$('mrFacing').value,near:$('mrNear').value,weapon:$('mrWeapon').value,amp:Math.max(.3,Math.min(2,+$('mrAmp').value||1)),pad:mdInt($('mrPad').value,0,200,0),softness:mdInt($('mrSoft').value,0,100,0),name:$('aname').value||'modular_character',options:xopts()}}
 async function mrLayerExport(){if(MR.busy)return;await plCall(async()=>{
  const recipe=JSON.parse(JSON.stringify(MD.recipe)),params={...mrParams(recipe),columns:mdInt($('mlColumns').value,1,32,8),include_hidden:$('mlHidden').checked,individual:$('mlFrames').checked};
@@ -2787,12 +2787,13 @@ const AC68={recipe:null,stamp:null,strokes:[],ticket:0,busy:false,preview:null,c
 function ac68Fresh(){return AC68.recipe&&AC68.stamp===JSON.stringify(MD.recipe)}
 function ac68Clear(){$('ad68Bind').disabled=true;AC68.candidate=null;for(const id of ['ac68Rebuilt','ac68Mask'])$(id).removeAttribute('src');$('ac68Save').disabled=true;$('ac68Download').disabled=true}
 function ac68Body(){if(!ac68Fresh())throw Error('Body or joints changed; review masks again.');return {recipe:AC68.recipe,strokes:AC68.strokes.slice(),part:$('ac68Part').value}}
-function ac68Start(){if(AC68.busy||slot67Busy())return;AC68.recipe=JSON.parse(JSON.stringify(MD.recipe));AC68.stamp=JSON.stringify(MD.recipe);AC68.strokes=JSON.parse(JSON.stringify(MD.recipe.rig?.part_strokes||[]));AC68.preview=null;ac68Clear();return ac68Preview()}
+function ac68Start(){if(AC68.busy||slot67Busy())return;AC68.recipe=JSON.parse(JSON.stringify(MD.recipe));AC68.stamp=JSON.stringify(MD.recipe);AC68.strokes=[];AC68.restore=true;AC68.preview=null;ac68Clear();return ac68Preview()}
 async function ac68Preview(){
  if(AC68.busy||!AC68.recipe)return;
  ac68Clear();const ticket=++AC68.ticket;AC68.busy=true;
  try{const body=ac68Body(),d=await api('/api/modular/artwork_parts/preview',{...J,body:JSON.stringify(body)});
  if(ticket!==AC68.ticket||!ac68Fresh()||body.part!==$('ac68Part').value)return;
+ if(AC68.restore){AC68.restore=false;if(d.saved_rig&&MD.recipe.rig?.part_strokes?.length){AC68.strokes=JSON.parse(JSON.stringify(MD.recipe.rig.part_strokes));AC68.busy=false;return ac68Preview()}}
  const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Invalid preview'));im.src=src});
  const [im,overlay]=await Promise.all([load(d.body),load(d.overlay)]);
  if(ticket!==AC68.ticket||!ac68Fresh()||body.part!==$('ac68Part').value)return;
