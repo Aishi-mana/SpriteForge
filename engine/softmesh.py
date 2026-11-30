@@ -33,12 +33,42 @@ def prepare(arr, upper, lower, mask, radius, hd):
     return tex, uv, weight, (x0,y0)
 
 
-def deform(mesh, upper_matrix, lower_matrix, pad, ss, size, hd):
+def pair_vertices(xy,weight,upper_matrix,lower_matrix,pivot=None):
+    """Shared two-bone deformation; optional connected hinge correction."""
+    a=xy@upper_matrix[:2,:2].T+upper_matrix[:2,2]
+    b=xy@lower_matrix[:2,:2].T+lower_matrix[:2,2]
+    baseline=a*(1-weight[...,None])+b*weight[...,None]
+    if pivot is None:return baseline
+    pivot=np.asarray(pivot,dtype=float)
+    pa=upper_matrix[:2,:2]@pivot+upper_matrix[:2,2]
+    pb=lower_matrix[:2,:2]@pivot+lower_matrix[:2,2]
+    if not np.allclose(pa,pb,atol=1e-5,rtol=0):return baseline
+    relative=lower_matrix[:2,:2]@upper_matrix[:2,:2].T
+    angle=np.arctan2(relative[1,0],relative[0,0])
+    local=a-pa
+    c,s=np.cos(weight*angle),np.sin(weight*angle)
+    arc=np.stack((c*local[...,0]-s*local[...,1],s*local[...,0]+c*local[...,1]),axis=-1)+pa
+    corrected=baseline+4*(weight*(1-weight))[...,None]*(arc-baseline)
+    return stabilize_correction(xy,baseline,corrected)
+
+
+def mesh_quality(uv,dst):
+    """JSON-safe triangle diagnostics; counts include transparent mesh cells."""
+    rest=triangle_areas(uv)
+    posed=triangle_areas(dst)
+    valid=np.abs(rest)>1e-8
+    ratio=np.divide(posed,rest,out=np.zeros_like(posed),where=valid)
+    return {"triangles":int(valid.sum()),
+            "inverted":int(np.count_nonzero(valid & (ratio< -1e-6))),
+            "collapsed":int(np.count_nonzero(valid & (np.abs(ratio)<=1e-6))),
+            "compressed":int(np.count_nonzero(valid & (ratio>1e-6) & (ratio<.25))),
+            "stretched":int(np.count_nonzero(valid & (ratio>4)))}
+
+
+def deform(mesh, upper_matrix, lower_matrix, pad, ss, size, hd, pivot=None):
     tex, uv, weight, (x0,y0) = mesh
     xy = (uv + [x0+pad,y0+pad])*ss
-    a = xy @ upper_matrix[:2,:2].T + upper_matrix[:2,2]
-    b = xy @ lower_matrix[:2,:2].T + lower_matrix[:2,2]
-    dst = a*(1-weight[...,None])+b*weight[...,None]
+    dst = pair_vertices(xy,weight,upper_matrix,lower_matrix,pivot)
     return rasterize(tex,uv,dst,size,hd)
 
 
