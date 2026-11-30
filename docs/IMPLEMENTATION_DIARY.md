@@ -1466,3 +1466,6 @@ PR #215 CPU run 46345596872 succeeded; merged bf28cb7. Added face parser class m
 
 
 69C-3 (2026-11-30 PHT) — #219/#220 CPU passed and merged. Added complete cutout ZIP endpoint with visible/inferred/complete bone PNGs, facial assets, expressions and editable recipe; separate hidden texture soft-mesh underlays for standard animation. Regression added. UI export control blocked by empty connector response for large UI file. Actual soft deformation quality, hidden areas beneath equipment, desktop/GPU validation remain outstanding.
+
+
+69C-4 (2026-11-30 PHT) — #221 CPU passed and merged. Recovered large UI via Git blob and connected complete ZIP export; aligned reconstruction generation with saved binding acceptance masks; conditioned facial expressions on visible approved clean-face layers; included independent equipment PNGs in complete archive. Added round-trip CPU regression. Hidden anatomy beneath embedded equipment, visual deformation quality, actual model and desktop/GPU acceptance remain unverified; no claim of full acceptance.
