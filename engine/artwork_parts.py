@@ -8,6 +8,9 @@ PARTS=tuple(rig.BONE_NAMES)+("hair","clothing","accessory")
 COLORS=rig.BONE_RGB[:10]+[(120,70,200),(240,170,60),(60,200,140)]
 def split(recipe,strokes=None):
     clean,body,key,joints,valid,_=modular_rig.prepare(recipe)
+    return body,assign(body,joints,strokes),key,joints,valid,clean["pixel"]
+
+def assign(body,joints,strokes=None):
     if body.width*body.height>1_048_576:raise ValueError("Canvas too large")
     labels=rig.assign_parts(body,joints,hd=True)
     alpha=np.asarray(body)[...,3]>0
@@ -21,7 +24,7 @@ def split(recipe,strokes=None):
         yy,xx=np.ogrid[y0:y1,x0:x1]
         mask=((xx-x)**2+(yy-y)**2<=r*r)&alpha[y0:y1,x0:x1]
         labels[y0:y1,x0:x1][mask]=PARTS.index(s[0])
-    return body,labels,key,joints,valid,clean["pixel"]
+    return labels
 
 def part_image(body,labels,name):
     if name not in PARTS:raise ValueError("Unknown part")
