@@ -1396,3 +1396,8 @@ Built on corrected 66B branch pending CPU revalidation. Added result/history and
 ### Phase 68A — AI-first Modular entry (2026-11-30 PHT)
 
 67O PR #203 CPU run 46322493180 passed; squash merged at c871c51. User reported mannequin-first Modular did not match Create artwork. Added primary result transfer, optional collapsed mannequin, dedicated Modular prompt and shared Create generation settings/queue, staged candidates and explicit guarded body import (c9d60dc), inline cancellation and next-step focus (2fbedae), mocked UI/queue regression (e0298a9). No semantic separation, hidden region reconstruction or advanced arbitrary artwork binding; inline generation is text-based, existing reference workflows can transfer results. Local full-suite and Windows/GPU validation not performed; automatic CPU pending PR. No manual CI dispatch.
+
+
+### Phase 68B — Artwork preparation and reference-assisted base (2026-11-30 PHT)
+
+68A PR #204 CPU run 46326158981 passed; squash merged at 42835d0. 68B added bounded CPU prepare helper (bde4b07), API (9c64cc7), staged reference source/cleanup/crop/padding, manual alpha editor, Library routing and shared reference queue (3409d66), regression (58c2065). Original pixels retained except explicit cleanup; no resampling in preparation. Reference generation is existing image-conditioning pipeline, not semantic segmentation or guaranteed identity preservation. Local full-suite and desktop/GPU not executed. Automatic CPU pending PR, no manual dispatch.
