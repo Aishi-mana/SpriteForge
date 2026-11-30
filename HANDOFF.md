@@ -158,3 +158,6 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 
 
 68E PR #208 CPU passed and merged a59329a. 68F fitted AI artwork custom snapshots and independently captured directions on phase-68f-artwork-directions; CPU pending. See docs/phases/PHASE68F.md. Next 68G workspace simplification and desktop acceptance.
+
+
+68F PR #209 corrected CPU passed and merged 009d79e. 68G guided workflow and acceptance checklist on phase-68g-workflow. See docs/phases/PHASE68G.md. CPU pending; do not mark desktop/GPU acceptance complete until observed.
