@@ -349,7 +349,7 @@ def _custom_pose(keys, t, rest, pad, ss):
 
 
 def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", near="r", weapon="r", amp=1.0,
-           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None,reconstructed=None):
+           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None,reconstructed=None,fine_surfaces=None):
     sprite = sprite.convert("RGBA")
     W0, H0 = sprite.size
     if max(W0,H0)>1024 or not 1<=frames<=64 or not 0<=pad<=200 or not 1<=ss<=4 or not 0<=overlap<=12:
@@ -358,6 +358,9 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
     softness = float(softness)
     if not math.isfinite(softness) or not 0 <= softness <= 100:
         raise ValueError("Joint softness must be 0-100")
+    if fine_surfaces is not None:
+        if secondary or softness:raise ValueError("Fine binding uses rigid surfaces; disable legacy joint softness and secondary body paint")
+        if len(fine_surfaces)>15:raise ValueError("Too many fine surfaces")
     keys_custom = custom_keys(keyframes) if anim == "custom" else None
     if hd:
         if max(W0, H0) > 1024:
@@ -367,7 +370,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
     pad = pad if pad > 0 else int(round(CLIP_PAD.get(anim, .25) * max(W0, H0)))
     if hd and (W0 + 2 * pad) * (H0 + 2 * pad) * max(1, frames) > 48_000_000:
         raise ValueError('HD clip exceeds pixel budget; reduce frames, source size or padding')
-    if (W0+2*pad)*(H0+2*pad)*ss*ss*len(BONES)>48_000_000:
+    if (W0+2*pad)*(H0+2*pad)*ss*ss*(len(fine_surfaces) if fine_surfaces is not None else len(BONES))>48_000_000:
         raise ValueError("Rig surface budget exceeded; reduce padding or supersampling")
     lab = assign_parts(sprite, joints, overrides, hd=hd) if body_labels is None else np.asarray(body_labels).copy()
     if lab.shape!=(H0,W0) or np.any((lab < -1)|(lab >= len(BONES)+len(SEC_PARTS))):raise ValueError("Invalid reviewed body labels")
@@ -396,7 +399,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
 
     layers, masks, meshes, mesh_children = {}, {}, {}, set()
     reconstructed_meshes = {}
-    for i in range(len(BONES)):
+    for i in range(len(BONES)) if fine_surfaces is None else ():
         m = lab == i
         if overlap > 0 and m.any():  # overlap only near the bone's pivot, where rotation opens gaps
             jx, jy = joints[BONES[i][1]]
@@ -491,6 +494,17 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         a=np.zeros((CH,CW,4),np.uint8);a[pad:pad+H0,pad:pad+W0][mask]=aa[mask]
         im=Image.fromarray(a)
         return im if ss==1 else im.resize((CW*ss,CH*ss),Image.Resampling.NEAREST)
+    fine_layers=[]
+    if fine_surfaces is not None:
+        rank={name:i for i,name in enumerate(z_order(near))}
+        # Parent surface first, terminal surface second; waist lies beneath torso.
+        for name,bone,pivot,im,angle in sorted(fine_surfaces,key=lambda v:(rank[v[1]],0 if v[0]=="waist" else 2 if v[0].endswith(("_hand","_foot")) else 1)):
+            aa=np.asarray(im.convert("RGBA")).copy()
+            if im.size!=sprite.size or bone not in BONE_NAMES:raise ValueError("Invalid fine surface")
+            if not hd:
+                aa[aa[...,3]<128]=0;aa[...,3]=np.where(aa[...,3]>=128,255,0)
+                palette_parts.append(np.unique(aa[aa[...,3]>0][:,:3],axis=0))
+            fine_layers.append((name,bone,pivot,angle,asset_surface(aa,aa[...,3]>0)))
     for attachment_index,entry in enumerate(attachments or []):
         asset,bone,behind=entry[:3]
         if len(entry)>5 and entry[5] is not None:attachment_tracks[attachment_index]=entry[5]
@@ -575,7 +589,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             else:canvas=target
         return canvas
     # Preserve accessory colors rather than quantizing them to the body palette.
-    if attached and not hd:
+    if (attached or fine_layers) and not hd:
         cols=np.unique(np.concatenate(palette_parts,axis=0),axis=0)
         use_pal=0<len(cols)<=64
         keys=((cols[:,0].astype(np.int64)<<16)|(cols[:,1].astype(np.int64)<<8)|cols[:,2].astype(np.int64)) if use_pal else None
@@ -606,7 +620,17 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         def record_occlusion(key,tl):
             if key[0]=="b" and BONE_NAMES[key[1]] in wanted_occlusion:
                 body_alpha[BONE_NAMES[key[1]]]=tl.getchannel("A")
-        for key in order:
+        if fine_surfaces is not None:
+            for name,bone,pivot,angle,surface in fine_layers:
+                px_,py_=(np.asarray(pivot)+pad)*ss
+                M=T@Wm[bone]@_rot(px_,py_,angle)
+                inv=np.linalg.inv(M)
+                tl=surface.transform(surface.size,Image.AFFINE,tuple(inv[:2].flatten()),resample=Image.Resampling.BICUBIC if hd else Image.Resampling.NEAREST)
+                if bone in wanted_occlusion:
+                    alpha=tl.getchannel('A')
+                    body_alpha[bone]=ImageChops.lighter(body_alpha[bone],alpha) if bone in body_alpha else alpha
+                canvas=Image.alpha_composite(canvas,tl)
+        for key in order if fine_surfaces is None else ():
             if key in meshes:
                 child,mesh = meshes[key]
                 tl = softmesh.deform(mesh,mats[key],mats[child],pad,ss,canvas.size,hd)
@@ -630,7 +654,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         if layer_sink is None:out.append(canvas if hd else _downsample(canvas, ss, keys, cols, use_pal))
     ank = ((joints["l_ankle"][0] + joints["r_ankle"][0]) / 2 + pad, max(joints["l_ankle"][1], joints["r_ankle"][1]) + pad)
     return out, {"size": (CW, CH), "pad": pad, "pivot": [round(ank[0], 1), round(ank[1], 1)], "joints": jframes,
-                 "secondary": [pt["name"] for pt in parts], "render_mode": "hd" if hd else "pixel", "softness": softness}
+                 "secondary": [pt["name"] for pt in parts], "render_mode": "hd" if hd else "pixel", "softness": softness, "fine_binding": fine_surfaces is not None}
 
 
 def _downsample(img, ss, keys, cols, use_pal):

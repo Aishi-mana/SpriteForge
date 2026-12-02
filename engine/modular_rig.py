@@ -32,6 +32,9 @@ def validate_profile(profile):
     if "reconstructed_parts" in profile:
         from . import reconstructed_parts
         result["reconstructed_parts"]=reconstructed_parts.validate(profile["reconstructed_parts"])
+    if "fine_binding" in profile:
+        from . import anatomical_cutouts
+        result["fine_binding"]=anatomical_cutouts.validate_binding(profile["fine_binding"])
     return result
 
 def prepare(recipe,include_hidden=False,clip=None):
@@ -78,7 +81,7 @@ def render(recipe,anim,count=8,facing="right",near="r",weapon="r",amp=1.,pad=0,o
     parts=sum(1 if motion["mode"]=="weighted" else len(rig.BONES) if bone=="auto" else motion["segments"] if motion["mode"]=="spring" else 1 for _,bone,_,motion,_,_ in attachments)
     occluders={b for _,_,behind,_,bones,_ in attachments if not behind for b in bones}
     ss=2 if clean["pixel"] else 1
-    if pixels*ss*ss*(parts+len(rig.BONES)+len(occluders))>32_000_000:raise ValueError("Too many visible bone layers for this canvas; hide alternatives or reduce size")
+    if pixels*ss*ss*(parts+(15 if valid and clean["rig"].get("fine_binding") else len(rig.BONES))+len(occluders))>32_000_000:raise ValueError("Too many visible bone layers for this canvas; hide alternatives or reduce size")
     if any(m["mode"]!="rigid" for _,_,_,m,_,_ in attachments) and pixels*ss*ss>8_000_000:
         raise ValueError("Deformable modular canvas exceeds memory budget; reduce size or padding")
     labels=None
@@ -89,5 +92,12 @@ def render(recipe,anim,count=8,facing="right",near="r",weapon="r",amp=1.,pad=0,o
         if clean["rig"].get("reconstructed_parts"):
             from . import reconstructed_parts
             reconstructed=reconstructed_parts.patches(body,labels,clean["rig"])
+    fine=None
+    if valid and clean["rig"].get("fine_binding"):
+        from . import anatomical_cutouts as A
+        binding=clean["rig"]["fine_binding"]
+        if binding["signature"]!=A.binding_signature(clean["rig"]):raise ValueError("Reviewed binding changed; rebind anatomy")
+        fine,_=A.bound_surfaces(clean,binding)
+        labels=None;reconstructed=None
     return rig.render(body,joints,[],anim,count,facing,near,weapon,amp,pad,overlap,ss,
-                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels,reconstructed=reconstructed)
+                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels,reconstructed=reconstructed,fine_surfaces=fine)
