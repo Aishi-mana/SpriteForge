@@ -1,5 +1,6 @@
 """Portable isometric packages. Native adapters intentionally limited to flat maps."""
 import io, json, math, zipfile
+from pathlib import Path
 from xml.etree import ElementTree as ET
 from PIL import Image
 from . import world, isometric_map, isometric_production, isometric_native
@@ -76,6 +77,8 @@ def bundle(body):
                 z.writestr("flat-map.tmx",ET.tostring(m,encoding="utf-8",xml_declaration=True))
         if d:
             z.writestr("spriteforge-map.tscn",isometric_native.godot_scene(manifest))
+            write_json("native-layout.json",isometric_native.native_layout(manifest))
+            z.writestr("Editor/SpriteForgeImporter.cs",Path(__file__).with_name("unity_isometric_importer.cs").read_text(encoding="utf-8"))
         write_json("manifest.json",manifest)
-        z.writestr("README.txt","Individual PNG sprites and optional lossless WebP. Ground sprites are projected once; upright and source sprites retain original dimensions. Manifest anchors are defaults except explicit placed prop anchors. Terrain atlas and TSX contain projected tiles. Flat TMX is emitted only for maps without props, stairs or elevation; collision is in manifest only. Godot 4: extract package at project root and open spriteforge-map.tscn for visual placement. Collision and stairs remain metadata; native runtime acceptance pending. Unity still requires an adapter. Editable JSON files retain source artwork.\n")
+        z.writestr("README.txt","Individual PNG sprites and optional lossless WebP. Ground sprites are projected once; upright and source sprites retain original dimensions. Manifest anchors are defaults except explicit placed prop anchors. Terrain atlas and TSX contain projected tiles. Flat TMX is emitted only for maps without props, stairs or elevation; collision is in manifest only. Godot 4: extract package at project root and open spriteforge-map.tscn for visual placement. Godot includes static collision diamonds and stair markers. Unity: extract into a folder under Assets, select native-layout.json and use Assets/SpriteForge/Import isometric map. Elevation and stair links are metadata; custom traversal and engine acceptance remain pending. Editable JSON files retain source artwork.\n")
     return buf.getvalue()
