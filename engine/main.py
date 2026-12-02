@@ -2079,11 +2079,38 @@ def modular_production_anatomy(body: dict=Body(...)):
     try:return anatomical_cutouts.preview(body.get("recipe"),body.get("strokes"),body.get("part","waist"),body.get("radius",0))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
+@app.post("/api/modular/production/anatomy/reconstruct")
+def anatomy_ai_reconstruct(body: dict=Body(...)):
+    from . import artwork_parts as P, anatomical_cutouts as A
+    from .custom_skeleton import number
+    try:
+        visible,mask,manifest=A.ai_inputs(body.get("recipe"),body.get("strokes"),body.get("part"),body.get("radius",0))
+        pixel=manifest["pixel"];key=manifest["body_key"]
+        ckpt,lora_dir=_paths(body.get("checkpoint"))
+        model=mf.describe(ckpt)
+        if model["family"]!="sdxl" or model.get("backend"):raise ValueError("Choose an SDXL inpainting-compatible checkpoint")
+        lora=body.get("lora","")
+        if not isinstance(lora,str):raise ValueError("Invalid LoRA")
+        mf.check_lora(ckpt,lora_dir,lora)
+        prompt=body.get("prompt","");negative=body.get("negative","")
+        if not isinstance(prompt,str) or not prompt.strip() or not isinstance(negative,str) or max(len(prompt),len(negative))>1800:raise ValueError("Describe the missing part")
+        strength=number(body.get("strength",.55),.15,.75,"strength")
+        seed=modular.integer(body.get("seed",0),0,2**31-1,"seed")
+        gen.set_sampler(body.get("sampler","euler_a"))
+        style="pixel" if pixel else "custom"
+        out,info=P.reconstruct(visible,mask,pixel,gen.inpaint,ckpt,lora,number(body.get("lora_weight",1),0,2,"LoRA weight"),lora_dir,
+            "complete missing region of the same character part, matching visible artwork, colors and linework; "+prompt,negative,strength,20,5,seed,768,art_style=style)
+        out=A.blend_candidate(visible,out,mask,pixel)
+        return {"sprite":modular.png_uri(out),"visible":b64(visible),"mask":b64(Image.fromarray(mask.astype("uint8")*255,"L")),"body_key":key,"info":info}
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except RuntimeError as e:raise HTTPException(500,"Reconstruction failed: "+str(e))
+
+
 @app.post("/api/modular/production/anatomy/export")
 def modular_production_anatomy_export(body: dict=Body(...)):
     from . import anatomical_cutouts
     try:
-        data=anatomical_cutouts.bundle(body.get("recipe"),body.get("strokes"),body.get("radius",0))
+        data=anatomical_cutouts.bundle(body.get("recipe"),body.get("strokes"),body.get("radius",0),body.get("patches"))
         return StreamingResponse(io.BytesIO(data),media_type="application/zip",headers={"Content-Disposition":"attachment; filename=anatomical_parts.zip"})
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
