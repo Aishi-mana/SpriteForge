@@ -344,3 +344,7 @@ PRs #248 and #249 passed CPU validation and merged; superseded #247 closed. Adde
 
 
 69F-10 (2026-12-02 PHT): #250 merged after CPU success. Package integrity regression and real desktop acceptance protocol added; see docs/phases/PHASE69F10.md. Actual GPU and visual acceptance pending.
+
+
+## Phase 70 — AI isometric tileset and map production (proposed)
+See [Phase 70 roadmap](phases/PHASE70_ROADMAP.md). True diamond projection, configurable pixel footprint, coherent AI kits, terrain transitions, elevation, integrated painting, reusable sprites and native export acceptance. Existing orthogonal and raster workflows retained.
