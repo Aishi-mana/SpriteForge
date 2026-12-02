@@ -3095,7 +3095,7 @@ function mg72ProgressCount(steps){return [steps.filter(s=>s.status==='done'||s.s
 const MG72C={stage:null,selection:0,steps:[],paused:false,signature:null};
 function mg72ReviewState(){
  const review=PF8.review?.stamp===maStamp()?PF8.review:null;
- const cards=[...$('pf69Candidates').children].filter(c=>c.querySelector('button')&&c.querySelector('img'));
+ const cards=MG72C.description===$('pf69Prompt').value.trim()&&MG72C.epoch===MD.epoch&&MG72C.rev===MD.revision?[...$('pf69Candidates').children].filter(c=>c.querySelector('button')&&c.querySelector('img')):[];
  const prepared=PB69.prepared&&PB69.prepared.body===PB69.body&&PB69.body.epoch===MD.epoch&&PB69.body.rev===MD.revision&&PB69.body.description===$('pf69Prompt').value.trim();
  const kind=mg72ReviewKind({review,prepared,candidates:cards.length,stage:MG72C.stage});
  return {kind,review,cards};
@@ -3130,11 +3130,12 @@ async function mg72Approve(){
 async function mg72Retry(){
  if(mg72ProductionBusy())return;const {kind,review}=mg72ReviewState();if(kind==='none')return;
  if(!confirm('Regenerate this candidate? Approved character assets stay unchanged.'))return;
- MG72B.active=true;MG72C.paused=false;MG72B.busy=true;
+ MG72B.active=true;MG72C.paused=false;MG72B.busy=true;mg72ReviewRefresh();
+ const oldSeed=$('seed').value;const newSeed=String(crypto.getRandomValues(new Uint32Array(1))[0]&0x7fffffff);$('seed').value=newSeed;
  try{
  if(kind==='identity'||kind==='body'||kind==='prepared'){const stage=kind==='identity'?'identity':'base';if(stage==='base'){PB69.body=null;PB69.prepared=null;$('pf69Accept').disabled=true;$('pf69Prepared').style.display='none'}await pf69Generate(stage)}
  else if(review){PF8.review=null;PF8.queue=true;PF8.paused=false;if(review.task==='outfit')garment67Reset();else if(!review.face)maDiscard();await pf8Batch()}
- }finally{MG72B.busy=false;mg72ReviewRefresh();mg72ProductionLabel()}
+ }finally{if($('seed').value===newSeed)$('seed').value=oldSeed;MG72B.busy=false;mg72ReviewRefresh();mg72ProductionLabel()}
 }
 function mg72ReviewEdit(){const {kind,review}=mg72ReviewState();if(kind==='asset')mp67Focus(review.face?'face69Panel':review.task==='outfit'?'garment67Panel':'maCard');else mp67Focus('mg72AutoPanel')}
 function mg72Pause(){MG72C.paused=true;pf8Pause();mg72ReviewRefresh()}
@@ -3149,7 +3150,7 @@ async function mg72Generate(){
  $('mg72ProductionStatus').textContent=mg72Action(next,review,!!PB69.prepared,!!PB69.body)+'…';
  if(review){PF8.queue=true;PF8.paused=false;await pf8AcceptNext()}
  else if(next==='base'&&PB69.prepared){await pf69Accept();if(!PB69.prepared&&!MG72C.paused)await pf8Advance()}
- else if(next==='identity'&&$('pf69Candidates').children.length&&!PB69.identity){$('mg72ProductionStatus').textContent='Choose a character candidate below, or regenerate.';return}
+ else if(next==='identity'&&mg72ReviewState().kind==='identity'&&!PB69.identity){$('mg72ProductionStatus').textContent='Choose a character candidate below, or regenerate.';return}
  else if(['identity','base','joints','anatomy','assembly'].includes(next)){await pf8Advance()}
  else{await pf8StartQueue()}
  $('mg72ProductionStatus').textContent=$('pf8Status').textContent;
@@ -3162,7 +3163,7 @@ function mg72ProductionLabel(){
  b.textContent=mg72Action(next,PF8.review?.stamp===maStamp(),!!PB69.prepared,!!PB69.body);
 }
 async function mg72Selected(stage){
- if(!MG72B.active||MG72B.busy||MG72C.paused)return;
+ if(!MG72B.active||MG72B.busy||MG72C.paused){mg72ReviewRefresh();return}
  if(stage==='identity'){await mg72Generate()}
  else{await mg72Generate()}
 }
@@ -3185,7 +3186,7 @@ async function pf69Generate(stage){
  if(stage==='base'&&(!identity||identity.description!==description)){status.textContent='Select an identity for the current description first.';return}
  if(!checkModel(stage==='identity'?'text':'reference')){status.textContent=$('status').textContent;return}
  if(!Number.isFinite(strength)||strength<0||strength>1){status.textContent='Reference strength must be 0–1.';return}
- MG72C.stage=stage;MG72C.selection=0;PB69.busy=true;button.disabled=true;const ticket=++PB69.revision,epoch=MD.epoch,rev=MD.revision;
+ MG72C.stage=stage;MG72C.selection=0;MG72C.description=description;MG72C.epoch=MD.epoch;MG72C.rev=MD.revision;PB69.busy=true;button.disabled=true;const ticket=++PB69.revision,epoch=MD.epoch,rev=MD.revision;
  try{
  const prompts=await api('/api/modular/production/identity_prompts',{...J,body:JSON.stringify({description,base_notes:notes})});
  if(ticket!==PB69.revision||description!==$('pf69Prompt').value.trim())return;
@@ -3216,7 +3217,7 @@ async function pf69Accept(){
  const p=PB69.prepared;
  if(PB69.busy||!p||p.body!==PB69.body||p.body.identity!==PB69.identity||p.body.description!==$('pf69Prompt').value.trim()||p.body.epoch!==MD.epoch||p.body.rev!==MD.revision||p.options.cleanup!==$('pf69Cleanup').checked||p.options.padding!==mdInt($('pf69Padding').value,0,128,12)){$('pf69BaseStatus').textContent='Prepare the current body again before accepting.';return}
  PB69.busy=true;
- try{if(await ai68Use(p.data.sprite,'Production body',p.data.pixel)){$('pf69BaseStatus').textContent='Body imported. Review and fit joints next. Identity retained for this session.';PB69.prepared=null;$('pf69Accept').disabled=true;PF8.baseStamp=mrBodyStamp();PF8.description=$('pf69Prompt').value.trim();PF8.identity=PB69.identity;pf8ScheduleSave()}}finally{PB69.busy=false}
+ try{if(await ai68Use(p.data.sprite,'Production body',p.data.pixel)){$('pf69BaseStatus').textContent='Body imported. Review and fit joints next. Identity retained for this session.';PB69.prepared=null;PB69.body=null;$('pf69Candidates').replaceChildren();$('pf69Prepared').style.display='none';$('pf69Accept').disabled=true;PF8.baseStamp=mrBodyStamp();PF8.description=$('pf69Prompt').value.trim();PF8.identity=PB69.identity;pf8ScheduleSave()}}finally{PB69.busy=false}
 }
 async function pf69AppearanceTask(pair=false){
  const status=$('pf69AssetStatus'),button=$('pf69AssetGo');
