@@ -66,7 +66,7 @@ def describe(recipe):
     clean,body,key,joints,valid,attachments=prepare(recipe)
     return {"body":modular.png_uri(body),"body_key":key,"joints":joints,"saved_rig":valid,"bones":list(modular.ATTACHMENTS)}
 
-def render(recipe,anim,count=8,facing="right",near="r",weapon="r",amp=1.,pad=0,overlap=1,softness=0,layer_sink=None,include_hidden=False):
+def render(recipe,anim,count=8,facing="right",near="r",weapon="r",amp=1.,pad=0,overlap=1,softness=0,layer_sink=None,include_hidden=False,part_sink=None):
     clean,body,key,joints,valid,attachments=prepare(recipe,include_hidden,anim)
     if anim not in rig.CLIPS:raise ValueError("Select a standard rig animation")
     if facing not in ("left","right") or near not in ("l","r","both") or weapon not in ("l","r"):raise ValueError("Invalid rig orientation")
@@ -104,7 +104,7 @@ def render(recipe,anim,count=8,facing="right",near="r",weapon="r",amp=1.,pad=0,o
             equipment=fine_equipment_map(clean,clip=anim,include_hidden=include_hidden)
         labels=None;reconstructed=None
     return rig.render(body,joints,[],anim,count,facing,near,weapon,amp,pad,overlap,ss,
-                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels,reconstructed=reconstructed,fine_surfaces=fine,fine_tracks=tracks,fine_seam=seam,fine_flex=flex,fine_equipment=equipment)
+                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels,reconstructed=reconstructed,fine_surfaces=fine,fine_tracks=tracks,fine_seam=seam,fine_flex=flex,fine_equipment=equipment,part_sink=part_sink)
 
 
 def fine_equipment_map(clean,clip=None,include_hidden=False):

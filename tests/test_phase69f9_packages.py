@@ -18,7 +18,7 @@ for i,part in enumerate(report["missing"]):strokes.append([part,50+i*3,20,1])
 recipe["rig"],_=A.bind(recipe,strokes,2)
 c=P.checkpoint("Hero",[],recipe,{"description":"Hero","image":M.png_uri(im),"pixel":False},True)
 entry={"checkpoint":c,"name":"Hero","clips":["idle"],"motion":{"count":2,"pad":20}}
-with zipfile.ZipFile(io.BytesIO(E.batch([entry,entry]))) as z:
+with zipfile.ZipFile(io.BytesIO(E.batch([{**entry,"independent":True},entry]))) as z:
     batch=json.loads(z.read("batch.json"))
     ok(len(batch["characters"])==2,"two independent characters")
     prefix="01_Hero/"
@@ -28,6 +28,9 @@ with zipfile.ZipFile(io.BytesIO(E.batch([entry,entry]))) as z:
     ok(len(a["parts"])==15 and all(prefix+"anatomy/"+p["file"] in z.namelist() for p in a["parts"]),"15 reviewed cutouts")
     ok(all(prefix+l["registered"] in z.namelist() for l in manifest["layers"]),"registered layer files")
     ok(len(manifest["animations"][0]["frames"])==2,"animation frames")
+    streams=manifest["animations"][0]["independent"]
+    ok(len(streams)==15 and all(len(v)==2 for v in streams.values()),"15 synchronized independent streams")
+    ok(all(prefix+file in z.namelist() for files in streams.values() for file in files),"independent frame files exist")
 try:E.batch([{**entry,"checkpoint":{**c,"groups":["hair"]}}])
 except ValueError:ok(True,"missing required appearance rejected")
 else:ok(False,"missing required appearance rejected")

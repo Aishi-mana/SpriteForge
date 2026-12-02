@@ -349,7 +349,7 @@ def _custom_pose(keys, t, rest, pad, ss):
 
 
 def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", near="r", weapon="r", amp=1.0,
-           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None,reconstructed=None,fine_surfaces=None,fine_tracks=None,fine_seam=0,fine_flex=0,fine_equipment=None):
+           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None,reconstructed=None,fine_surfaces=None,fine_tracks=None,fine_seam=0,fine_flex=0,fine_equipment=None,part_sink=None):
     sprite = sprite.convert("RGBA")
     W0, H0 = sprite.size
     if max(W0,H0)>1024 or not 1<=frames<=64 or not 0<=pad<=200 or not 1<=ss<=4 or not 0<=overlap<=12:
@@ -588,8 +588,9 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             if back!=behind:continue
             if index in attachment_tracks and not attachment_tracks[index][fi]:
                 if layer_sink is not None:layer_sink(index,fi,isolated_frame(Image.new("RGBA",canvas.size)))
+                if part_sink is not None:part_sink(('attachment',index),fi,isolated_frame(Image.new("RGBA",canvas.size)))
                 continue
-            isolated=layer_sink is not None or bool(occlude)
+            isolated=layer_sink is not None or part_sink is not None or bool(occlude)
             target=Image.new("RGBA",canvas.size) if isolated else canvas
             if kind=="spring":
                 pt,rel,surfaces=payload
@@ -611,6 +612,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
                     if b in body_alpha:mask=ImageChops.lighter(mask,body_alpha[b])
                 # Subtract body coverage; no original asset pixels are changed.
                 target.putalpha(ImageChops.multiply(target.getchannel("A"),ImageChops.invert(mask)))
+            if part_sink is not None:part_sink(('attachment',index),fi,isolated_frame(target))
             if layer_sink is not None:
                 layer_sink(index,fi,isolated_frame(target))
             elif isolated:canvas=Image.alpha_composite(canvas,target)
@@ -664,6 +666,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
                 if bone in wanted_occlusion:
                     alpha=tl.getchannel('A')
                     body_alpha[bone]=ImageChops.lighter(body_alpha[bone],alpha) if bone in body_alpha else alpha
+                if part_sink is not None:part_sink(name,fi,isolated_frame(tl))
                 canvas=Image.alpha_composite(canvas,tl)
         for key in order if fine_surfaces is None else ():
             if key in meshes:

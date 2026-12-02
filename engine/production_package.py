@@ -39,9 +39,11 @@ def prepare(entry):
     if clips and not pad:pad=max(1,max(round(rig.CLIP_PAD.get(x,.25)*max(body.size)) for x in clips))
     if pad>200:raise ValueError("Shared padding exceeds 200 px")
     pixels=(body.width+2*pad)*(body.height+2*pad)*count*len(clips)
+    if entry.get("independent",False) is True:
+        pixels*=15+len(clean["layers"])
     if pixels>32_000_000:raise ValueError("Animation package exceeds pixel budget")
     if body.width*body.height*len(A.PARTS)>16_000_000:raise ValueError("Anatomical package exceeds source budget")
-    return c,clean,binding,clips,count,fps,pad,pixels,_name(entry.get("name","character")),motion
+    return c,clean,binding,clips,count,fps,pad,pixels,_name(entry.get("name","character")),{**motion,"independent":entry.get("independent",False) is True}
 
 def _write(z,prefix,prepared):
     c,clean,binding,clips,count,fps,pad,_,name,motion=prepared
@@ -71,11 +73,20 @@ def _write(z,prefix,prepared):
     entries=[]
     from . import fine_motion_quality
     for clip in clips:
-        frames,meta=modular_rig.render(clean,clip,count,motion.get("facing","right"),motion.get("near","r"),motion.get("weapon","r"),motion.get("amp",1.),pad,softness=0)
+        streams={}
+        from . import face_layers
+        indices=[i for i,l in enumerate(clean["layers"]) if l["category"]!="body" and face_layers.included(l,clip,False)]
+        def sink(part,fi,im):
+            key=f"layer_{indices[part[1]]:02d}" if isinstance(part,tuple) else part
+            file=f"animations/{clip}/independent/{key}/{fi:03d}.png"
+            _png(z,path(file),im)
+            streams.setdefault(key,[]).append(file)
+            if z.fp.tell()>MAX_BYTES:raise ValueError("Package exceeds 160 MB")
+        frames,meta=modular_rig.render(clean,clip,count,motion.get("facing","right"),motion.get("near","r"),motion.get("weapon","r"),motion.get("amp",1.),pad,softness=0,part_sink=sink if motion["independent"] else None)
         files=[]
         for i,im in enumerate(frames):
             file=f"animations/{clip}/{i:03d}.png";_png(z,path(file),im);files.append(file)
-        entries.append({"name":clip,"frames":files,"fps":fps,"loop":clip not in rig.ONE_SHOT,"size":meta["size"],"pivot":meta["pivot"],"quality":fine_motion_quality.inspect(frames,meta,clip not in rig.ONE_SHOT)})
+        entries.append({"name":clip,"frames":files,"fps":fps,"loop":clip not in rig.ONE_SHOT,"size":meta["size"],"pivot":meta["pivot"],"independent":streams,"quality":fine_motion_quality.inspect(frames,meta,clip not in rig.ONE_SHOT)})
     manifest={"version":1,"format":"spriteforge_production","name":name,"description":c["description"],"groups":c["groups"],"canvas":[clean["width"],clean["height"]],"pixel":clean["pixel"],"recipe":"recipe.json","rig":"rig.json","identity":"identity.png","anatomy":"anatomy/manifest.json","layers":layers,"animations":entries,"notes":["Registered layers retain saved opacity and transforms; hidden alternatives are exported individually.","Animations are baked composite PNG frames; fine rig settings remain in recipe.json."]}
     _json(z,path("manifest.json"),manifest)
     return {"name":name,"manifest":prefix+"manifest.json","parts":len(rebuilt),"layers":len(layers),"clips":len(entries)}
