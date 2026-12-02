@@ -2073,6 +2073,20 @@ def modular_production_prepare_base(body: dict=Body(...)):
     try:return modular_production.prepare_candidate(body.get("image"),body.get("options"))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
+@app.post("/api/modular/production/anatomy")
+def modular_production_anatomy(body: dict=Body(...)):
+    from . import anatomical_cutouts
+    try:return anatomical_cutouts.preview(body.get("recipe"),body.get("strokes"),body.get("part","waist"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+@app.post("/api/modular/production/anatomy/export")
+def modular_production_anatomy_export(body: dict=Body(...)):
+    from . import anatomical_cutouts
+    try:
+        data=anatomical_cutouts.bundle(body.get("recipe"),body.get("strokes"))
+        return StreamingResponse(io.BytesIO(data),media_type="application/zip",headers={"Content-Disposition":"attachment; filename=anatomical_parts.zip"})
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/modular/production/plan")
 def modular_production_plan(body: dict=Body(...)):
     from . import modular_production
