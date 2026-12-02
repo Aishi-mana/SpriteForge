@@ -18,3 +18,7 @@ Status: CPU regression added; real Windows/GPU acceptance NOT RUN. Use the insta
 Record app commit, model/backend, GPU/VRAM, resolution, elapsed time and peak VRAM if available. For each row record pass/fail/not run and attach a screenshot or sanitized error if needed. Keep actual generated assets and private logs local. A CPU pass is not evidence of visual quality or GPU acceptance.
 
 Known limits: one active character, manual batch capture and review gates; baked independent PNGs, not live skeletal export; pixel recomposition may differ; fine binding is not equivalent to full custom skeleton skinning. Do not mark the phase accepted until the real tests pass.
+
+
+## Continuation
+#251 CPU passed and merged. Fixed current-character independent export checkbox forwarding, made package controls visible by default and blocked batch switching during checkpoint save. Regression exercises both export modes. Actual desktop acceptance remains open.
