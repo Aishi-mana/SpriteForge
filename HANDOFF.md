@@ -184,3 +184,7 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 
 ## Phase 70H handoff (2026-12-02 PHT)
 70F/70G legacy harness correction committed; revalidation pending. 70H portable environment exports on phase-70h-portable-export. See docs/phases/PHASE70H.md. Native imports and desktop/GPU acceptance remain open. Next 70I character playtest.
+
+
+## Phase 70I handoff (2026-12-02 PHT)
+70F #259, 70G #260 and 70H #261 passed CPU #613–615 and merged. 70I character playtest on phase-70i-playtest; see docs/phases/PHASE70I.md. CPU and desktop pending; 70J should audit integration, real hardware and native imports, not claim visual acceptance from CPU.
