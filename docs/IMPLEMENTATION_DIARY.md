@@ -1577,3 +1577,7 @@ PRs #248 and #249 passed CPU validation and merged; superseded #247 closed. Adde
 
 ### 69F-10 — 2026-12-02 PHT
 PR #250 CPU run #591 passed and merged at 951c1694. Added decoded RGBA/canvas and CRC assertions across production batch archives in tests/test_phase69f9_packages.py and real desktop protocol in docs/phases/PHASE69F10.md. CPU rerun pending. No GPU access or actual artwork observed; no visual quality fixes claimed. Desktop and native import acceptance remain open.
+
+
+### 69F-10 continuation — 2026-12-02 PHT
+PR #251 CPU #593 passed and merged at 26e3ee17. Code audit found current-character export silently dropped independent-stream checkbox (batch export forwarded it). Fixed both paths to snapshot and forward the same setting, opened package panel by default, clarified checkpoint recovery and blocked batch switching during in-flight autosave. Added Node regression for both export paths and checked/unchecked cases. CPU pending; no actual desktop/GPU or visual quality evidence yet.
