@@ -2849,10 +2849,10 @@ async function pf8Advance(){
  PF8.busy=true;$('pf8Next').disabled=true;
  try{
  const next=await pf8State();
- if(next==='identity'){await pf69Generate('identity');return}
+ if(next==='identity'){if($('pf69Candidates').children.length&& !PB69.identity){$('pf8Status').textContent='Review and select an identity candidate first.';return}await pf69Generate('identity');return}
  if(next==='base'){
- if(PB69.prepared){$('pf8Status').textContent='Review prepared body and press Accept prepared body.';return}
- if(PB69.body){await pf69Prepare();return}
+ if(PB69.prepared&&PB69.prepared.body.epoch===MD.epoch&&PB69.prepared.body.rev===MD.revision){$('pf8Status').textContent='Review prepared body and press Accept prepared body.';return}
+ if(PB69.body&&PB69.body.identity===PB69.identity&&PB69.body.description===$('pf69Prompt').value.trim()&&PB69.body.epoch===MD.epoch&&PB69.body.rev===MD.revision){await pf69Prepare();return}
  await pf69Generate('base');return
  }
  if(next==='joints'){await mrOpen(false);mp67Focus('mrpanel','mrSave');return}
