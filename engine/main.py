@@ -1453,6 +1453,13 @@ def isometric_production_validate(body: dict=Body(...)):
     except (ValueError,TypeError,AttributeError,KeyError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/isometric/map/propose")
+def isometric_map_propose(body: dict=Body(...)):
+    from . import isometric_layout
+    try:return isometric_layout.propose(body)
+    except (ValueError,TypeError,AttributeError,KeyError) as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/isometric/map/validate")
 def isometric_map_validate(body: dict=Body(...)):
     from . import isometric_map
