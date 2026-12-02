@@ -1449,7 +1449,7 @@ def isometric_asset(p: IsometricAssetParams):
             ref=im if lr.route(ckpt) else gen.prep_reference(im,p.bg)
             strength=profile["strength"]
         side=max(512,min(1024,p.gen_size))//64*64
-        raw,seed=gen.generate(ckpt,p.lora,p.lora_weight,lora_dir,prompt,p.negative,p.steps,p.cfg,p.seed,side,p.bg,ref,strength,1,kind="world_ground" if o["role"]=="ground" else "world_prop",art_style="pixel" if o["style"]=="pixel" else "custom")[0]
+        raw,seed=gen.generate(ckpt,p.lora,p.lora_weight,lora_dir,prompt,p.negative,p.steps,p.cfg,p.seed,side,p.bg,ref,strength,1,kind="world_plate" if o["role"]=="ground" else "world_prop",art_style="pixel" if o["style"]=="pixel" else "custom")[0]
         return {"image":ia.normalize(raw,o,gen.BG_RGB[p.bg],p.bg_tol),"seed":seed,"role":o["role"]}
     except HTTPException:raise
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
