@@ -1593,3 +1593,7 @@ User approved 2.5D/isometric workflow. Added diamond projection, 8–256 px cell
 
 ### 70B — 2026-12-02 PHT
 Roadmap #253 CPU #597 passed and merged at e157323e. 70A #254 CPU still pending at initial check; stacked on its branch. Added independent upright sprite layer, PNG import/brush reuse, pixel display dimensions, percentage ground anchors, 1–8 cell footprints, overlap rejection, undo/removal, simple depth order, overhang-aware PNG and v3 JSON export and optional HD smoothing. Added geometry regression and phase notes. No automatic collision, elevation, native import, AI or desktop verification. CPU pending.
+
+
+### 70C — 2026-12-02 PHT
+70A #254 CPU #598 passed and merged a2edb61; 70B #255 CPU #600 passed and merged e9648fd. Added isometric asset prompt/settings/normalization module and reference-conditioned generation endpoint using existing backend, style-profile analysis/copy, shared theme/light/style, candidate review and tileset handoff. Ground is flat source texture; upright sprites use alpha cleanup. Added regression and phase notes. CPU and real GPU/desktop pending; no exact seam/perspective or style guarantee, session-only style reference, no automatic kit production.
