@@ -1557,3 +1557,7 @@ PR #245 CPU passed and merged. Added optional 0–32 px radial hinge flex for wa
 
 ### 69F-8 initial — 2026-12-02 PHT
 Added review-gated next-stage runner using one description, real recipe rig state, identity/base generation, body preparation, joint fitting, cutout review, appearance generator handoff, explicit selected-layer task assignment, and standard animation preview. Session-only identity/base review and named layer tracking are not persistent workflow checkpoints. Appearance generation and acceptance remain manual; automatic batch execution and complete package export remain outstanding. PR #246 separately failed flex sampling regression; hinge grid fix pushed on its own branch. CPU and desktop validation pending.
+
+
+### 69F-8 continuation — 2026-12-02 PHT
+PR #246 merged after CPU success; #247 passed CPU but conflicted with #246, so its changes are carried forward onto main-based continuation. Added next appearance candidate generation with existing generators, retry and pause-after-request, validated portable JSON checkpoint containing recipe, identity, selected groups and reviewed body fingerprint, and restoration with confirmation. Accepted layer names track progress. Manual review/acceptance and task assignment remain necessary between requests; no unattended batch or automatic durable checkpoint storage. In-flight candidates are not checkpointed. CPU and desktop acceptance pending.
