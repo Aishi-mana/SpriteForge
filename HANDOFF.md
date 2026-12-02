@@ -188,3 +188,7 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 
 ## Phase 70I handoff (2026-12-02 PHT)
 70F #259, 70G #260 and 70H #261 passed CPU #613–615 and merged. 70I character playtest on phase-70i-playtest; see docs/phases/PHASE70I.md. CPU and desktop pending; 70J should audit integration, real hardware and native imports, not claim visual acceptance from CPU.
+
+
+## Phase 70J handoff (2026-12-02 PHT)
+70I #262 CPU #619 passed and merged d8585a3. 70J integration fixes and synthetic end-to-end regression on phase-70j-integration. Follow docs/phases/PHASE70J.md for real desktop/GPU and native import acceptance; do not mark acceptance complete from CPU alone.

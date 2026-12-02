@@ -46,6 +46,8 @@ def bundle(body):
             for p in d["props"]:
                 props.append({**{key:v for key,v in p.items() if key!="src"},"asset":asset(p["src"],"upright"),"anchor_px":[p["sw"]*p["ax"]/100,p["sh"]*p["ay"]/100],"level":d["levels"][p["y"]*d["width"]+p["x"]]})
             manifest["map"]={key:d[key] for key in ("width","height","height_step","levels","stairs","collision","cliff_color","terrain_labels")}
+            manifest["map"]["origin"]=[d["height"]*w/2,0]
+            manifest["map"]["projection"]="isometric"
             manifest["map"].update(cells=[-1 if i<0 else ids[i] for i in d["cells"]],props=props)
             if d["terrain_kit"]:
                 t=d["terrain_kit"];manifest["terrain"]={"kind":t["kind"],"lookup":t["lookup"],"tiles":[asset(x["image"],"ground") for x in t["tiles"]],"base":asset(t["ground"],"ground"),"variants":[asset(x,"ground") for x in t["variants"]]}
@@ -58,7 +60,7 @@ def bundle(body):
         if not entries:raise ValueError("No approved or placed artwork to export")
         if grounds:
             cols=min(8,len(grounds));rows=math.ceil(len(grounds)/cols)
-            if cols*w*rows*h>32_000_000:raise ValueError("Ground atlas exceeds pixel budget")
+            if cols*w*rows*h>32_000_000 or max(cols*w,rows*h)>16384:raise ValueError("Ground atlas exceeds pixel budget")
             atlas=Image.new("RGBA",(cols*w,rows*h));gids={}
             for j,(i,im) in enumerate(grounds):
                 x=j%cols*w;y=j//cols*h;atlas.paste(im,(x,y));entries[i]["atlas_rect"]=[x,y,w,h];gids[i]=j+1

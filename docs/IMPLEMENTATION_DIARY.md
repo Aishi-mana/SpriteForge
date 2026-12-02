@@ -1621,3 +1621,7 @@ Roadmap #253 CPU #597 passed and merged at e157323e. 70A #254 CPU still pending 
 
 ### 70I — 2026-12-02 PHT
 70F #259 CPU #613 passed and merged a0d5853; 70G #260 CPU #614 passed and merged 69ed442; 70H #261 CPU #615 passed and merged ebb23c8. Added captured/imported idle/walk/action clips, spawn, four-connected interpolated movement, collision/object footprint rules, bidirectional stair traversal, foot-anchor painter ordering, lifecycle guards and preview-only rendering. Added Node movement regression and phase notes. CPU pending; no true direction-specific clips, VFX/hitboxes, full occlusion or actual desktop/GPU acceptance.
+
+
+### 70J — 2026-12-02 PHT
+70I #262 CPU #619 passed and merged d8585a3. Audited generation approval, map restoration, playtest and portable export. Added validation before accepting candidates, save/open busy guards, stale imported brush reset, four distinct key directions, canvas reuse and 30 Hz redraw cap, logical origin and atlas dimension guard. Added synthetic integration regression across pixel/anime grid settings and portable map/kit roundtrip. CPU pending; no GPU, desktop, native engine imports or measured performance verified. See PHASE70J acceptance protocol.
