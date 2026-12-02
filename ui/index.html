@@ -3999,7 +3999,7 @@ function iso70ProdCommit(doc,candidate){
 }
 function iso70ProdMissing(doc,tiles){return doc.tasks.filter(t=>t.image&&!tiles.some(x=>x.image===t.image))}
  /*ISO70G-QUEUE-END*/
-const IP70={doc:null,candidate:null,busy:false,paused:false};
+const IP70={doc:null,candidate:null,busy:false,paused:false,params:null};
 function iso70ProdStatus(s){$('iso70ProdStatus').textContent=s}
 function iso70ProdRender(){
  const d=IP70.doc,box=$('iso70ProdList');box.replaceChildren();
@@ -4012,28 +4012,28 @@ async function iso70ProdPlan(){
  if(IP70.doc&&!confirm('Replace current environment production plan? Save a checkpoint first if needed.'))return;
  const theme=$('iso70Theme').value.trim();if(!theme){iso70ProdStatus('Enter a shared environment theme in AI isometric asset generation.');return}
  const profile=ISO70.profile?{...ISO70.profile,enabled:true,accents:true,image_condition:!!ISO70.profile.reference&&$('iso70Condition').checked,strength:mdInt($('iso70Strength').value,0,100,35)/100}:null;
- IP70.busy=true;try{const d=await api('/api/isometric/production/plan',{...J,body:JSON.stringify({theme,style:$('iso70Style').value,light:$('iso70Light').value,tw:M70.tw,th:M70.th,profile,tasks:[...$('iso70ProdRoles').querySelectorAll('input:checked')].map(e=>e.value)})});IP70.doc=d;IP70.candidate=null;IP70.paused=false;iso70ProdStatus('Plan ready. Review asset descriptions, then start generation.')}catch(e){iso70ProdStatus(e.message)}finally{IP70.busy=false;iso70ProdRender()}
+ IP70.busy=true;try{const d=await api('/api/isometric/production/plan',{...J,body:JSON.stringify({theme,style:$('iso70Style').value,light:$('iso70Light').value,tw:M70.tw,th:M70.th,profile,tasks:[...$('iso70ProdRoles').querySelectorAll('input:checked')].map(e=>e.value)})});IP70.doc=d;IP70.params={...genParams(),body_base:false,n:1};IP70.candidate=null;IP70.paused=false;iso70ProdStatus('Plan ready. Review asset descriptions, then start generation.')}catch(e){iso70ProdStatus(e.message)}finally{IP70.busy=false;iso70ProdRender()}
 }
 function iso70ProdPause(){IP70.paused=true;iso70ProdStatus(IP70.busy?'Pausing after current request…':'Paused. Resume when ready.')}
 async function iso70ProdNext(){
  if(IP70.busy||ISO70.busy||ISO70MAP.busy||IT70.busy||IP70.candidate)return;
  const t=iso70ProdPending(IP70.doc);if(!t){iso70ProdStatus('All planned assets approved. Save kit or add assets to tileset.');return}
  if(!t.subject){iso70ProdStatus('Enter a description for '+t.id);return}
- const common=IP70.doc.common;if(!checkModel(common.profile?.image_condition?'reference':'text')){iso70ProdStatus($('status').textContent);return}
+ const common=IP70.doc.common;if(!IP70.params)IP70.params={...genParams(),body_base:false,n:1};if(IP70.params.checkpoint!==$('ckpt').value||IP70.params.lora!==$('lora').value){iso70ProdStatus('Restore the original model and LoRA selections before continuing this session.');return}if(!checkModel(common.profile?.image_condition?'reference':'text')){iso70ProdStatus($('status').textContent);return}
  IP70.paused=false;IP70.busy=true;ISO70.busy=true;iso70ProdRender();iso70ProdStatus('Generating '+t.id+' ('+(IP70.doc.tasks.indexOf(t)+1)+' / '+IP70.doc.tasks.length+')…');
- try{const d=await api('/api/isometric/asset',{...J,body:JSON.stringify({...genParams(),body_base:false,n:1,asset:{...common,role:t.role,subject:t.subject}})});IP70.candidate={...d,id:t.id};iso70ProdStatus('Review '+t.id+' · seed '+d.seed+(IP70.paused?' · paused after this candidate.':' · approve or retry.'))}catch(e){iso70ProdStatus('Generation failed; approved assets retained. Resume to retry: '+e.message)}finally{IP70.busy=false;ISO70.busy=false;iso70ProdRender()}
+ try{const d=await api('/api/isometric/asset',{...J,body:JSON.stringify({...IP70.params,body_base:false,n:1,asset:{...common,role:t.role,subject:t.subject}})});IP70.candidate={...d,id:t.id};iso70ProdStatus('Review '+t.id+' · seed '+d.seed+(IP70.paused?' · paused after this candidate.':' · approve or retry.'))}catch(e){iso70ProdStatus('Generation failed; approved assets retained. Resume to retry: '+e.message)}finally{IP70.busy=false;ISO70.busy=false;iso70ProdRender()}
 }
 async function iso70ProdApprove(){
  if(IP70.busy||!IP70.candidate)return;
  try{iso70ProdCommit(IP70.doc,IP70.candidate);IP70.candidate=null;iso70ProdRender();if(IP70.paused){iso70ProdStatus('Approved; queue paused. Save checkpoint or resume.');return}await iso70ProdNext()}catch(e){iso70ProdStatus(e.message)}
 }
-function iso70ProdRetry(){if(IP70.busy||!IP70.candidate)return;IP70.candidate=null;iso70ProdRender();iso70ProdNext()}
+function iso70ProdRetry(){if(IP70.busy||!IP70.candidate)return;if(IP70.params)IP70.params.seed=-1;IP70.candidate=null;iso70ProdRender();iso70ProdNext()}
 async function iso70ProdSave(){
  if(IP70.busy||!IP70.doc)return;IP70.busy=true;iso70ProdRender();try{const body=JSON.stringify(IP70.doc);if(body.length>50000000)throw Error('Kit exceeds document budget');const d=await api('/api/isometric/production/validate',{...J,body});const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.href=url;a.download='spriteforge-environment-kit.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);iso70ProdStatus('Saved approved assets and pending tasks. Unapproved candidate is not saved.')}catch(e){iso70ProdStatus(e.message)}finally{IP70.busy=false;iso70ProdRender()}
 }
 async function iso70ProdOpen(input){
  const f=input.files?.[0];input.value='';if(!f||IP70.busy||ISO70.busy||ISO70MAP.busy)return;if(f.size>50000000){iso70ProdStatus('Kit exceeds 50 MB');return}if(IP70.doc&&!confirm('Replace production plan?'))return;IP70.busy=true;iso70ProdRender();
- try{const d=await api('/api/isometric/production/validate',{...J,body:await f.text()});IP70.doc=d;IP70.candidate=null;IP70.paused=true;iso70ProdStatus('Kit restored. Resume pending tasks or reuse approved assets.')}catch(e){iso70ProdStatus(e.message)}finally{IP70.busy=false;iso70ProdRender()}
+ try{const d=await api('/api/isometric/production/validate',{...J,body:await f.text()});IP70.doc=d;IP70.params=null;IP70.candidate=null;IP70.paused=true;iso70ProdStatus('Kit restored. Select original model and LoRA before resuming; inference settings are captured on first resume.')}catch(e){iso70ProdStatus(e.message)}finally{IP70.busy=false;iso70ProdRender()}
 }
 function iso70ProdReuse(){
  if(IP70.busy||ISO70MAP.busy||!IP70.doc)return;const missing=iso70ProdMissing(IP70.doc,TL.tiles);if(TL.tiles.length+missing.length>256){iso70ProdStatus('Tileset exceeds 256 brushes; remove unused assets first.');return}for(const t of missing)TL.tiles.push({name:t.subject.slice(0,80),image:t.image,solid:false});tsRender();markDirty();iso70ProdStatus('Added '+missing.length+' approved assets; existing artwork retained.')
