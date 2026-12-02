@@ -349,7 +349,7 @@ def _custom_pose(keys, t, rest, pad, ss):
 
 
 def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", near="r", weapon="r", amp=1.0,
-           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None,reconstructed=None,fine_surfaces=None):
+           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None,reconstructed=None,fine_surfaces=None,fine_tracks=None,fine_seam=0):
     sprite = sprite.convert("RGBA")
     W0, H0 = sprite.size
     if max(W0,H0)>1024 or not 1<=frames<=64 or not 0<=pad<=200 or not 1<=ss<=4 or not 0<=overlap<=12:
@@ -370,7 +370,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
     pad = pad if pad > 0 else int(round(CLIP_PAD.get(anim, .25) * max(W0, H0)))
     if hd and (W0 + 2 * pad) * (H0 + 2 * pad) * max(1, frames) > 48_000_000:
         raise ValueError('HD clip exceeds pixel budget; reduce frames, source size or padding')
-    if (W0+2*pad)*(H0+2*pad)*ss*ss*(len(fine_surfaces) if fine_surfaces is not None else len(BONES))>48_000_000:
+    if (W0+2*pad)*(H0+2*pad)*ss*ss*(len(fine_surfaces)*(2 if fine_seam else 1) if fine_surfaces is not None else len(BONES))>48_000_000:
         raise ValueError("Rig surface budget exceeded; reduce padding or supersampling")
     lab = assign_parts(sprite, joints, overrides, hd=hd) if body_labels is None else np.asarray(body_labels).copy()
     if lab.shape!=(H0,W0) or np.any((lab < -1)|(lab >= len(BONES)+len(SEC_PARTS))):raise ValueError("Invalid reviewed body labels")
@@ -495,6 +495,8 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         im=Image.fromarray(a)
         return im if ss==1 else im.resize((CW*ss,CH*ss),Image.Resampling.NEAREST)
     fine_layers=[]
+    fine_tracks=fine_tracks or {}
+    if not isinstance(fine_seam,int) or not 0<=fine_seam<=12:raise ValueError("Invalid fine seam radius")
     if fine_surfaces is not None:
         rank={name:i for i,name in enumerate(z_order(near))}
         # Parent surface first, terminal surface second; waist lies beneath torso.
@@ -504,7 +506,18 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             if not hd:
                 aa[aa[...,3]<128]=0;aa[...,3]=np.where(aa[...,3]>=128,255,0)
                 palette_parts.append(np.unique(aa[aa[...,3]>0][:,:3],axis=0))
-            fine_layers.append((name,bone,pivot,angle,asset_surface(aa,aa[...,3]>0)))
+            # Optional joint-local underlay: extend only within source silhouette,
+            # using nearest part colors, and retain the original surface above it.
+            under=None
+            if fine_seam and aa[...,3].any():
+                occupied=aa[...,3]>0
+                dist,idx=ndi.distance_transform_edt(~occupied,return_indices=True)
+                joint_zone=(gx+.5-pivot[0])**2+(gy+.5-pivot[1])**2 <= (fine_seam*2)**2
+                grow=(dist<=fine_seam)&~occupied&opaque&joint_zone
+                if grow.any():
+                    patch=np.zeros_like(aa);patch[grow]=aa[idx[0][grow],idx[1][grow]]
+                    under=asset_surface(patch,grow)
+            fine_layers.append((name,bone,pivot,angle,asset_surface(aa,aa[...,3]>0),under))
     for attachment_index,entry in enumerate(attachments or []):
         asset,bone,behind=entry[:3]
         if len(entry)>5 and entry[5] is not None:attachment_tracks[attachment_index]=entry[5]
@@ -621,11 +634,16 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             if key[0]=="b" and BONE_NAMES[key[1]] in wanted_occlusion:
                 body_alpha[BONE_NAMES[key[1]]]=tl.getchannel("A")
         if fine_surfaces is not None:
-            for name,bone,pivot,angle,surface in fine_layers:
+            for name,bone,pivot,angle,surface,under in fine_layers:
                 px_,py_=(np.asarray(pivot)+pad)*ss
-                M=T@Wm[bone]@_rot(px_,py_,angle)
+                phase=fi/max(1,n-1) if anim in ONE_SHOT else fi/n
+                local=fine_angle(fine_tracks.get(name,[]),phase,anim not in ONE_SHOT,angle)
+                M=T@Wm[bone]@_rot(px_,py_,local)
                 inv=np.linalg.inv(M)
                 tl=surface.transform(surface.size,Image.AFFINE,tuple(inv[:2].flatten()),resample=Image.Resampling.BICUBIC if hd else Image.Resampling.NEAREST)
+                if under is not None:
+                    hidden=under.transform(under.size,Image.AFFINE,tuple(inv[:2].flatten()),resample=Image.Resampling.BICUBIC if hd else Image.Resampling.NEAREST)
+                    tl=Image.alpha_composite(hidden,tl)
                 if bone in wanted_occlusion:
                     alpha=tl.getchannel('A')
                     body_alpha[bone]=ImageChops.lighter(body_alpha[bone],alpha) if bone in body_alpha else alpha
@@ -712,3 +730,20 @@ def export(frames, meta, fps, anim, name, root):
     g[0].save(d / f"{safe}_{anim}.gif", save_all=True, append_images=g[1:], duration=int(1000 / fps), loop=0,
               transparency=255, disposal=2)
     return str(d)
+
+
+def fine_angle(keys,phase,loop,base=0):
+    """Absolute local angle keys with eased interpolation and cyclic wrap."""
+    if not keys:return base
+    if len(keys)==1:return keys[0][1]
+    if loop:
+        phase=phase%1
+        rows=[(keys[-1][0]-1,keys[-1][1]),*keys,(keys[0][0]+1,keys[0][1])]
+    else:
+        if phase<=keys[0][0]:return keys[0][1]
+        if phase>=keys[-1][0]:return keys[-1][1]
+        rows=keys
+    for (a,x),(b,y) in zip(rows,rows[1:]):
+        if a<=phase<=b:
+            return x if b==a else x+(y-x)*_ease((phase-a)/(b-a))
+    return keys[-1][1]
