@@ -176,3 +176,7 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 
 ## Phase 70F handoff (2026-12-02 PHT)
 70E #258 CPU #607 passed and merged at e99a877. 70F portable map persistence and editing tools on phase-70f-map-editor; see docs/phases/PHASE70F.md. CPU/desktop pending. Next 70G coordinated environment production.
+
+
+## Phase 70G handoff (2026-12-02 PHT)
+70F #259 validation initially in progress. 70G environment production queue and portable checkpoints on phase-70g-environment-kit; see docs/phases/PHASE70G.md. CPU/desktop pending. Next 70H portable sprite packages and external exports.

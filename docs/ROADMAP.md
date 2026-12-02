@@ -366,3 +366,6 @@ See [Phase 70 roadmap](phases/PHASE70_ROADMAP.md). True diamond projection, conf
 
 
 70F implementation: validated editable map save/open, preview layer visibility, inspection, flood fill and bulk collision tools; see [70F](phases/PHASE70F.md). CPU/desktop pending.
+
+
+70G implementation: coordinated environment production plan, review queue, portable kit checkpoint and terrain/tileset reuse; see [70G](phases/PHASE70G.md). CPU/desktop pending.
