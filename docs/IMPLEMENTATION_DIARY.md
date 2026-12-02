@@ -1585,3 +1585,7 @@ PR #251 CPU #593 passed and merged at 26e3ee17. Code audit found current-charact
 
 ### Phase 70 proposal — 2026-12-02 PHT
 69F-10 continuation #252 CPU #595 passed and merged at 60804d9; real desktop/GPU acceptance remains pending. User requested isometric grids, consistent AI tiles, custom pixel dimensions and external sprite reuse. Audited existing Phase 55 painter and 61Q World Studio: orthogonal/equal-size painter and isometric metadata only. Added proposed 70A–J roadmap; no runtime feature changes or new tests claimed.
+
+
+### 70A — 2026-12-02 PHT
+User approved 2.5D/isometric workflow. Added diamond projection, 8–256 px cell dimensions, inverse picking, flat texture projection, collision overlays and isometric PNG/version 2 JSON export to existing map painter. Orthogonal native-size export preserved. Added Node geometry regression and PHASE70A notes. Stacked on roadmap #253 while validation pending. No AI consistency, elevation, persistence or desktop verification yet.
