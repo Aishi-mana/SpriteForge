@@ -301,3 +301,7 @@ Revised sequence: 69F-2 identity/reference and body preparation execution; 69F-3
 
 ### 69F-4 — Bounded anatomical joint overlap (2026-12-02, Asia/Manila)
 Implemented opt-in 0–32 px joint-local overlap candidates for fifteen registered cutouts, nearest visible part color extrapolation, original/estimate/mask review, inferred pixel counts and ZIP provenance. Visible artwork is immutable; no extension into background or fabrication of empty parts. This is CPU geometric reconstruction, not learned anatomy, SDXL integration, or full seam blending. Fine-part binding and real-world desktop acceptance remain pending. Regression tests added; validation pending.
+
+
+### 69F-4 continuation — 2026-12-02 PHT
+PR #241 CPU passed and merged. Added fine-part SDXL inpainting using fitted overlap masks, inferred-only RGB seam feathering (disabled for pixel art), session-local candidate review and explicit patch acceptance, ZIP validation against original visible pixels and overlap masks. Existing SDXL checkpoint required. Does not synthesize fully missing parts, automatically remove garments, or bind fine parts to animation. CPU regression added; desktop/GPU acceptance pending.

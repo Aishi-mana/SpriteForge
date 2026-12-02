@@ -1,5 +1,5 @@
 """Export-only fine anatomical partition of reviewed artwork, not learned inference."""
-import io,json,zipfile
+import io,json,zipfile,base64
 import numpy as np
 from PIL import Image
 from . import modular,modular_rig,artwork_parts,rig,modular_production
@@ -55,9 +55,10 @@ def preview(recipe,strokes=None,part="waist",radius=0):
     rebuilt,masks=reconstruct(body,images,m,radius)
     return {"manifest":m,"body":modular.png_uri(body),"part":modular.png_uri(images[part]),"reconstructed":modular.png_uri(rebuilt[part]),"inferred":modular.png_uri(masks[part]) if masks else None}
 
-def bundle(recipe,strokes=None,radius=0):
+def bundle(recipe,strokes=None,radius=0,patches=None):
     body,images,m=extract(recipe,strokes)
     rebuilt,masks=reconstruct(body,images,m,radius)
+    apply_patches(images,rebuilt,masks,m,patches)
     out=io.BytesIO()
     with zipfile.ZipFile(out,"w",zipfile.ZIP_DEFLATED) as z:
         for path,im in [("original.png",body)]+[("parts/"+k+".png",v) for k,v in rebuilt.items()]+([("visible/"+k+".png",v) for k,v in images.items()]+[("inferred/"+k+".png",v) for k,v in masks.items()] if masks else []):
@@ -109,3 +110,48 @@ def reconstruct(body,images,m,radius):
     m["reconstruction"]={"method":"bounded nearest visible part color at fitted joints","radius":radius,"review_required":True}
     m["note"]="Original visible pixels preserved. Overlap candidates are geometric estimates, not learned anatomy or AI inpainting. Empty parts remain missing."
     return rebuilt,masks
+
+def blend_candidate(visible, candidate, mask, pixel=False):
+    """Feather RGB toward nearest source color, exclusively within inferred pixels."""
+    from scipy.ndimage import distance_transform_edt
+    a=np.array(visible);b=np.asarray(candidate)
+    if b.shape!=a.shape or mask.shape!=a.shape[:2]:raise ValueError("Candidate size mismatch")
+    occupied=a[...,3]>0
+    mask=mask & ~occupied
+    if not occupied.any() or not mask.any():raise ValueError("No reconstructable overlap")
+    dist,idx=distance_transform_edt(~occupied,return_indices=True)
+    rgb=b[mask,:3].astype(float)
+    if not pixel:
+        weight=np.clip(dist[mask]/4,0,1)[:,None]
+        rgb=rgb*weight+a[idx[0][mask],idx[1][mask],:3]*(1-weight)
+    a[mask,:3]=np.rint(rgb).astype(np.uint8)
+    a[mask,3]=255
+    return Image.fromarray(a,"RGBA")
+
+def ai_inputs(recipe,strokes,part,radius):
+    if part not in PARTS:raise ValueError("Unknown anatomical part")
+    body,images,m=extract(recipe,strokes)
+    _,masks=reconstruct(body,images,m,radius)
+    if not masks:raise ValueError("Set a positive overlap radius")
+    mask=np.asarray(masks[part])[...,3]>0
+    if not mask.any():raise ValueError("No inferred overlap for selected part")
+    return images[part],mask,m
+
+def apply_patches(images,rebuilt,masks,m,patches):
+    if patches is None:return
+    if not isinstance(patches,dict) or len(patches)>15:raise ValueError("Invalid anatomical patches")
+    for name,data in patches.items():
+        if name not in masks or not isinstance(data,str) or not data.startswith("data:image/png;base64,") or len(data)>24000000:
+            raise ValueError("Invalid anatomical patch")
+        try:
+            im=Image.open(io.BytesIO(base64.b64decode(data.split(",",1)[1],validate=True)))
+            if im.size!=images[name].size:raise ValueError("Patch size mismatch")
+            im=im.convert("RGBA")
+        except (OSError,ValueError) as e:raise ValueError("Invalid patch PNG") from e
+        original=np.asarray(images[name]);candidate=np.asarray(im);mask=np.asarray(masks[name])[...,3]>0
+        occupied=original[...,3]>0
+        if not mask.any() or not np.array_equal(candidate[occupied],original[occupied]) or np.any(candidate[...,3][~(occupied|mask)]) or not np.all(candidate[...,3][mask]==255):
+            raise ValueError("Patch no longer matches reviewed cutout and overlap")
+        rebuilt[name]=im
+        next(r for r in m["parts"] if r["id"]==name)["reviewed_patch"]=True
+    if patches:m["note"]="Visible source preserved; reviewed patches replace geometric overlap only. Patch origin is user-supplied; visual quality requires review."
