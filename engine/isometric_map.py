@@ -81,6 +81,11 @@ def validate(d):
         if j>=n or not (0<=x<w and 0<=y<h) or cells[j]<0 or cells[y*w+x]<0 or levels[y*w+x]!=levels[j]+1:raise ValueError("Invalid stair connection")
     color=d.get("cliff_color","#8b765c")
     if not isinstance(color,str) or not re.fullmatch(r"#[0-9a-fA-F]{6}",color):raise ValueError("Invalid cliff color")
+    side_mode=d.get("cliff_mode","color")
+    if side_mode not in ("color","auto","custom"):raise ValueError("Invalid cliff material mode")
+    side=d.get("cliff_texture")
+    if side is not None:side=image(side)
+    if side_mode=="custom" and side is None:raise ValueError("Custom cliff material needs artwork")
     profile=world_style.validate(d.get("style_profile"))
     library=d.get("brushes",[])
     if not isinstance(library,list) or len(library)>256:raise ValueError("Invalid brush library")
@@ -88,4 +93,4 @@ def validate(d):
     for t in library:
         if not isinstance(t,dict):raise ValueError("Invalid brush")
         brushes.append(dict(name=world.label(t.get("name"),"brush name",80),image=image(t.get("image")),solid=world.boolean(t.get("solid",False),"solid")))
-    return dict(format="spriteforge-map",version=5,projection="isometric",width=w,height=h,tile_width=tw,tile_height=th,height_step=step,tiles=sources,cells=cells,collision=collision,levels=levels,stairs=stairs,props=out,terrain_labels=labels,terrain_kit=k,cliff_color=color,smooth=world.boolean(d.get("smooth",False),"smooth"),style_profile=profile,theme=world.label(d.get("theme",""),"theme",600,True),brushes=brushes)
+    return dict(format="spriteforge-map",version=5,projection="isometric",width=w,height=h,tile_width=tw,tile_height=th,height_step=step,tiles=sources,cells=cells,collision=collision,levels=levels,stairs=stairs,props=out,terrain_labels=labels,terrain_kit=k,cliff_color=color,cliff_mode=side_mode,cliff_texture=side,smooth=world.boolean(d.get("smooth",False),"smooth"),style_profile=profile,theme=world.label(d.get("theme",""),"theme",600,True),brushes=brushes)
