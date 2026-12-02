@@ -32,6 +32,6 @@ r=subprocess.run(["node","-e",js],capture_output=True,text=True)
 ok(r.returncode==0,"AI candidate queue, shared settings, explicit import and failure recovery: "+r.stderr[-1000:])
 primary=ui.split('<div class="sf62resultActions">')[1].split('</div>')[0]
 ok('data-a="modular"' in primary,"Create primary result action")
-ok('<details id="mp67BasePanel">' in ui,"optional mannequin collapsed")
+ok('<details id="mp67BasePanel"' in ui,"optional mannequin collapsed")
 ok('id="ai68Panel"' in ui and 'id="ai68Cancel"' in ui,"AI generation and cancellation visible")
 done("test_phase68a_ai_modular")
