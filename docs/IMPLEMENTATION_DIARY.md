@@ -1581,3 +1581,7 @@ PR #250 CPU run #591 passed and merged at 951c1694. Added decoded RGBA/canvas an
 
 ### 69F-10 continuation — 2026-12-02 PHT
 PR #251 CPU #593 passed and merged at 26e3ee17. Code audit found current-character export silently dropped independent-stream checkbox (batch export forwarded it). Fixed both paths to snapshot and forward the same setting, opened package panel by default, clarified checkpoint recovery and blocked batch switching during in-flight autosave. Added Node regression for both export paths and checked/unchecked cases. CPU pending; no actual desktop/GPU or visual quality evidence yet.
+
+
+### Phase 70 proposal — 2026-12-02 PHT
+69F-10 continuation #252 CPU #595 passed and merged at 60804d9; real desktop/GPU acceptance remains pending. User requested isometric grids, consistent AI tiles, custom pixel dimensions and external sprite reuse. Audited existing Phase 55 painter and 61Q World Studio: orthogonal/equal-size painter and isometric metadata only. Added proposed 70A–J roadmap; no runtime feature changes or new tests claimed.
