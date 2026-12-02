@@ -151,3 +151,7 @@ Phase 68F adds fitted AI artwork custom rig snapshots and independent directiona
 
 
 Phase 68G: the Modular guide starts with actual AI artwork and directs the next production action; advanced tools remain available. [Desktop/GPU acceptance checklist](docs/phases/PHASE68G.md) (not yet executed).
+
+
+## Modular production (69F)
+69F-1 through 69F-9 merged; real desktop/GPU acceptance remains open. See [69F-10 desktop acceptance](docs/phases/PHASE69F10.md) for the end-to-end validation protocol.

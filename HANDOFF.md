@@ -164,3 +164,7 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 
 
 68G PR #210 CPU passed and merged f1b41f0. 69A workflow guards and desktop acceptance record on phase-69a-workflow-acceptance. See docs/phases/PHASE69A.md; actual desktop/GPU acceptance not run. Next 69B semantic segmentation.
+
+
+## 69F-10 handoff (2026-12-02 PHT)
+69F-9 continuation #250 CPU #591 passed and merged at 951c1694. 69F-10 package integrity regression and desktop protocol on phase-69f10-acceptance; see docs/phases/PHASE69F10.md. CPU and real hardware acceptance pending.

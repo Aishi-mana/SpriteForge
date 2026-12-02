@@ -31,6 +31,23 @@ with zipfile.ZipFile(io.BytesIO(E.batch([{**entry,"independent":True},entry]))) 
     streams=manifest["animations"][0]["independent"]
     ok(len(streams)==15 and all(len(v)==2 for v in streams.values()),"15 synchronized independent streams")
     ok(all(prefix+file in z.namelist() for files in streams.values() for file in files),"independent frame files exist")
+    # Verify actual decoded PNG registration, not just manifest paths.
+    ok(z.testzip() is None,"archive CRC integrity")
+    for row in batch["characters"]:
+        base=row["manifest"].rsplit("/",1)[0]+"/"
+        m=json.loads(z.read(row["manifest"]))
+        for clip in m["animations"]:
+            files=clip["frames"]+[f for stream in clip["independent"].values() for f in stream]
+            for file in files:
+                with Image.open(io.BytesIO(z.read(base+file))) as frame:
+                    frame.load()
+                    ok(frame.mode=="RGBA" and list(frame.size)==list(clip["size"]),"registered RGBA frame: "+file)
+            ok(all(len(s)==len(clip["frames"]) for s in clip["independent"].values()),"shared frame counts")
+        for layer in m["layers"]:
+            with Image.open(io.BytesIO(z.read(base+layer["registered"]))) as registered:
+                registered.load()
+                ok(registered.mode=="RGBA" and list(registered.size)==m["canvas"],"registered layer canvas")
+
 try:E.batch([{**entry,"checkpoint":{**c,"groups":["hair"]}}])
 except ValueError:ok(True,"missing required appearance rejected")
 else:ok(False,"missing required appearance rejected")
