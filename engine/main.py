@@ -2109,7 +2109,7 @@ def anatomy_ai_reconstruct(body: dict=Body(...)):
 @app.post("/api/modular/production/anatomy/motion")
 def modular_production_anatomy_motion(body: dict=Body(...)):
     from . import anatomical_cutouts as A
-    try:return {"rig":A.update_motion(body.get("recipe"),body.get("tracks",{}),body.get("seam",0))}
+    try:return {"rig":A.update_motion(body.get("recipe"),body.get("tracks",{}),body.get("seam",0),body.get("flex"),body.get("sync_equipment"))}
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 @app.post("/api/modular/production/anatomy/bind")
@@ -2224,7 +2224,8 @@ def _modular_clip(b):
 def modular_animate(b: ModularAnimation):
     try:
         frames,meta=_modular_clip(b)
-        return {"frames":[b64(im) for im in frames],"fps":max(1,min(60,b.fps)),"size":meta["size"],"pivot":meta["pivot"]}
+        from . import fine_motion_quality
+        return {"frames":[b64(im) for im in frames],"fps":max(1,min(60,b.fps)),"size":meta["size"],"pivot":meta["pivot"],"quality":fine_motion_quality.inspect(frames,meta,b.anim not in rig.ONE_SHOT)}
     except ValueError as e:raise HTTPException(400,str(e))
 
 
