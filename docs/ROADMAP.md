@@ -357,3 +357,6 @@ See [Phase 70 roadmap](phases/PHASE70_ROADMAP.md). True diamond projection, conf
 
 
 70C implementation: shared environment guidance, optional reference conditioning, role-specific AI candidates and reviewed tileset handoff; see [70C](phases/PHASE70C.md). CPU/desktop pending.
+
+
+70D implementation: two-material isometric terrain kit, canonical source seam repair, 47/16 autotiles, connected brushes and B variations. See [70D](phases/PHASE70D.md). CPU/desktop pending.
