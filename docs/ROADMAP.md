@@ -348,3 +348,6 @@ PRs #248 and #249 passed CPU validation and merged; superseded #247 closed. Adde
 
 ## Phase 70 — AI isometric tileset and map production (proposed)
 See [Phase 70 roadmap](phases/PHASE70_ROADMAP.md). True diamond projection, configurable pixel footprint, coherent AI kits, terrain transitions, elevation, integrated painting, reusable sprites and native export acceptance. Existing orthogonal and raster workflows retained.
+
+
+70A implementation: isometric map painter geometry, configurable footprint, painting and map export on feature branch. CPU/desktop pending; see [70A](phases/PHASE70A.md).
