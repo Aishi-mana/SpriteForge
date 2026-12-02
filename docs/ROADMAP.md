@@ -369,3 +369,6 @@ See [Phase 70 roadmap](phases/PHASE70_ROADMAP.md). True diamond projection, conf
 
 
 70G implementation: coordinated environment production plan, review queue, portable kit checkpoint and terrain/tileset reuse; see [70G](phases/PHASE70G.md). CPU/desktop pending.
+
+
+70H implementation: portable sprite ZIP packages, lossless WebP option, ground atlas, metadata and flat Tiled files; see [70H](phases/PHASE70H.md). Native Godot/Unity adapters and elevated native import remain outstanding.

@@ -180,3 +180,7 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 
 ## Phase 70G handoff (2026-12-02 PHT)
 70F #259 validation initially in progress. 70G environment production queue and portable checkpoints on phase-70g-environment-kit; see docs/phases/PHASE70G.md. CPU/desktop pending. Next 70H portable sprite packages and external exports.
+
+
+## Phase 70H handoff (2026-12-02 PHT)
+70F/70G legacy harness correction committed; revalidation pending. 70H portable environment exports on phase-70h-portable-export. See docs/phases/PHASE70H.md. Native imports and desktop/GPU acceptance remain open. Next 70I character playtest.
