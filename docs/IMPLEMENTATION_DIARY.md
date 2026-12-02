@@ -1597,3 +1597,7 @@ Roadmap #253 CPU #597 passed and merged at e157323e. 70A #254 CPU still pending 
 
 ### 70C — 2026-12-02 PHT
 70A #254 CPU #598 passed and merged a2edb61; 70B #255 CPU #600 passed and merged e9648fd. Added isometric asset prompt/settings/normalization module and reference-conditioned generation endpoint using existing backend, style-profile analysis/copy, shared theme/light/style, candidate review and tileset handoff. Ground is flat source texture; upright sprites use alpha cleanup. Added regression and phase notes. CPU and real GPU/desktop pending; no exact seam/perspective or style guarantee, session-only style reference, no automatic kit production.
+
+
+### 70D — 2026-12-02 PHT
+70C #256 CPU #603 passed and merged at 1dcc60b. Added bounded canonical two-material source kits, 47/16 transition masks using existing terrain algorithms, seam repair and diagnostics, two border-preserving B variants, connected A/B brushes with neighbor refresh, fill empty cells, undo labels and map JSON kit metadata. Added CPU/Node regression and phase notes. Source textures projected once by painter. One active kit, no multi-material junctions or projected individual tile export yet. CPU/desktop pending.
