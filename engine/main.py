@@ -1430,6 +1430,16 @@ def world_blockout_asset(p: WorldAssetParams):
     except Exception as e:raise HTTPException(500,f"{type(e).__name__}: {e}")
 
 
+@app.post("/api/isometric/export")
+def isometric_export(body: dict=Body(...)):
+    from . import isometric_export as E
+    import io
+    try:
+        data=E.bundle(body)
+        return StreamingResponse(io.BytesIO(data),media_type="application/zip",headers={"Content-Disposition":'attachment; filename="spriteforge-isometric.zip"'})
+    except (ValueError,TypeError,AttributeError,KeyError) as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/isometric/production/plan")
 def isometric_production_plan(body: dict=Body(...)):
     from . import isometric_production as P
