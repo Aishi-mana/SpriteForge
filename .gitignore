@@ -19,3 +19,5 @@ history/
 /.sf-project-recovery/
 /sf-save-*/
 /projects/sf-recover-*/
+
+/environment_recovery/
