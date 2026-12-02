@@ -1617,3 +1617,7 @@ Roadmap #253 CPU #597 passed and merged at e157323e. 70A #254 CPU still pending 
 
 ### 70H — 2026-12-02 19:21 PHT (request time)
 70F #259 run #611 and 70G #260 run #612 failed legacy phase61 JS harness; dedicated 70F/70G tests passed. Prior correction accidentally corrupted harness source through replacement-string expansion. Restored original main harness with literal busy-state initialization on both branches (41182aa, 23aaaab); revalidation pending. Stacked 70H on corrected 70G. Added portable ZIP exporter, independent projected ground PNGs and upright originals, optional lossless WebP, ground atlas, manifest with placement/elevation/collision, TSX and flat-only TMX, editable source JSON, export controls and regressions. Native Godot/Unity adapters and actual engine imports not implemented; CPU/desktop pending.
+
+
+### 70I — 2026-12-02 PHT
+70F #259 CPU #613 passed and merged a0d5853; 70G #260 CPU #614 passed and merged 69ed442; 70H #261 CPU #615 passed and merged ebb23c8. Added captured/imported idle/walk/action clips, spawn, four-connected interpolated movement, collision/object footprint rules, bidirectional stair traversal, foot-anchor painter ordering, lifecycle guards and preview-only rendering. Added Node movement regression and phase notes. CPU pending; no true direction-specific clips, VFX/hitboxes, full occlusion or actual desktop/GPU acceptance.

@@ -372,3 +372,6 @@ See [Phase 70 roadmap](phases/PHASE70_ROADMAP.md). True diamond projection, conf
 
 
 70H implementation: portable sprite ZIP packages, lossless WebP option, ground atlas, metadata and flat Tiled files; see [70H](phases/PHASE70H.md). Native Godot/Unity adapters and elevated native import remain outstanding.
+
+
+70I implementation: isometric character playtest, reusable frames, collision and stair rules, initial occlusion; see [70I](phases/PHASE70I.md). CPU/desktop pending.
