@@ -1430,6 +1430,13 @@ def world_blockout_asset(p: WorldAssetParams):
     except Exception as e:raise HTTPException(500,f"{type(e).__name__}: {e}")
 
 
+@app.post("/api/isometric/map/validate")
+def isometric_map_validate(body: dict=Body(...)):
+    from . import isometric_map
+    try:return isometric_map.validate(body)
+    except (ValueError,TypeError,AttributeError,KeyError) as e:raise HTTPException(400,str(e))
+
+
 @app.post("/api/isometric/terrain")
 def isometric_terrain_kit(body: dict=Body(...)):
     from . import isometric_terrain
