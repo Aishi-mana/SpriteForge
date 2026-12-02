@@ -1553,3 +1553,7 @@ PR #241 CPU passed and merged. Added fine-part SDXL inpainting using fitted over
 
 ### 69F-7 continuation — 2026-12-02 PHT
 PR #245 CPU passed and merged. Added optional 0–32 px radial hinge flex for waist/hands/feet using existing two-transform mesh rasterizer, opt-in rigid hand/foot/belt equipment synchronization for matching explicit slots and legacy bones, persisted settings, and automatic preview alpha diagnostics (empty frames, canvas edge, disconnected components, large silhouette changes and loop transitions). Diagnostics are heuristics rather than learned visual scores. Fine flex is not full-body skin weighting; auto/weighted/spring attachments and custom skeleton integration are not covered. CPU tests added; desktop visual acceptance pending.
+
+
+### 69F-8 initial — 2026-12-02 PHT
+Added review-gated next-stage runner using one description, real recipe rig state, identity/base generation, body preparation, joint fitting, cutout review, appearance generator handoff, explicit selected-layer task assignment, and standard animation preview. Session-only identity/base review and named layer tracking are not persistent workflow checkpoints. Appearance generation and acceptance remain manual; automatic batch execution and complete package export remain outstanding. PR #246 separately failed flex sampling regression; hinge grid fix pushed on its own branch. CPU and desktop validation pending.
