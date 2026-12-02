@@ -305,3 +305,7 @@ Implemented opt-in 0–32 px joint-local overlap candidates for fifteen register
 
 ### 69F-4 continuation — 2026-12-02 PHT
 PR #241 CPU passed and merged. Added fine-part SDXL inpainting using fitted overlap masks, inferred-only RGB seam feathering (disabled for pixel art), session-local candidate review and explicit patch acceptance, ZIP validation against original visible pixels and overlap masks. Existing SDXL checkpoint required. Does not synthesize fully missing parts, automatically remove garments, or bind fine parts to animation. CPU regression added; desktop/GPU acceptance pending.
+
+
+### 69F-5 — Guided character appearance production (2026-12-02 PHT)
+69F-4 continuation #242 CPU passed and merged. Added production task routing for all eleven planned appearance assets, shared description and style notes, coordinated hair editor handoff, facial region suggestion and named expression variants, outer garment staging, independent base undergarment profile and fitted guide, footwear and equipment handoffs. Existing generation engines use active body reference; explicit generation and acceptance remain necessary. Underwear uses existing outfit category and must be layered beneath outer clothes; no guaranteed semantic separation or independent persistent production package yet. Regression tests added; CPU and GPU acceptance pending. Full automated execution is deferred to later production stages.
