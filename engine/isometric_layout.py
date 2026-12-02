@@ -41,11 +41,12 @@ def propose(body):
     props=[];collision=[False]*n
     candidates=[i for i in range(n) if i not in path];rng.shuffle(candidates)
     roles=[r for r in ("tree","rock","building","decoration") if r in tasks]
+    dimensions={r:world.image(tasks[r]).size for r in roles} if density else {}
     for i in candidates[:min(256,len(candidates)*density//100)]:
         if not roles:break
-        role=rng.choice(roles);im=world.image(tasks[role])
+        role=rng.choice(roles);iw,ih=dimensions[role]
         sw=max(1,d["tile_width"]*(2 if role in ("tree","building") else 1))
-        sh=max(1,min(2048,round(sw*im.height/im.width)))
+        sh=max(1,min(2048,round(sw*ih/iw)))
         props.append(dict(x=i%w,y=i//w,fw=1,fh=1,sw=sw,sh=sh,ax=50,ay=100,src=tasks[role]))
         collision[i]=role!="decoration"
     d.update(tiles=sources,cells=cells,terrain_labels=labels,props=props,collision=collision,levels=[0]*n,stairs={})
