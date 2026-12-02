@@ -42,10 +42,10 @@ def validate(d):
         k=dict(kind=k["kind"],size=world.integer(k.get("size"),8,128,"texture size"),lookup=terrain.lookup_table(k["kind"]),tiles=[dict(mask=m,image=image(t["image"])) for t,m in zip(ts,masks)],ground=image(k.get("ground")),variants=[image(s) for s in vs])
     if any(labels) and not k:raise ValueError("Connected terrain needs a kit")
     if k:
+        grid=[[labels[y*w+x]=="a" for x in range(w)] for y in range(h)]
         for i,label in enumerate(labels):
             if not label:continue
             if label=="a":
-                grid=[[labels[y*w+x]=="a" for x in range(w)] for y in range(h)]
                 expected=k["tiles"][k["lookup"][terrain.neighbor_mask(grid,i%w,i//w)]]["image"]
             else:
                 v=(i*17+(i//w)*7)%5
