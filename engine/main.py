@@ -2106,6 +2106,12 @@ def anatomy_ai_reconstruct(body: dict=Body(...)):
     except RuntimeError as e:raise HTTPException(500,"Reconstruction failed: "+str(e))
 
 
+@app.post("/api/modular/production/anatomy/motion")
+def modular_production_anatomy_motion(body: dict=Body(...)):
+    from . import anatomical_cutouts as A
+    try:return {"rig":A.update_motion(body.get("recipe"),body.get("tracks",{}),body.get("seam",0))}
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/modular/production/anatomy/bind")
 def modular_production_anatomy_bind(body: dict=Body(...)):
     from . import anatomical_cutouts as A
