@@ -1440,6 +1440,18 @@ def isometric_export(body: dict=Body(...)):
     except (ValueError,TypeError,AttributeError,KeyError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/isometric/production/autosave")
+def isometric_production_autosave(body: dict=Body(...)):
+    from . import isometric_checkpoint as C
+    try:return C.save(ROOT,body)
+    except (ValueError,TypeError,AttributeError,KeyError,OSError) as e:raise HTTPException(400,str(e))
+
+@app.get("/api/isometric/production/autosave")
+def isometric_production_autoload():
+    from . import isometric_checkpoint as C
+    try:return {"checkpoint":C.load(ROOT)}
+    except (ValueError,TypeError,AttributeError,KeyError,OSError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/isometric/production/plan")
 def isometric_production_plan(body: dict=Body(...)):
     from . import isometric_production as P
