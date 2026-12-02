@@ -1589,3 +1589,7 @@ PR #251 CPU #593 passed and merged at 26e3ee17. Code audit found current-charact
 
 ### 70A — 2026-12-02 PHT
 User approved 2.5D/isometric workflow. Added diamond projection, 8–256 px cell dimensions, inverse picking, flat texture projection, collision overlays and isometric PNG/version 2 JSON export to existing map painter. Orthogonal native-size export preserved. Added Node geometry regression and PHASE70A notes. Stacked on roadmap #253 while validation pending. No AI consistency, elevation, persistence or desktop verification yet.
+
+
+### 70B — 2026-12-02 PHT
+Roadmap #253 CPU #597 passed and merged at e157323e. 70A #254 CPU still pending at initial check; stacked on its branch. Added independent upright sprite layer, PNG import/brush reuse, pixel display dimensions, percentage ground anchors, 1–8 cell footprints, overlap rejection, undo/removal, simple depth order, overhang-aware PNG and v3 JSON export and optional HD smoothing. Added geometry regression and phase notes. No automatic collision, elevation, native import, AI or desktop verification. CPU pending.

@@ -351,3 +351,6 @@ See [Phase 70 roadmap](phases/PHASE70_ROADMAP.md). True diamond projection, conf
 
 
 70A implementation: isometric map painter geometry, configurable footprint, painting and map export on feature branch. CPU/desktop pending; see [70A](phases/PHASE70A.md).
+
+
+70B implementation: upright assets and independent ground anchors/footprints, simple depth ordering, overhang-aware exports; see [70B](phases/PHASE70B.md). CPU and desktop pending.
