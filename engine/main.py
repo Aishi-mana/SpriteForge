@@ -2134,6 +2134,14 @@ def modular_production_appearance_task(body: dict=Body(...)):
     try:return modular_production.appearance_task(body.get("description"),body.get("task"),body.get("notes",""),body.get("style",""))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
+@app.post("/api/modular/production/package")
+def modular_production_package(body: dict=Body(...)):
+    from . import production_package as P
+    try:
+        data=P.batch(body.get("entries"))
+        return StreamingResponse(io.BytesIO(data),media_type="application/zip",headers={"Content-Disposition":'attachment; filename="modular_production.zip"'})
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/modular/production/autosave")
 def modular_production_autosave(body: dict=Body(...)):
     from . import production_checkpoint_store as S
