@@ -2,7 +2,7 @@
 import io, json, math, zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
-from PIL import Image
+from PIL import Image, ImageColor
 from . import world, isometric_map, isometric_production, isometric_native
 
 def diamond(im, w, h, smooth=False):
@@ -80,9 +80,41 @@ def bundle(body):
                 ET.SubElement(l,"data",encoding="csv").text=",".join(str(gids.get(i,0)) for i in manifest["map"]["cells"])
                 z.writestr("flat-map.tmx",ET.tostring(m,encoding="utf-8",xml_declaration=True))
         if d:
+            # Bake reusable side strips in package space; adapters place them before the top.
+            faces=[]; face_cache={}
+            for n,i in enumerate(d["cells"]):
+                if i<0 or not d["levels"][n]:continue
+                x,y=n%d["width"],n//d["width"]; level=d["levels"][n]
+                for side,dx,dy in (("right",1,0),("left",0,1)):
+                    nx,ny=x+dx,y+dy
+                    neighbor=d["levels"][ny*d["width"]+nx] if nx<d["width"] and ny<d["height"] else 0
+                    drop=level-neighbor
+                    if drop<=0:continue
+                    uri=d["cliff_texture"] if d["cliff_mode"]=="custom" else d["tiles"][i] if d["cliff_mode"]=="auto" else None
+                    key=(side,drop,uri)
+                    if key not in face_cache:
+                        fw=math.ceil(w/2); slope=h/2; fh=math.ceil(slope)+drop*d["height_step"]
+                        step=d["height_step"]
+                        base=Image.new("RGBA",(fw,drop*step),ImageColor.getrgb(d["cliff_color"])+(255,))
+                        if uri:
+                            tex=world.image(uri).resize((fw,step),Image.Resampling.BILINEAR if smooth else Image.Resampling.NEAREST)
+                            for j in range(drop):base.alpha_composite(tex,(0,j*step))
+                        if side=="left":base=Image.alpha_composite(base,Image.new("RGBA",base.size,(0,0,0,51)))
+                        a=slope/fw if side=="right" else -slope/fw
+                        im=base.transform((fw,fh),Image.Transform.AFFINE,(1,0,0,a,1,-slope if side=="right" else 0),resample=Image.Resampling.NEAREST,fillcolor=(0,0,0,0))
+                        pixel_budget+=im.width*im.height
+                        if pixel_budget>32_000_000 or len(entries)>=512:raise ValueError("Package exceeds cliff sprite budget")
+                        aid=len(entries);path=f"sprites/{aid:04d}.png";save(path,im)
+                        e=dict(id=aid,kind="cliff_face",png=path,size=list(im.size),anchor=[im.width/2,im.height/2],footprint=[1,1],anchor_is_default=True)
+                        if webp:e["webp"]=path[:-4]+".webp";save(e["webp"],im,"WEBP")
+                        entries.append(e);face_cache[key]=aid
+                    aid=face_cache[key];fw,fh=entries[aid]["size"]
+                    cx=d["height"]*w/2+(x-y)*w/2;cy=(x+y)*h/2-level*d["height_step"]
+                    faces.append(dict(index=n,asset=aid,position=[cx+(fw/2 if side=="right" else -fw/2),cy+h/2+fh/2]))
+            manifest["map"]["cliff_faces"]=faces
             z.writestr("spriteforge-map.tscn",isometric_native.godot_scene(manifest))
             write_json("native-layout.json",isometric_native.native_layout(manifest))
             z.writestr("Editor/SpriteForgeImporter.cs",Path(__file__).with_name("unity_isometric_importer.cs").read_text(encoding="utf-8"))
         write_json("manifest.json",manifest)
-        z.writestr("README.txt","Individual PNG sprites and optional lossless WebP. Ground sprites are projected once; upright and source sprites retain original dimensions. Manifest anchors are defaults except explicit placed prop anchors. Terrain atlas and TSX contain projected tiles. Flat TMX is emitted only for maps without props, stairs or elevation; collision is in manifest only. Godot 4: extract package at project root and open spriteforge-map.tscn for visual placement. Godot includes static collision diamonds and stair markers. Unity: extract into a folder under Assets, select native-layout.json and use Assets/SpriteForge/Import isometric map. Elevation and stair links are metadata; custom traversal and engine acceptance remain pending. Cliff material mode and independent side textures are included in the manifest; native engine adapters do not render cliff faces yet. Editable JSON files retain source artwork.\n")
+        z.writestr("README.txt","Individual PNG sprites and optional lossless WebP. Ground sprites are projected once; upright and source sprites retain original dimensions. Manifest anchors are defaults except explicit placed prop anchors. Terrain atlas and TSX contain projected tiles. Flat TMX is emitted only for maps without props, stairs or elevation; collision is in manifest only. Godot 4: extract package at project root and open spriteforge-map.tscn for visual placement. Godot includes static collision diamonds and stair markers. Unity: extract into a folder under Assets, select native-layout.json and use Assets/SpriteForge/Import isometric map. Elevation and stair links are metadata; custom traversal and engine acceptance remain pending. Cliff material mode and independent side textures are included in the manifest; native adapters include baked cliff face sprites. Editable JSON files retain source artwork.\n")
     return buf.getvalue()
