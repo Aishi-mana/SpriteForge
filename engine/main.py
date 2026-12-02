@@ -1430,6 +1430,32 @@ def world_blockout_asset(p: WorldAssetParams):
     except Exception as e:raise HTTPException(500,f"{type(e).__name__}: {e}")
 
 
+class IsometricAssetParams(GenParams):
+    asset: dict
+
+@app.post("/api/isometric/asset")
+def isometric_asset(p: IsometricAssetParams):
+    from . import isometric_assets as ia, world, local_runtime as lr
+    try:
+        o=ia.settings(p.asset)
+        prompt=ia.prompt(o)
+        if p.bg not in gen.BG_RGB:raise ValueError("Choose a valid background color")
+        ckpt,lora_dir=_paths(p.checkpoint)
+        gen.set_sampler(p.sampler)
+        profile=o["profile"];ref=None;strength=0
+        if profile and profile["enabled"] and profile["image_condition"]:
+            if not mf.describe(ckpt)["reference"]:raise ValueError("Selected model has no reference support; disable image conditioning or change model")
+            im=world.image(profile["reference"])
+            ref=im if lr.route(ckpt) else gen.prep_reference(im,p.bg)
+            strength=profile["strength"]
+        side=max(512,min(1024,p.gen_size))//64*64
+        raw,seed=gen.generate(ckpt,p.lora,p.lora_weight,lora_dir,prompt,p.negative,p.steps,p.cfg,p.seed,side,p.bg,ref,strength,1,kind="world_plate" if o["role"]=="ground" else "world_prop",art_style="pixel" if o["style"]=="pixel" else "custom")[0]
+        return {"image":ia.normalize(raw,o,gen.BG_RGB[p.bg],p.bg_tol),"seed":seed,"role":o["role"]}
+    except HTTPException:raise
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except Exception as e:raise HTTPException(500,f"{type(e).__name__}: {e}")
+
+
 @app.post("/api/world/blockout/assemble")
 def world_blockout_assemble(body: dict=Body(...)):
     from . import world_blockout as wb, world_masks

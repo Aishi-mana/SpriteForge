@@ -354,3 +354,6 @@ See [Phase 70 roadmap](phases/PHASE70_ROADMAP.md). True diamond projection, conf
 
 
 70B implementation: upright assets and independent ground anchors/footprints, simple depth ordering, overhang-aware exports; see [70B](phases/PHASE70B.md). CPU and desktop pending.
+
+
+70C implementation: shared environment guidance, optional reference conditioning, role-specific AI candidates and reviewed tileset handoff; see [70C](phases/PHASE70C.md). CPU/desktop pending.
