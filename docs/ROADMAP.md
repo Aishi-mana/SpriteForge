@@ -317,3 +317,7 @@ PR #241 CPU passed and merged. Added fine-part SDXL inpainting using fitted over
 
 ### 69F-7 — Fine motion tracks and seam underlays (2026-12-02 PHT)
 69F-6 #244 CPU passed and merged. Added persistent per-standard-clip absolute local angle curves for waist, wrists and ankles, normalized phase keys, eased interpolation and loop wrap, key edit/remove controls, and optional 0–12 px joint-local color underlays bounded by the original silhouette. Standard preview/export consumes saved curves and seam setting; extra surface memory is budgeted. No full fine-part skin deformation, automatic motion quality scoring or fine custom-skeleton integration yet. Underlay is geometric and may overlap adjacent colors; inspect each clip. CPU regression added; GPU/desktop validation pending.
+
+
+### 69F-8 initial — 2026-12-02 PHT
+Added review-gated next-stage runner using one description, real recipe rig state, identity/base generation, body preparation, joint fitting, cutout review, appearance generator handoff, explicit selected-layer task assignment, and standard animation preview. Session-only identity/base review and named layer tracking are not persistent workflow checkpoints. Appearance generation and acceptance remain manual; automatic batch execution and complete package export remain outstanding. PR #246 separately failed flex sampling regression; hinge grid fix pushed on its own branch. CPU and desktop validation pending.
