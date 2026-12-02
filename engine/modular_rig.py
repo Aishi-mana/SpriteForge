@@ -92,13 +92,27 @@ def render(recipe,anim,count=8,facing="right",near="r",weapon="r",amp=1.,pad=0,o
         if clean["rig"].get("reconstructed_parts"):
             from . import reconstructed_parts
             reconstructed=reconstructed_parts.patches(body,labels,clean["rig"])
-    fine=None;tracks={};seam=0
+    fine=None;tracks={};seam=0;flex=0;equipment={}
     if valid and clean["rig"].get("fine_binding"):
         from . import anatomical_cutouts as A
         binding=clean["rig"]["fine_binding"]
         if binding["signature"]!=A.binding_signature(clean["rig"]):raise ValueError("Reviewed binding changed; rebind anatomy")
         fine,_=A.bound_surfaces(clean,binding)
-        tracks=binding["tracks"].get(anim,{});seam=binding["seam"]
+        tracks=binding["tracks"].get(anim,{});seam=binding["seam"];flex=binding["flex"]
+        if flex and pixels*ss*ss>8_000_000:raise ValueError("Fine flex canvas exceeds memory budget")
+        if binding["sync_equipment"]:
+            equipment=fine_equipment_map(clean,clip=anim,include_hidden=include_hidden)
         labels=None;reconstructed=None
     return rig.render(body,joints,[],anim,count,facing,near,weapon,amp,pad,overlap,ss,
-                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels,reconstructed=reconstructed,fine_surfaces=fine,fine_tracks=tracks,fine_seam=seam)
+                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels,reconstructed=reconstructed,fine_surfaces=fine,fine_tracks=tracks,fine_seam=seam,fine_flex=flex,fine_equipment=equipment)
+
+
+def fine_equipment_map(clean,clip=None,include_hidden=False):
+    from . import face_layers
+    mapping={"left_hand":("l_arm_l","l_hand"),"right_hand":("r_arm_l","r_hand"),"left_foot":("l_leg_l","l_foot"),"right_foot":("r_leg_l","r_foot"),"belt":("torso","waist")}
+    indices=[i for i,l in enumerate(clean["layers"]) if l["category"]!="body" and face_layers.included(l,clip,include_hidden)]
+    out={}
+    for index,i in enumerate(indices):
+        l=clean["layers"][i];target=mapping.get(l.get("slot"))
+        if target and l["attachment"]==target[0] and l["motion"]["mode"]=="rigid":out[index]=target[1]
+    return out
