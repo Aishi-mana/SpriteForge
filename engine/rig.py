@@ -776,6 +776,9 @@ def fine_flex_mesh(arr,pivot,radius,hd):
     step=max(4 if hd else 2, min(12,radius//2))
     xs=np.r_[np.arange(0,x1-x0,step),x1-x0].astype(float)
     ys=np.r_[np.arange(0,y1-y0,step),y1-y0].astype(float)
+    # Include the exact hinge in the grid so its weight is zero even for coarse sampling.
+    xs=np.unique(np.r_[xs,np.clip(pivot[0]-x0,0,x1-x0)])
+    ys=np.unique(np.r_[ys,np.clip(pivot[1]-y0,0,y1-y0)])
     gy,gx=np.meshgrid(ys,xs,indexing="ij")
     uv=np.stack((gx,gy),axis=-1)
     weight=np.clip(np.hypot(gx+x0-pivot[0],gy+y0-pivot[1])/radius,0,1)
