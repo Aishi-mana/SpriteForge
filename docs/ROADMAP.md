@@ -360,3 +360,6 @@ See [Phase 70 roadmap](phases/PHASE70_ROADMAP.md). True diamond projection, conf
 
 
 70D implementation: two-material isometric terrain kit, canonical source seam repair, 47/16 autotiles, connected brushes and B variations. See [70D](phases/PHASE70D.md). CPU/desktop pending.
+
+
+70E implementation: terrain elevation, cliff faces, stair links, elevated prop anchoring and initial depth ordering; see [70E](phases/PHASE70E.md). CPU/desktop pending; traversal and advanced occlusion remain outstanding.
