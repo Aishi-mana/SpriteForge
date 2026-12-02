@@ -70,3 +70,29 @@ def appearance_task(description,task,notes="",style=""):
     prompt=instruction+(". "+notes.strip() if notes.strip() else "")+". Character design context: "+description[:300]
     return {"id":task,"route":route,"category":category,"profile":profile,"prompt":prompt[:900],
             "style_context":style.strip(),"review_required":True}
+
+
+def production_status(description,groups,recipe,identity_selected=False,base_reviewed=False):
+    """Derive actionable next step from actual saved recipe; never infer review from a plan."""
+    from . import modular_rig, anatomical_cutouts
+    p=plan(description,groups)
+    steps=[{"id":"identity","status":"ready" if identity_selected else "pending"},
+           {"id":"base","status":"ready" if base_reviewed else "pending"}]
+    if not identity_selected:return {"steps":steps,"next":"identity"}
+    if not base_reviewed:return {"steps":steps,"next":"base"}
+    try:
+        clean,body,key,joints,valid,_=modular_rig.prepare(recipe)
+    except ValueError:return {"steps":steps,"next":"base"}
+    steps.append({"id":"joints","status":"ready" if valid else "pending"})
+    if not valid:return {"steps":steps,"next":"joints"}
+    binding=clean["rig"].get("fine_binding")
+    bound=bool(binding and binding["signature"]==anatomical_cutouts.binding_signature(clean["rig"]))
+    steps.append({"id":"anatomy","status":"ready" if bound else "pending"})
+    if not bound:return {"steps":steps,"next":"anatomy"}
+    # Named explicit production outputs only; generic existing layers require manual review.
+    names={l["name"] for l in clean["layers"] if l["category"]!="body"}
+    for t in p["tasks"]:
+        if t["id"] in APPEARANCE_TASKS:
+            steps.append({"id":t["id"],"status":"ready" if "Production: "+t["id"] in names else "pending"})
+    pending=next((t["id"] for t in steps if t["status"]=="pending"),None)
+    return {"steps":steps,"next":pending or "assembly","body_key":key}
