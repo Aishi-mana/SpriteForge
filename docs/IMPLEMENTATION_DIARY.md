@@ -1609,3 +1609,7 @@ Roadmap #253 CPU #597 passed and merged at e157323e. 70A #254 CPU still pending 
 
 ### 70F — 2026-12-02 PHT
 70E #258 CPU #607 passed and merged at e99a877. Added server-validated portable v5 editable map save/open (v4 migration), embedded brushes, kit, style and theme, collision/elevation/props/stairs roundtrip, preview layer toggles, cell inspection, logical flood fill and bulk footprint collision. Added Python/Node regressions and phase notes. Explicit file save only, fixed semantic layers, no navigation or desktop verification. CPU pending.
+
+
+### 70G — 2026-12-02 PHT
+70F #259 CPU #609 in progress at initial check; stacked on 70F branch. Added deterministic ten-category environment production plan, frozen shared style/lighting/profile, editable tasks, sequential review queue, pause/retry, portable validated checkpoint and deduplicated tileset reuse plus ground/path terrain-kit handoff. Added Python/Node regressions and phase notes. Inference settings session-only, checkpoint save explicit, no unattended approval or semantic layout generation; CPU/GPU/desktop pending.
