@@ -139,7 +139,7 @@ main>.card{padding:16px;max-width:100%;margin-bottom:16px;border-radius:12px}
 
 /* 72D visual asset browser */
 .mg72assetgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:10px 0}.mg72assetgrid button{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px;white-space:normal;overflow-wrap:anywhere}.mg72assetgrid img{width:100%;height:100px;object-fit:contain;background:repeating-conic-gradient(#343640 0 25%,#42444f 0 50%) 0 0/12px 12px}.mg72assetgrid button[aria-pressed=true],#mg72AssetTabs button[aria-pressed=true]{outline:2px solid #8da8ed;background:#394c75;color:white}#mg72AnatomyView[hidden]{display:none}
-#modularcard[data-mg72-guided=true] #mdlayers{display:none}#modularcard[data-mg72-guided=true] #mdedit:not(.mg72-adjust){display:none}
+#modularcard[data-mg72-guided=true][data-mg72-stage="dress"] #mdlayers,#modularcard[data-mg72-guided=true][data-mg72-stage="prepare"] #mdlayers{display:none}#modularcard[data-mg72-guided=true][data-mg72-stage="dress"] #mdedit:not(.mg72-adjust),#modularcard[data-mg72-guided=true][data-mg72-stage="prepare"] #mdedit:not(.mg72-adjust){display:none}
 </style></head><body>
 <aside>
 <h1>SpriteForge <small>phase 66</small> <button class="sec" style="width:auto;margin:0 0 0 6px;padding:2px 8px;font-size:12px;vertical-align:middle" onclick="toggleDiag()">🩺 Diagnostics</button></h1>
@@ -2812,7 +2812,7 @@ const MG72={stage:'create',guided:true};
 function mg72Select(stage){
  if(!Object.hasOwn(MG72_STAGES,stage))return;MG72.stage=stage;
  for(const root of [$('modularcard'),$('p-modular')]){
-  root.dataset.mg72Guided=String(MG72.guided);
+  root.dataset.mg72Guided=String(MG72.guided);root.dataset.mg72Stage=stage;
   for(const el of root.querySelectorAll('[data-mg72-panel]'))el.dataset.mg72Hidden=String(!mg72PanelVisible(el.dataset.mg72Panel,stage));
  }
  for(const el of $('mg72Nav').querySelectorAll('button'))el.setAttribute('aria-pressed',String(el.dataset.mg72Step===stage));
