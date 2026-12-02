@@ -3929,6 +3929,7 @@ function iso70TerrainImage(kit,labels,w,h,i){
 const IT70={a:null,b:null,kit:null,busy:false};
 function iso70TerrainCapture(role){if(IT70.busy)return;const t=TL.tiles[+$('map55Brush').value];if(!t){$('iso70TerrainStatus').textContent='Select a ground brush first.';return}IT70[role]={name:t.name,image:t.image};$('iso70TerrainSources').textContent='A: '+(IT70.a?.name||'not set')+' · B: '+(IT70.b?.name||'not set')}
 async function iso70TerrainBuild(){
+ iso70PlayStop(false);
  if(ISO70MAP.busy||IT70.busy)return;if(!IT70.a||!IT70.b){$('iso70TerrainStatus').textContent='Capture both ground materials first.';return}
  if(M55.terrain.some(Boolean)&&!confirm('Replace current connected terrain kit? Existing connected cells will use the new materials.'))return;
  IT70.busy=true;$('iso70TerrainBuild').disabled=true;$('iso70TerrainStatus').textContent='Preparing shared materials and transitions…';
@@ -3936,7 +3937,7 @@ async function iso70TerrainBuild(){
 }
 function iso70TerrainRefresh(){if(!IT70.kit)return;for(let i=0;i<M55.cells.length;i++)if(M55.terrain[i])M55.cells[i]=iso70TerrainImage(IT70.kit,M55.terrain,M55.w,M55.h,i)}
 function iso70TerrainBrush(tool){if(!IT70.kit||IT70.busy){$('iso70TerrainStatus').textContent='Build a terrain kit first.';return}if(M70.projection!=='isometric'){$('iso70TerrainStatus').textContent='Apply isometric projection first.';return}$('map55Tool').value=tool}
-function iso70TerrainFill(){if(ISO70MAP.busy||!IT70.kit||IT70.busy||M70.projection!=='isometric'){$('iso70TerrainStatus').textContent='Build a kit and apply isometric projection first.';return}map55Snapshot();for(let i=0;i<M55.cells.length;i++)if(!M55.cells[i])M55.terrain[i]='b';iso70TerrainRefresh();map55Draw()}
+function iso70TerrainFill(){iso70PlayStop(false);if(ISO70MAP.busy||!IT70.kit||IT70.busy||M70.projection!=='isometric'){$('iso70TerrainStatus').textContent='Build a kit and apply isometric projection first.';return}map55Snapshot();for(let i=0;i<M55.cells.length;i++)if(!M55.cells[i])M55.terrain[i]='b';iso70TerrainRefresh();map55Draw()}
 function iso70TerrainAdd(){if(!IT70.kit||IT70.busy){$('iso70TerrainStatus').textContent='Build a kit first.';return}const d=IT70.kit;for(const t of d.tiles)TL.tiles.push({name:'Terrain '+t.mask,image:t.image});TL.tiles.push({name:'Terrain B',image:d.ground});d.variants.forEach((image,i)=>TL.tiles.push({name:'Terrain B variation '+(i+1),image}));tsRender();markDirty();$('iso70TerrainStatus').textContent='Added canonical square sources to tileset; map projects them into diamonds.'}
 const ISO70={profile:null,candidate:null,busy:false,revision:0};
 function iso70ShowStyle(p){ISO70.profile=p;ISO70.revision++;iso70Discard();const im=$('iso70Ref');if(p?.reference){im.src=p.reference;im.style.display='block'}else{im.removeAttribute('src');im.style.display='none'}$('iso70RefStatus').textContent=p?(p.name+' · '+p.palette.join(', ')):'No reference; text guidance only.'}
@@ -3973,8 +3974,8 @@ function iso70Flood(i){
  const t=TL.tiles[+$('map55Brush').value];if(!t){$('map55Status').textContent='Select a terrain brush.';return}
  for(const j of iso70Region(M55.cells,M55.terrain,M55.levels,M55.w,M55.h,i)){M55.cells[j]=t.image;M55.terrain[j]=null}iso70TerrainRefresh();map55Draw();
 }
-function iso70CollisionProps(){if(ISO70MAP.busy)return;map55Snapshot();for(const p of M55.props)for(let y=p.y;y<p.y+p.fh;y++)for(let x=p.x;x<p.x+p.fw;x++)M55.solid[y*M55.w+x]=true;map55Draw()}
-function iso70ClearCollision(){if(ISO70MAP.busy)return;map55Snapshot();M55.solid.fill(false);map55Draw()}
+function iso70CollisionProps(){if(ISO70MAP.busy)return;iso70PlayStop(false);map55Snapshot();for(const p of M55.props)for(let y=p.y;y<p.y+p.fh;y++)for(let x=p.x;x<p.x+p.fw;x++)M55.solid[y*M55.w+x]=true;map55Draw()}
+function iso70ClearCollision(){if(ISO70MAP.busy)return;iso70PlayStop(false);map55Snapshot();M55.solid.fill(false);map55Draw()}
 function iso70MapPayload(){
  const sources=[...new Set(M55.cells.filter(Boolean))];
  return {format:'spriteforge-map',version:5,projection:'isometric',width:M55.w,height:M55.h,tile_width:M70.tw,tile_height:M70.th,height_step:M70.step,tiles:sources,cells:M55.cells.map(s=>s===null?-1:sources.indexOf(s)),collision:M55.solid,props:M55.props,levels:M55.levels,stairs:M55.stairs,terrain_labels:M55.terrain,terrain_kit:IT70.kit,cliff_color:$('iso70CliffColor').value,smooth:$('map70Smooth').checked,style_profile:ISO70.profile,theme:$('iso70Theme').value,brushes:TL.tiles};
