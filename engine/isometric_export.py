@@ -2,7 +2,7 @@
 import io, json, math, zipfile
 from xml.etree import ElementTree as ET
 from PIL import Image
-from . import world, isometric_map, isometric_production
+from . import world, isometric_map, isometric_production, isometric_native
 
 def diamond(im, w, h, smooth=False):
     # inverse of canvas affine transform: logical u=(x-w/2)/w+y/h, v=y/h-(x-w/2)/w
@@ -74,6 +74,8 @@ def bundle(body):
                 l=ET.SubElement(m,"layer",id="1",name="Ground",width=str(d["width"]),height=str(d["height"]))
                 ET.SubElement(l,"data",encoding="csv").text=",".join(str(gids.get(i,0)) for i in manifest["map"]["cells"])
                 z.writestr("flat-map.tmx",ET.tostring(m,encoding="utf-8",xml_declaration=True))
+        if d:
+            z.writestr("spriteforge-map.tscn",isometric_native.godot_scene(manifest))
         write_json("manifest.json",manifest)
-        z.writestr("README.txt","Individual PNG sprites and optional lossless WebP. Ground sprites are projected once; upright and source sprites retain original dimensions. Manifest anchors are defaults except explicit placed prop anchors. Terrain atlas and TSX contain projected tiles. Flat TMX is emitted only for maps without props, stairs or elevation; collision is in manifest only. Godot/Unity: import PNG sprites and use manifest to configure isometric grid, anchors and collision in your own adapter. No native Godot/Unity resource or verified import is included. Editable JSON files retain source artwork.\n")
+        z.writestr("README.txt","Individual PNG sprites and optional lossless WebP. Ground sprites are projected once; upright and source sprites retain original dimensions. Manifest anchors are defaults except explicit placed prop anchors. Terrain atlas and TSX contain projected tiles. Flat TMX is emitted only for maps without props, stairs or elevation; collision is in manifest only. Godot 4: extract package at project root and open spriteforge-map.tscn for visual placement. Collision and stairs remain metadata; native runtime acceptance pending. Unity still requires an adapter. Editable JSON files retain source artwork.\n")
     return buf.getvalue()
