@@ -337,3 +337,7 @@ PR #248 validation #578 Linux passed, Windows failed because the older workspace
 
 ### 69F-9 — 2026-12-02 PHT
 Added complete production ZIP from one or up to four saved reviewed checkpoints: identity, composite, editable recipe and checkpoint, rig, 15 registered anatomy PNGs with original visible parts and inferred masks, original and registered appearance layers, per-frame standard clips and quality diagnostics. Validates required appearance task names and reviewed binding; bounded atomic batch output, no fresh AI generation. Batch uses shared motion settings; per-character settings, batch generation orchestration, separate per-part animated sheets and desktop/GPU acceptance remain outstanding. PR #248 Windows workflow command length fix included as base dependency.
+
+
+### 69F-9 continuation — 2026-12-02 PHT
+PRs #248 and #249 passed CPU validation and merged; superseded #247 closed. Added persistent local batch of up to four character descriptions with validated individual checkpoints and derived next-stage status, explicit capture/switch and start-next controls. Added optional synchronized independent PNG frame streams for fifteen fine anatomical parts and included appearance attachments, streamed into archive with aggregate pixel and byte limits. Independent streams are full-canvas baked frames, not live skeletal data or guaranteed pixel-identical recomposition in pixel mode. Batch generation remains review-gated and one active character at a time; per-character capture is manual, no unattended generation. CPU/desktop acceptance pending.
