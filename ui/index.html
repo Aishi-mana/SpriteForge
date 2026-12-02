@@ -677,7 +677,7 @@ main>.card{padding:16px;max-width:100%;margin-bottom:16px;border-radius:12px}
 <div class="card hide" id="modularcard" style="max-width:none">
 <h2 style="margin-top:0">Modular character production</h2>
 <div class="mut">Start with your actual AI artwork from Create or generate it here. Fit joints, add separate hair and equipment, then animate and export. The mannequin is optional.</div><div id="mp67Summary" class="mut" role="status" style="margin:8px 0"></div>
-<div class="row" style="align-items:center"><button id="ag68Next" onclick="ag68Next()">Start character</button><button class="sec" onclick="mp67Focus('mp67BasePanel','bb61Build')">Optional mannequin</button><button class="sec" onclick="mp67Focus('mk67Panel','mk67View')">Directional views</button></div><details class="sf-fold" open><summary><b>Plan complete modular character</b></summary><div class="mut">Plan the whole asset package from a single description. This step does not generate images yet.</div><label>Character description</label><textarea id="pf69Prompt" maxlength="4000" placeholder="Describe character, proportions, style, hairstyle, expression, clothing and equipment"></textarea><button class="sec" onclick="$('pf69Prompt').value=$('prompt').value">Copy Create prompt</button><div id="pf69Groups"><label class="chk"><input type="checkbox" value="hair" checked><span>hair</span></label><label class="chk"><input type="checkbox" value="face" checked><span>face</span></label><label class="chk"><input type="checkbox" value="underwear" checked><span>underwear</span></label><label class="chk"><input type="checkbox" value="clothes" checked><span>clothes</span></label><label class="chk"><input type="checkbox" value="footwear" checked><span>footwear</span></label><label class="chk"><input type="checkbox" value="equipment" checked><span>equipment</span></label></div><button class="sec" id="pf69Plan" onclick="pf69Plan()">Build production plan</button><button class="sec" id="pf69Download" onclick="pf69Download()" disabled>Save plan JSON</button><div id="pf69Status" class="mut" role="status"></div><div id="pf69Rows" style="max-height:240px;overflow:auto"></div></details><div id="mp67Steps" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:8px;margin:8px 0 12px">
+<div class="row" style="align-items:center"><button id="ag68Next" onclick="ag68Next()">Start character</button><button class="sec" onclick="mp67Focus('mp67BasePanel','bb61Build')">Optional mannequin</button><button class="sec" onclick="mp67Focus('mk67Panel','mk67View')">Directional views</button></div><details class="sf-fold" open><summary><b>Plan complete modular character</b></summary><div class="mut">Plan the whole asset package from a single description. This step does not generate images yet.</div><label>Character description</label><textarea id="pf69Prompt" maxlength="4000" placeholder="Describe character, proportions, style, hairstyle, expression, clothing and equipment"></textarea><button class="sec" onclick="$('pf69Prompt').value=$('prompt').value">Copy Create prompt</button><div id="pf69Groups"><label class="chk"><input type="checkbox" value="hair" checked><span>hair</span></label><label class="chk"><input type="checkbox" value="face" checked><span>face</span></label><label class="chk"><input type="checkbox" value="underwear" checked><span>underwear</span></label><label class="chk"><input type="checkbox" value="clothes" checked><span>clothes</span></label><label class="chk"><input type="checkbox" value="footwear" checked><span>footwear</span></label><label class="chk"><input type="checkbox" value="equipment" checked><span>equipment</span></label></div><button class="sec" id="pf69Plan" onclick="pf69Plan()">Build production plan</button><button class="sec" id="pf69Download" onclick="pf69Download()" disabled>Save plan JSON</button><div id="pf69Status" class="mut" role="status"></div><div id="pf69Rows" style="max-height:240px;overflow:auto"></div><hr><b>Identity &amp; base preparation</b><div class="mut">Uses current Create model settings. Approve one identity image, generate a matching base, and review preparation before import.</div><label>Additional base instructions (optional)</label><textarea id="pf69BaseNotes" maxlength="1500" placeholder="Keep the same face and proportions; fitted base garment"></textarea><button class="sec" id="pf69IdentityGo" onclick="pf69Generate('identity')">Generate identity candidates</button><button class="sec" onclick="pf69UseExisting()">Use active artwork as identity</button><img id="pf69Identity" style="max-width:180px;max-height:240px;display:none" alt="Selected identity"><label>Reference strength</label><input id="pf69Strength" type="number" min="0" max="1" step=".05" value=".65"><button class="sec" id="pf69BaseGo" onclick="pf69Generate('base')">Generate matching base</button><button class="sec" onclick="ai68Cancel()">Cancel queued generation</button><div id="pf69Candidates" class="row" style="flex-wrap:wrap"></div><label class="chk"><input type="checkbox" id="pf69Cleanup"><span>Remove connected flat background</span></label><label>Transparent padding (px)</label><input id="pf69Padding" type="number" min="0" max="128" value="12"><img id="pf69Prepared" style="max-width:180px;max-height:240px;display:none" alt="Prepared body candidate"><button class="sec" id="pf69Prepare" onclick="pf69Prepare()">Prepare selected body</button><button class="sec" id="pf69Accept" onclick="pf69Accept()" disabled>Accept prepared body into Modular</button><div class="mut" id="pf69BaseStatus" role="status">No identity selected. Results remain in Queue history; session selections are temporary.</div></details><div id="mp67Steps" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:8px;margin:8px 0 12px">
  <div class="card" style="margin:0;max-width:none"><b>1 · Create / import character</b><div class="mut" id="mp67BaseState"></div><button class="sec" onclick="mp67Focus('ai68Panel','ai68Prompt')">Generate AI base</button><button class="sec" onclick="mp67Focus('ab68Panel','ab68File')">Prepare existing artwork</button><button class="sec" onclick="mp67Import('body')">Import body PNG</button><button class="sec" id="mp67BodyLibrary" onclick="mp67Library('body')">Choose base from Library</button></div>
  <div class="card" style="margin:0;max-width:none"><b>2 · Prepare and bind</b><div class="mut" id="mp67RigState"></div><button class="sec" id="mp67RigAction" onclick="mp67Rig()">Load / edit joints</button><button class="sec" onclick="mp67Focus('mrpanel','mrSave')">Review &amp; save joints</button><button class="sec" id="ag68Parts" onclick="ag68OpenParts()">Review / bind body parts</button></div>
  <div class="card" style="margin:0;max-width:none"><b>3 · Dress character</b><div class="mut" id="mp67GearState"></div><button class="sec" id="ag68Hair" onclick="mp67Focus('hair67Panel','hair67Desc')">Generate complete hairstyle</button><button class="sec" id="ag68Outfit" onclick="mp67Focus('garment67Panel','garment67Desc')">Generate complete outfit</button><div class="row"><button class="sec" data-mp67-cat="hair_front" onclick="mp67Asset('hair_front')">Front hair</button><button class="sec" data-mp67-cat="hair_back" onclick="mp67Asset('hair_back')">Back hair</button></div><div class="row"><button class="sec" data-mp67-cat="outfit" onclick="mp67Asset('outfit')">Clothing</button><button class="sec" data-mp67-cat="footwear" onclick="mp67Asset('footwear')">Footwear</button><button class="sec" data-mp67-cat="accessory" onclick="mp67Asset('accessory')">Accessory</button></div><button class="sec" onclick="mp67Import('outfit')">Import transparent equipment</button></div>
@@ -2831,6 +2831,58 @@ async function pf69Plan(){
  }catch(e){status.textContent='Plan failed: '+e.message}finally{button.disabled=false}
 }
 function pf69Download(){if(!PF69)return;const url=URL.createObjectURL(new Blob([JSON.stringify(PF69,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='modular_production_plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)}
+const PB69={identity:null,body:null,prepared:null,busy:false,revision:0};
+function pf69SelectIdentity(image,pixel){
+ PB69.identity={image,pixel,description:$('pf69Prompt').value.trim()};PB69.body=null;PB69.prepared=null;PB69.revision++;
+ $('pf69Identity').src=image;$('pf69Identity').style.display='block';$('pf69Prepared').style.display='none';$('pf69Accept').disabled=true;
+ $('pf69Candidates').replaceChildren();$('pf69BaseStatus').textContent='Identity selected. Generate matching base.';
+}
+function pf69UseExisting(){
+ if(PB69.busy||AI68.busy)return;
+ const bodies=MD.recipe.layers.filter(l=>l.category==='body'&&l.visible&&l.opacity>0);
+ if(bodies.length!==1){$('pf69BaseStatus').textContent='Choose exactly one active body first.';return}
+ pf69SelectIdentity(bodies[0].image,MD.recipe.pixel);
+}
+async function pf69Generate(stage){
+ const status=$('pf69BaseStatus'),button=$(stage==='identity'?'pf69IdentityGo':'pf69BaseGo');
+ if(PB69.busy||AI68.busy||AI68.using||AB68.busy)return;
+ const description=$('pf69Prompt').value.trim(),identity=PB69.identity,notes=$('pf69BaseNotes').value,strength=Number($('pf69Strength').value);
+ if(stage==='base'&&(!identity||identity.description!==description)){status.textContent='Select an identity for the current description first.';return}
+ if(!checkModel(stage==='identity'?'text':'reference')){status.textContent=$('status').textContent;return}
+ if(!Number.isFinite(strength)||strength<0||strength>1){status.textContent='Reference strength must be 0–1.';return}
+ PB69.busy=true;button.disabled=true;const ticket=++PB69.revision,epoch=MD.epoch,rev=MD.revision;
+ try{
+ const prompts=await api('/api/modular/production/identity_prompts',{...J,body:JSON.stringify({description,base_notes:notes})});
+ if(ticket!==PB69.revision||description!==$('pf69Prompt').value.trim())return;
+ const p=genParams(),pixel=p.art_style==='pixel';
+ const payload=stage==='identity'?{kind:'generate',params:{...p,prompt:prompts.identity,body_base:false},ui:{...collect(),prompt:prompts.identity,genBodyBase:false}}:{kind:'reference',params:{...p,pose:prompts.base,character:'',ip_scale:strength,lock_palette:pixel,match_size:true,canvas:128,cn_scale:.8},ui:{...collect(),pose:prompts.base,useskel:false,ips:strength},images:{ref:identity.image}};
+ $('pf69Candidates').replaceChildren();
+ await ai68Queue(payload,status,button,(results)=>{
+ if(ticket!==PB69.revision||epoch!==MD.epoch||rev!==MD.revision||description!==$('pf69Prompt').value.trim()||notes!==$('pf69BaseNotes').value){status.textContent='Character or settings changed. Recover results from Queue history.';return}
+ for(const d of results.filter(d=>d.sprite)){
+ const card=document.createElement('div'),im=document.createElement('img'),b=document.createElement('button');im.src=d.sprite;im.alt=stage+' candidate';im.style.cssText='max-width:160px;max-height:220px;display:block';b.className='sec';b.textContent=stage==='identity'?'Select identity':'Select body';
+ b.onclick=()=>{if(PB69.busy||ticket!==PB69.revision||description!==$('pf69Prompt').value.trim()||epoch!==MD.epoch||rev!==MD.revision)return;if(stage==='identity')pf69SelectIdentity(d.sprite,pixel);else{PB69.body={image:d.sprite,pixel,identity,description,epoch,rev};PB69.prepared=null;$('pf69Accept').disabled=true;$('pf69Prepared').style.display='none';status.textContent='Body selected. Prepare and inspect before accepting.'}};
+ card.append(im,b);$('pf69Candidates').append(card)}
+ status.textContent='Review and select a '+stage+' candidate. Original character unchanged.';
+ });
+ }catch(e){status.textContent='Production generation failed: '+e.message}finally{PB69.busy=false;button.disabled=false}
+}
+async function pf69Prepare(){
+ const status=$('pf69BaseStatus'),body=PB69.body;
+ if(PB69.busy||AI68.busy||!body||body.identity!==PB69.identity||body.description!==$('pf69Prompt').value.trim()||body.epoch!==MD.epoch||body.rev!==MD.revision){status.textContent='Select a current body candidate first.';return}
+ PB69.busy=true;PB69.prepared=null;$('pf69Accept').disabled=true;const ticket=PB69.revision;
+ const options={cleanup:$('pf69Cleanup').checked,crop:true,padding:mdInt($('pf69Padding').value,0,128,12),tolerance:25,pixel:body.pixel};
+ try{const d=await api('/api/modular/production/prepare_base',{...J,body:JSON.stringify({image:body.image,options})});
+ if(ticket!==PB69.revision||body!==PB69.body||body.epoch!==MD.epoch||body.rev!==MD.revision)return;
+ PB69.prepared={data:d,body,options};$('pf69Prepared').src=d.sprite;$('pf69Prepared').style.display='block';$('pf69Accept').disabled=false;status.textContent=d.size.join(' × ')+' · '+d.warnings.join(' ');
+ }catch(e){status.textContent='Preparation failed: '+e.message}finally{PB69.busy=false}
+}
+async function pf69Accept(){
+ const p=PB69.prepared;
+ if(PB69.busy||!p||p.body!==PB69.body||p.body.identity!==PB69.identity||p.body.description!==$('pf69Prompt').value.trim()||p.body.epoch!==MD.epoch||p.body.rev!==MD.revision||p.options.cleanup!==$('pf69Cleanup').checked||p.options.padding!==mdInt($('pf69Padding').value,0,128,12)){$('pf69BaseStatus').textContent='Prepare the current body again before accepting.';return}
+ PB69.busy=true;
+ try{if(await ai68Use(p.data.sprite,'Production body',p.data.pixel)){$('pf69BaseStatus').textContent='Body imported. Review and fit joints next. Identity retained for this session.';PB69.prepared=null;$('pf69Accept').disabled=true}}finally{PB69.busy=false}
+}
 function ag68OpenParts(){mp67Focus('ac68Panel','ac68Part');return ac68Start()}
 function ag68Next(){
  const s=mp67State(MD.recipe,MD.selected,BB61.image,!!MD.recipe.rig&&!!MR.stamp&&MR.stamp===mrBodyStamp()&&MD.recipe.rig.body_key===MR.key,!!MD.preview&&MD.previewRevision===MD.revision,MA.candidate);
@@ -2906,7 +2958,7 @@ async function ai68Generate(){
  const ui={...collect(),prompt,genBodyBase:params.body_base};
  return ai68Queue({kind:'generate',params,ui},status,button);
 }
-async function ai68Queue(payload,status,button){
+async function ai68Queue(payload,status,button,onResults=null){
  $('ai68Candidates').replaceChildren();
  AI68.busy=true;button.disabled=true;status.textContent='Submitting to the shared generation queue…';
  try{
@@ -2921,8 +2973,8 @@ async function ai68Queue(payload,status,button){
   const result=await api('/api/jobs/'+job.id);
   if(result.status!=='done')throw Error(result.error||'Job '+result.status);
   if(!result.results?.some(d=>d.sprite))throw Error('No character artwork returned');
-  ai68Show(result.results);
-  status.textContent='Choose a candidate to use as your Modular base. Results also appear in Queue history.';
+  if(onResults)onResults(result.results);else{ai68Show(result.results);
+  status.textContent='Choose a candidate to use as your Modular base. Results also appear in Queue history.';}
  }catch(e){status.textContent='Generation: '+e.message+(AI68.job?' · Check Queue history for job '+AI68.job:'')}
  finally{AI68.busy=false;AI68.job=null;button.disabled=false;$('ai68Cancel').disabled=true}
 }

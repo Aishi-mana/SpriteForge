@@ -2061,6 +2061,18 @@ def modular_custom_binding(body: dict=Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/modular/production/identity_prompts")
+def modular_production_identity_prompts(body: dict=Body(...)):
+    from . import modular_production
+    try:return modular_production.identity_prompts(body.get("description"),body.get("base_notes",""))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+@app.post("/api/modular/production/prepare_base")
+def modular_production_prepare_base(body: dict=Body(...)):
+    from . import modular_production
+    try:return modular_production.prepare_candidate(body.get("image"),body.get("options"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/modular/production/plan")
 def modular_production_plan(body: dict=Body(...)):
     from . import modular_production
