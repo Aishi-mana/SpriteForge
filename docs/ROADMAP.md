@@ -363,3 +363,6 @@ See [Phase 70 roadmap](phases/PHASE70_ROADMAP.md). True diamond projection, conf
 
 
 70E implementation: terrain elevation, cliff faces, stair links, elevated prop anchoring and initial depth ordering; see [70E](phases/PHASE70E.md). CPU/desktop pending; traversal and advanced occlusion remain outstanding.
+
+
+70F implementation: validated editable map save/open, preview layer visibility, inspection, flood fill and bulk collision tools; see [70F](phases/PHASE70F.md). CPU/desktop pending.

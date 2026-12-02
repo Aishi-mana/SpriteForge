@@ -7,6 +7,7 @@ const preview=slice('function bh56Stop()','async function bh56Start()');
 const els={};const $=id=>els[id]||(els[id]={value:'',textContent:''});
 let permit=false,refreshes=0,draws=0,stopped=0;
 const T=new Function('$','confirm','map55Draw','cl54Refresh','clearInterval',`
+const ISO70MAP={busy:false};
 const BH56={ticket:1,timer:123,move:1,clips:{idle:[1]}};
 `+map+clip+preview+`
 return {M55,BH56,map55HasContent,map55Reset,map55New,cl54ConfirmTopology,cl54ClearTopology,bh56Stop,setClips:v=>cl54Library=v,getClips:()=>cl54Library};

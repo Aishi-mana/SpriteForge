@@ -1605,3 +1605,7 @@ Roadmap #253 CPU #597 passed and merged at e157323e. 70A #254 CPU still pending 
 
 ### 70E — 2026-12-02 18:06 PHT (request time)
 70D #257 CPU #605 passed and merged at cf563bc. Added logical cell levels, adjustable height step, visible surface picking, procedural cliff faces, flat-support prop anchoring, stair link validation and schematic rendering, interleaved terrain/prop painter order, undo and v4 map JSON. Added Node geometry regression and phase notes. CPU pending; no desktop visual acceptance, physical traversal, textured cliffs or full occlusion solver. User-approved phase scope implemented as initial geometry foundation.
+
+
+### 70F — 2026-12-02 PHT
+70E #258 CPU #607 passed and merged at e99a877. Added server-validated portable v5 editable map save/open (v4 migration), embedded brushes, kit, style and theme, collision/elevation/props/stairs roundtrip, preview layer toggles, cell inspection, logical flood fill and bulk footprint collision. Added Python/Node regressions and phase notes. Explicit file save only, fixed semantic layers, no navigation or desktop verification. CPU pending.
