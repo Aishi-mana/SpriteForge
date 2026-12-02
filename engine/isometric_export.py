@@ -1,0 +1,77 @@
+"""Portable isometric packages. Native adapters intentionally limited to flat maps."""
+import io, json, math, zipfile
+from xml.etree import ElementTree as ET
+from PIL import Image
+from . import world, isometric_map, isometric_production
+
+def diamond(im, w, h, smooth=False):
+    # inverse of canvas affine transform: logical u=(x-w/2)/w+y/h, v=y/h-(x-w/2)/w
+    im=im.convert("RGBA");a,b=im.size
+    return im.transform((w,h),Image.Transform.AFFINE,(a/w,a/h,-a/2,-b/w,b/h,b/2),
+        resample=Image.Resampling.BICUBIC if smooth else Image.Resampling.NEAREST,fillcolor=(0,0,0,0))
+
+def bundle(body):
+    if not isinstance(body,dict):raise ValueError("Invalid export request")
+    d=isometric_map.validate(body["map"]) if body.get("map") is not None else None
+    k=isometric_production.validate(body["kit"]) if body.get("kit") is not None else None
+    if d is None and k is None:raise ValueError("Choose map or environment kit")
+    webp=world.boolean(body.get("webp",False),"WebP")
+    w,h=(d["tile_width"],d["tile_height"]) if d else (k["common"]["tw"],k["common"]["th"])
+    smooth=d["smooth"] if d else k["common"]["style"]!="pixel"
+    if d and k and (w,h)!=(k["common"]["tw"],k["common"]["th"]):raise ValueError("Map and kit grid dimensions differ")
+    buf=io.BytesIO();entries=[];cache={};grounds=[];pixel_budget=0
+    with zipfile.ZipFile(buf,"w",zipfile.ZIP_DEFLATED) as z:
+        def write_json(path,obj):z.writestr(path,json.dumps(obj,ensure_ascii=False,indent=2))
+        def save(path,im,fmt="PNG"):
+            b=io.BytesIO();im.save(b,format=fmt,**({"lossless":True,"exact":True} if fmt=="WEBP" else {}));z.writestr(path,b.getvalue())
+        def asset(uri,kind):
+            nonlocal pixel_budget
+            key=(uri,kind)
+            if key in cache:return cache[key]
+            im=world.image(uri)
+            if kind=="ground":im=diamond(im,w,h,smooth)
+            pixel_budget+=im.width*im.height
+            if pixel_budget>32_000_000 or len(entries)>=512:raise ValueError("Package exceeds sprite budget")
+            i=len(entries);path=f"sprites/{i:04d}.png";save(path,im)
+            e=dict(id=i,kind=kind,png=path,size=list(im.size),anchor=[im.width/2,im.height/2 if kind=="ground" else im.height],footprint=[1,1],anchor_is_default=True)
+            if webp:
+                e["webp"]=path[:-4]+".webp";save(e["webp"],im,"WEBP")
+            entries.append(e);cache[key]=i
+            if kind=="ground":grounds.append((i,im))
+            return i
+        manifest=dict(format="spriteforge-isometric-package",version=1,tile_size=[w,h],assets=entries)
+        if d:
+            ids=[asset(s,"ground") for s in d["tiles"]]
+            props=[]
+            for p in d["props"]:
+                props.append({**{key:v for key,v in p.items() if key!="src"},"asset":asset(p["src"],"upright"),"anchor_px":[p["sw"]*p["ax"]/100,p["sh"]*p["ay"]/100],"level":d["levels"][p["y"]*d["width"]+p["x"]]})
+            manifest["map"]={key:d[key] for key in ("width","height","height_step","levels","stairs","collision","cliff_color","terrain_labels")}
+            manifest["map"].update(cells=[-1 if i<0 else ids[i] for i in d["cells"]],props=props)
+            if d["terrain_kit"]:
+                t=d["terrain_kit"];manifest["terrain"]={"kind":t["kind"],"lookup":t["lookup"],"tiles":[asset(x["image"],"ground") for x in t["tiles"]],"base":asset(t["ground"],"ground"),"variants":[asset(x,"ground") for x in t["variants"]]}
+            # Unknown unused brushes retain original image without guessing role.
+            manifest["brushes"]=[{"name":t["name"],"asset":asset(t["image"],"source"),"solid":t["solid"]} for t in d["brushes"]]
+            write_json("editable-map.json",d)
+        if k:
+            manifest["kit"]=[{"id":t["id"],"subject":t["subject"],"role":t["role"],"seed":t["seed"],"asset":asset(t["image"],"ground" if t["role"]=="ground" else "upright") if t["image"] else None} for t in k["tasks"]]
+            write_json("environment-kit.json",k)
+        if not entries:raise ValueError("No approved or placed artwork to export")
+        if grounds:
+            cols=min(8,len(grounds));rows=math.ceil(len(grounds)/cols)
+            if cols*w*rows*h>32_000_000:raise ValueError("Ground atlas exceeds pixel budget")
+            atlas=Image.new("RGBA",(cols*w,rows*h));gids={}
+            for j,(i,im) in enumerate(grounds):
+                x=j%cols*w;y=j//cols*h;atlas.paste(im,(x,y));entries[i]["atlas_rect"]=[x,y,w,h];gids[i]=j+1
+            save("terrain.png",atlas)
+            ts=ET.Element("tileset",version="1.10",name="terrain",tilewidth=str(w),tileheight=str(h),tilecount=str(len(grounds)),columns=str(cols))
+            ET.SubElement(ts,"image",source="terrain.png",width=str(atlas.width),height=str(atlas.height))
+            z.writestr("terrain.tsx",ET.tostring(ts,encoding="utf-8",xml_declaration=True))
+            if d and not any(d["levels"]) and not d["props"] and not d["stairs"]:
+                m=ET.Element("map",version="1.10",orientation="isometric",renderorder="right-down",width=str(d["width"]),height=str(d["height"]),tilewidth=str(w),tileheight=str(h),infinite="0",nextlayerid="2",nextobjectid="1")
+                ET.SubElement(m,"tileset",firstgid="1",source="terrain.tsx")
+                l=ET.SubElement(m,"layer",id="1",name="Ground",width=str(d["width"]),height=str(d["height"]))
+                ET.SubElement(l,"data",encoding="csv").text=",".join(str(gids.get(i,0)) for i in manifest["map"]["cells"])
+                z.writestr("flat-map.tmx",ET.tostring(m,encoding="utf-8",xml_declaration=True))
+        write_json("manifest.json",manifest)
+        z.writestr("README.txt","Individual PNG sprites and optional lossless WebP. Ground sprites are projected once; upright and source sprites retain original dimensions. Manifest anchors are defaults except explicit placed prop anchors. Terrain atlas and TSX contain projected tiles. Flat TMX is emitted only for maps without props, stairs or elevation; collision is in manifest only. Godot/Unity: import PNG sprites and use manifest to configure isometric grid, anchors and collision in your own adapter. No native Godot/Unity resource or verified import is included. Editable JSON files retain source artwork.\n")
+    return buf.getvalue()
