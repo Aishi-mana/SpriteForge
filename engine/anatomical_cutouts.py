@@ -49,16 +49,63 @@ def extract(recipe,strokes=None):
     manifest={"version":1,"body_key":key,"canvas":list(body.size),"pixel":clean["pixel"],"joints":j,"parts":rows,"strokes":strokes,"missing":[r["id"] for r in rows if not r["pixels"]],"method":"reviewed legacy labels plus fitted-joint subdivision","note":"Visible source pixels only. Hidden anatomy and fine-part rig integration are not inferred. Embedded garments/hair are not removed."}
     return body,images,manifest
 
-def preview(recipe,strokes=None,part="waist"):
+def preview(recipe,strokes=None,part="waist",radius=0):
     if part not in PARTS:raise ValueError("Unknown anatomical part")
     body,images,m=extract(recipe,strokes)
-    return {"manifest":m,"body":modular.png_uri(body),"part":modular.png_uri(images[part])}
+    rebuilt,masks=reconstruct(body,images,m,radius)
+    return {"manifest":m,"body":modular.png_uri(body),"part":modular.png_uri(images[part]),"reconstructed":modular.png_uri(rebuilt[part]),"inferred":modular.png_uri(masks[part]) if masks else None}
 
-def bundle(recipe,strokes=None):
+def bundle(recipe,strokes=None,radius=0):
     body,images,m=extract(recipe,strokes)
+    rebuilt,masks=reconstruct(body,images,m,radius)
     out=io.BytesIO()
     with zipfile.ZipFile(out,"w",zipfile.ZIP_DEFLATED) as z:
-        for path,im in [("original.png",body)]+[("parts/"+k+".png",v) for k,v in images.items()]:
+        for path,im in [("original.png",body)]+[("parts/"+k+".png",v) for k,v in rebuilt.items()]+([("visible/"+k+".png",v) for k,v in images.items()]+[("inferred/"+k+".png",v) for k,v in masks.items()] if masks else []):
             b=io.BytesIO();im.save(b,"PNG");z.writestr(path,b.getvalue())
         z.writestr("manifest.json",json.dumps(m,indent=2))
     return out.getvalue()
+
+# Local, bounded overlap extrapolation: never invent an entirely missing part.
+JOINTS={"head":["neck"],"torso":["neck","pelvis","l_shoulder","r_shoulder"],"waist":["pelvis","l_hip","r_hip"]}
+for s in ("l","r"):
+    for part,a,b in (("upper_arm","shoulder","elbow"),("forearm","elbow","wrist"),("thigh","hip","knee"),("shin","knee","ankle")):
+        JOINTS[s+"_"+part]=[s+"_"+a,s+"_"+b]
+    JOINTS[s+"_hand"]=[s+"_wrist"]
+    JOINTS[s+"_foot"]=[s+"_ankle"]
+
+def reconstruct(body,images,m,radius):
+    radius=modular.integer(radius,0,32,"overlap radius")
+    if not radius:return images,{}
+    source=np.asarray(body)
+    rebuilt={};masks={}
+    for row in m["parts"]:
+        name=row["id"];arr=np.array(images[name]);visible=arr[...,3]>0
+        added=np.zeros(visible.shape,bool)
+        for joint in JOINTS[name]:
+            cx,cy=m["joints"][joint]
+            x0=max(0,int(cx)-2*radius);x1=min(body.width,int(cx)+2*radius+1)
+            y0=max(0,int(cy)-2*radius);y1=min(body.height,int(cy)+2*radius+1)
+            if x0>=x1 or y0>=y1:continue
+            yy,xx=np.mgrid[y0:y1,x0:x1]
+            local=visible[y0:y1,x0:x1]
+            disk=(xx+.5-cx)**2+(yy+.5-cy)**2<=radius**2
+            # Only extend beneath other visible anatomy, not into background.
+            target=disk & ~local & (source[y0:y1,x0:x1,3]>0) & ~added[y0:y1,x0:x1]
+            sy,sx=np.nonzero(local)
+            if not len(sy):continue
+            for y,x in zip(*np.nonzero(target)):
+                dist=(sy-y)**2+(sx-x)**2
+                k=int(dist.argmin())
+                if dist[k]>radius**2:continue
+                arr[y+y0,x+x0]=arr[sy[k]+y0,sx[k]+x0]
+                added[y+y0,x+x0]=True
+        rebuilt[name]=Image.fromarray(arr,"RGBA")
+        mask=np.zeros_like(arr);mask[added]=[255,128,0,255]
+        masks[name]=Image.fromarray(mask,"RGBA")
+        row["inferred_pixels"]=int(added.sum())
+        row["reconstructed_bounds"]=list(rebuilt[name].getbbox()) if rebuilt[name].getbbox() else None
+        row["inferred_mask"]="inferred/"+name+".png"
+    m["version"]=2
+    m["reconstruction"]={"method":"bounded nearest visible part color at fitted joints","radius":radius,"review_required":True}
+    m["note"]="Original visible pixels preserved. Overlap candidates are geometric estimates, not learned anatomy or AI inpainting. Empty parts remain missing."
+    return rebuilt,masks

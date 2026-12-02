@@ -297,3 +297,7 @@ Revised sequence: 69F-2 identity/reference and body preparation execution; 69F-3
 
 
 69F-3 (2026-12-02 PHT) — #239 CPU passed and merged. Added export-only 15-part anatomical partition using saved reviewed legacy labels and fitted pelvis/wrist/ankle subdivisions, separate waist/hands/feet, full-canvas transparent PNGs, per-part pivot/bounds metadata, missing-part warnings, click correction/undo and ZIP export. Preserves existing animation labels and source foreground pixels. Added regression coverage. CPU validation pending. No new learned segmentation, hidden anatomy synthesis, automatic fine-part rig binding or desktop acceptance; fine correction strokes live in the export manifest, not the legacy rig.
+
+
+### 69F-4 — Bounded anatomical joint overlap (2026-12-02, Asia/Manila)
+Implemented opt-in 0–32 px joint-local overlap candidates for fifteen registered cutouts, nearest visible part color extrapolation, original/estimate/mask review, inferred pixel counts and ZIP provenance. Visible artwork is immutable; no extension into background or fabrication of empty parts. This is CPU geometric reconstruction, not learned anatomy, SDXL integration, or full seam blending. Fine-part binding and real-world desktop acceptance remain pending. Regression tests added; validation pending.
