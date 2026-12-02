@@ -2134,6 +2134,18 @@ def modular_production_appearance_task(body: dict=Body(...)):
     try:return modular_production.appearance_task(body.get("description"),body.get("task"),body.get("notes",""),body.get("style",""))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
+@app.post("/api/modular/production/batch")
+def modular_production_batch_save(body: dict=Body(...)):
+    from . import production_batch as B
+    try:return B.save(ROOT,body)
+    except (ValueError,TypeError,AttributeError,OSError) as e:raise HTTPException(400,str(e))
+
+@app.get("/api/modular/production/batch")
+def modular_production_batch_load():
+    from . import production_batch as B
+    try:return {"batch":B.load(ROOT)}
+    except (ValueError,TypeError,AttributeError,OSError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/modular/production/package")
 def modular_production_package(body: dict=Body(...)):
     from . import production_package as P
