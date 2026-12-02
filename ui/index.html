@@ -3236,20 +3236,20 @@ function face69Candidates(parts,stamp){
  img.src=row.sprite;img.style.maxWidth='160px';img.style.maxHeight='180px';img.alt=role;
  button.textContent='Add '+role;button.className='sec';button.onclick=async()=>{
  if(FACE69AI.busy||FACE69AI.stamp!==JSON.stringify(MD.recipe)){ $('face69AIStatus').textContent='Character changed; regenerate candidates.';return}
- FACE69AI.busy=true;try{const before=MD.recipe.layers.length;await mdAdd(row.sprite,'other',role);if(MD.recipe.layers.length===before+1){$('face69Role').value=role;$('face69Name').value=role;face69Tag();FACE69AI.stamp=JSON.stringify(MD.recipe);button.disabled=true}}finally{FACE69AI.busy=false}
+ FACE69AI.busy=true;try{const before=MD.recipe.layers.length;await mdAdd(row.sprite,'other',row.production_name||role);if(MD.recipe.layers.length===before+1){$('face69Role').value=role;$('face69Name').value=row.production_name||role;face69Tag();FACE69AI.stamp=JSON.stringify(MD.recipe);button.disabled=true}}finally{FACE69AI.busy=false}
  };box.append(img,button);if(row.region){const region=document.createElement('button');region.className='sec';region.textContent='Use detected region';region.onclick=()=>{if(FACE69AI.stamp!==JSON.stringify(MD.recipe))return;$('face69Role').value=role;face69RegionSet(row.region)};box.append(region)}wrap.appendChild(box)
  }
 }
 async function face69AI(kind){
  if(FACE69AI.busy||AC68.busy||AI68.busy||slot67Busy())return;
- const stamp=JSON.stringify(MD.recipe);FACE69AI.busy=true;FACE69AI.stamp=null;$('face69Candidates').replaceChildren();$('face69AIStatus').textContent='Generating facial candidates…';
+ const stamp=JSON.stringify(MD.recipe),requestedName=$('face69Name').value.trim(),requestedRole=$('face69Role').value;FACE69AI.busy=true;FACE69AI.stamp=null;$('face69Candidates').replaceChildren();$('face69AIStatus').textContent='Generating facial candidates…';
  try{
  let params={recipe:JSON.parse(stamp)};
  if(kind==='parse'){params.model=$('ac69AutoModel').value;params.device=$('ac69Device').value;if(!params.model)throw Error('Select an installed face parser above.')}
  else{params={...params,role:$('face69Role').value,region:['face69X','face69Y','face69W','face69H'].map(id=>Number($(id).value)),prompt:$('face69Prompt').value,checkpoint:$('ckpt').value,lora:$('lora').value,lora_weight:Number($('lw').value),negative:$('neg').value,seed:Math.max(0,Number($('seed').value)||0),sampler:$('sampler').value}}
  const d=await api('/api/modular/face_'+kind,{...J,body:JSON.stringify(params)});
  if(stamp!==JSON.stringify(MD.recipe)){ $('face69AIStatus').textContent='Character changed; discarded candidate.';return}
- face69Candidates(kind==='parse'?d.parts:{[d.role]:d},stamp);$('face69AIStatus').textContent='Review facial patches before adding. Original body unchanged.'
+ face69Candidates(kind==='parse'?d.parts:{[d.role]:{...d,production_name:requestedRole===d.role?requestedName:''}},stamp);$('face69AIStatus').textContent='Review facial patches before adding. Original body unchanged.'
  }catch(e){$('face69AIStatus').textContent=e.message}finally{FACE69AI.busy=false}
 }
 function face69Parse(){return face69AI('parse')}
