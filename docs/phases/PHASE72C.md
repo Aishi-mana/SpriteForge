@@ -1,0 +1,3 @@
+# 72C — Unified modular production review
+
+The review panel remains available across Modular guided stages. It displays identity/body choices, prepared body, queued facial features, outfit composite, or separated appearance asset and composite. Approve routes to the existing reviewed production functions; regenerate uses a new temporary seed and retains approved layers. Adjust opens the original editor; pause stops automatic continuation, not active GPU inference. Progress uses server production status, not estimated diffusion percentage. Candidate previews are tied to the active recipe and description. This is scoped to the guided production path, not all standalone generators. Regression added; real desktop and GPU acceptance pending.
