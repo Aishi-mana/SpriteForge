@@ -349,7 +349,7 @@ def _custom_pose(keys, t, rest, pad, ss):
 
 
 def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", near="r", weapon="r", amp=1.0,
-           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None,reconstructed=None,fine_surfaces=None,fine_tracks=None,fine_seam=0):
+           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None,reconstructed=None,fine_surfaces=None,fine_tracks=None,fine_seam=0,fine_flex=0,fine_equipment=None):
     sprite = sprite.convert("RGBA")
     W0, H0 = sprite.size
     if max(W0,H0)>1024 or not 1<=frames<=64 or not 0<=pad<=200 or not 1<=ss<=4 or not 0<=overlap<=12:
@@ -495,6 +495,8 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
         im=Image.fromarray(a)
         return im if ss==1 else im.resize((CW*ss,CH*ss),Image.Resampling.NEAREST)
     fine_layers=[]
+    fine_equipment=fine_equipment or {}
+    if not isinstance(fine_flex,int) or not 0<=fine_flex<=32:raise ValueError('Invalid fine flex radius')
     fine_tracks=fine_tracks or {}
     if not isinstance(fine_seam,int) or not 0<=fine_seam<=12:raise ValueError("Invalid fine seam radius")
     if fine_surfaces is not None:
@@ -517,7 +519,17 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
                 if grow.any():
                     patch=np.zeros_like(aa);patch[grow]=aa[idx[0][grow],idx[1][grow]]
                     under=asset_surface(patch,grow)
-            fine_layers.append((name,bone,pivot,angle,asset_surface(aa,aa[...,3]>0),under))
+            mesh=None
+            if fine_flex and name in ("waist","l_hand","r_hand","l_foot","r_foot") and aa[...,3].any():
+                mesh=fine_flex_mesh(aa,pivot,fine_flex,hd)
+            fine_layers.append((name,bone,pivot,angle,asset_surface(aa,aa[...,3]>0),under,mesh))
+    fine_pivots={name:(bone,pivot,angle) for name,bone,pivot,angle,_,_,_ in fine_layers}
+    def fine_matrix(name,T,Wm,fi):
+        bone,pivot,angle=fine_pivots[name]
+        phase=fi/max(1,n-1) if anim in ONE_SHOT else fi/n
+        local=fine_angle(fine_tracks.get(name,[]),phase,anim not in ONE_SHOT,angle)
+        px_,py_=(np.asarray(pivot)+pad)*ss
+        return T@Wm[bone]@_rot(px_,py_,local)
     for attachment_index,entry in enumerate(attachments or []):
         asset,bone,behind=entry[:3]
         if len(entry)>5 and entry[5] is not None:attachment_tracks[attachment_index]=entry[5]
@@ -565,7 +577,10 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             elif mask.any():parts_.append((nm,"image",asset_surface(aa,mask)))
         attached.append((attachment_index,behind,bone,"parts",parts_,occlude))
     def draw_attachments(canvas,behind,T,Wm,fi,body_alpha=None):
-        def matrix(nm):return T if nm=="root" else T@Wm[nm]
+        def matrix(nm):
+            part=fine_equipment.get(index)
+            if part in fine_pivots and fine_pivots[part][0]==nm:return fine_matrix(part,T,Wm,fi)
+            return T if nm=="root" else T@Wm[nm]
         def draw(im,M):
             inv=np.linalg.inv(M)
             return im.transform(im.size,Image.AFFINE,tuple(inv[:2].flatten()),resample=Image.Resampling.BICUBIC if hd else Image.Resampling.NEAREST)
@@ -634,13 +649,15 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             if key[0]=="b" and BONE_NAMES[key[1]] in wanted_occlusion:
                 body_alpha[BONE_NAMES[key[1]]]=tl.getchannel("A")
         if fine_surfaces is not None:
-            for name,bone,pivot,angle,surface,under in fine_layers:
+            for name,bone,pivot,angle,surface,under,mesh in fine_layers:
                 px_,py_=(np.asarray(pivot)+pad)*ss
                 phase=fi/max(1,n-1) if anim in ONE_SHOT else fi/n
                 local=fine_angle(fine_tracks.get(name,[]),phase,anim not in ONE_SHOT,angle)
                 M=T@Wm[bone]@_rot(px_,py_,local)
                 inv=np.linalg.inv(M)
                 tl=surface.transform(surface.size,Image.AFFINE,tuple(inv[:2].flatten()),resample=Image.Resampling.BICUBIC if hd else Image.Resampling.NEAREST)
+                if mesh is not None and abs(local)>1e-6:
+                    tl=softmesh.deform(mesh,T@Wm[bone],M,pad,ss,canvas.size,hd,pivot=(np.asarray(pivot)+pad)*ss)
                 if under is not None:
                     hidden=under.transform(under.size,Image.AFFINE,tuple(inv[:2].flatten()),resample=Image.Resampling.BICUBIC if hd else Image.Resampling.NEAREST)
                     tl=Image.alpha_composite(hidden,tl)
@@ -747,3 +764,20 @@ def fine_angle(keys,phase,loop,base=0):
         if a<=phase<=b:
             return x if b==a else x+(y-x)*_ease((phase-a)/(b-a))
     return keys[-1][1]
+
+
+def fine_flex_mesh(arr,pivot,radius,hd):
+    """Local radial blend: parent motion at hinge, full child rotation away."""
+    yy,xx=np.nonzero(arr[...,3]>0)
+    if not len(xx):return None
+    h,w=arr.shape[:2]
+    x0,x1=max(0,int(xx.min())-1),min(w,int(xx.max())+2)
+    y0,y1=max(0,int(yy.min())-1),min(h,int(yy.max())+2)
+    step=max(4 if hd else 2, min(12,radius//2))
+    xs=np.r_[np.arange(0,x1-x0,step),x1-x0].astype(float)
+    ys=np.r_[np.arange(0,y1-y0,step),y1-y0].astype(float)
+    gy,gx=np.meshgrid(ys,xs,indexing="ij")
+    uv=np.stack((gx,gy),axis=-1)
+    weight=np.clip(np.hypot(gx+x0-pivot[0],gy+y0-pivot[1])/radius,0,1)
+    weight=weight*weight*(3-2*weight)
+    return arr[y0:y1,x0:x1].copy(),uv,weight,(x0,y0)
