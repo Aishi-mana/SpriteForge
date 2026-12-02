@@ -155,3 +155,51 @@ def apply_patches(images,rebuilt,masks,m,patches):
         rebuilt[name]=im
         next(r for r in m["parts"] if r["id"]==name)["reviewed_patch"]=True
     if patches:m["note"]="Visible source preserved; reviewed patches replace geometric overlap only. Patch origin is user-supplied; visual quality requires review."
+
+
+# Fine surfaces share the existing skeleton; terminal and waist offsets are
+# local rotations about registered pivots, not extra editable joint positions.
+LOCAL_PARTS=("waist","l_hand","r_hand","l_foot","r_foot")
+
+def binding_signature(profile):
+    import hashlib
+    data={k:v for k,v in profile.items() if k!="fine_binding"}
+    return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+
+def validate_binding(value):
+    if not isinstance(value,dict):raise ValueError("Invalid fine binding")
+    import re
+    signature=value.get("signature")
+    if not isinstance(signature,str) or not re.fullmatch("[0-9a-f]{64}",signature):raise ValueError("Invalid fine binding signature")
+    radius=modular.integer(value.get("radius",0),0,32,"overlap radius")
+    strokes=value.get("strokes",[])
+    if not isinstance(strokes,list) or len(strokes)>256:raise ValueError("Invalid fine strokes")
+    clean=[]
+    for row in strokes:
+        if not isinstance(row,list) or len(row)!=4 or row[0] not in PARTS:raise ValueError("Invalid fine stroke")
+        clean.append([row[0],modular.integer(row[1],0,1023,"x"),modular.integer(row[2],0,1023,"y"),modular.integer(row[3],1,128,"radius")])
+    patches=value.get("patches",{})
+    if not isinstance(patches,dict) or any(k not in PARTS or not isinstance(v,str) or not v.startswith("data:image/png;base64,") for k,v in patches.items()) or sum(map(len,patches.values()))>24_000_000:
+        raise ValueError("Invalid or oversized fine patches")
+    angles=value.get("angles",{})
+    if not isinstance(angles,dict) or any(k not in LOCAL_PARTS for k in angles):raise ValueError("Invalid local part angles")
+    import math
+    if any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or abs(v)>90 for v in angles.values()):raise ValueError("Local angles must be between -90 and 90 degrees")
+    return {"signature":signature,"radius":radius,"strokes":clean,"patches":patches,"angles":angles}
+
+def bind(recipe,strokes=None,radius=0,patches=None,angles=None):
+    clean,_,_,_,valid,_=modular_rig.prepare(recipe)
+    if not valid:raise ValueError("Fit and save joints first")
+    profile=clean["rig"]
+    binding=validate_binding({"signature":binding_signature(profile),"strokes":strokes or [],"radius":radius,"patches":patches or {},"angles":angles or {}})
+    surfaces,manifest=bound_surfaces(recipe,binding)
+    return {**profile,"fine_binding":binding},manifest
+
+def bound_surfaces(recipe,binding):
+    body,images,m=extract(recipe,binding["strokes"])
+    if body.width*body.height*len(PARTS)>16_000_000:raise ValueError("Fine anatomy exceeds source surface budget")
+    rebuilt,masks=reconstruct(body,images,m,binding["radius"])
+    apply_patches(images,rebuilt,masks,m,binding["patches"])
+    if m["missing"]:raise ValueError("Correct missing anatomical parts before binding: "+", ".join(m["missing"]))
+    surfaces=[(row["id"],row["legacy_bone"],row["pivot"],rebuilt[row["id"]],binding["angles"].get(row["id"],0)) for row in m["parts"]]
+    return surfaces,m
