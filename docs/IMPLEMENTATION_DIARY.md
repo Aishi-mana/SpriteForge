@@ -1601,3 +1601,7 @@ Roadmap #253 CPU #597 passed and merged at e157323e. 70A #254 CPU still pending 
 
 ### 70D — 2026-12-02 PHT
 70C #256 CPU #603 passed and merged at 1dcc60b. Added bounded canonical two-material source kits, 47/16 transition masks using existing terrain algorithms, seam repair and diagnostics, two border-preserving B variants, connected A/B brushes with neighbor refresh, fill empty cells, undo labels and map JSON kit metadata. Added CPU/Node regression and phase notes. Source textures projected once by painter. One active kit, no multi-material junctions or projected individual tile export yet. CPU/desktop pending.
+
+
+### 70E — 2026-12-02 18:06 PHT (request time)
+70D #257 CPU #605 passed and merged at cf563bc. Added logical cell levels, adjustable height step, visible surface picking, procedural cliff faces, flat-support prop anchoring, stair link validation and schematic rendering, interleaved terrain/prop painter order, undo and v4 map JSON. Added Node geometry regression and phase notes. CPU pending; no desktop visual acceptance, physical traversal, textured cliffs or full occlusion solver. User-approved phase scope implemented as initial geometry foundation.
