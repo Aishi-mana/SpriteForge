@@ -1,0 +1,3 @@
+# 71B — Automatic map composition
+
+2026-12-02: Added seeded trail, crossroads and village plaza proposals from approved AI-generated kit assets. Existing connected terrain kit is reused when present. Preview is schematic; explicit application replaces terrain, objects, collision and elevation with a flat editable layout and records undo. Object density is capped at 60%, props at 256. Path cells are protected from object placement. No LLM inference is used for spatial composition yet; composition presets are procedural. Desktop and visual acceptance pending. Regression covers repeatability, connectivity and non-destructive proposal generation.
