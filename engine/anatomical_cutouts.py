@@ -187,14 +187,14 @@ def validate_binding(value):
     if any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or abs(v)>90 for v in angles.values()):raise ValueError("Local angles must be between -90 and 90 degrees")
     tracks=validate_tracks(value.get("tracks",{}))
     seam=modular.integer(value.get("seam",0),0,12,"fine seam radius")
-    return {"signature":signature,"radius":radius,"strokes":clean,"patches":patches,"angles":angles,"tracks":tracks,"seam":seam}
+    return {"signature":signature,"radius":radius,"strokes":clean,"patches":patches,"angles":angles,"tracks":tracks,"seam":seam,"flex":modular.integer(value.get("flex",0),0,32,"fine flex radius"),"sync_equipment":value.get("sync_equipment",False) is True}
 
 def bind(recipe,strokes=None,radius=0,patches=None,angles=None):
     clean,_,_,_,valid,_=modular_rig.prepare(recipe)
     if not valid:raise ValueError("Fit and save joints first")
     profile=clean["rig"]
     prior=profile.get("fine_binding",{})
-    binding=validate_binding({"signature":binding_signature(profile),"strokes":strokes or [],"radius":radius,"patches":patches or {},"angles":angles or {},"tracks":prior.get("tracks",{}),"seam":prior.get("seam",0)})
+    binding=validate_binding({"signature":binding_signature(profile),"strokes":strokes or [],"radius":radius,"patches":patches or {},"angles":angles or {},"tracks":prior.get("tracks",{}),"seam":prior.get("seam",0),"flex":prior.get("flex",0),"sync_equipment":prior.get("sync_equipment",False)})
     surfaces,manifest=bound_surfaces(recipe,binding)
     return {**profile,"fine_binding":binding},manifest
 
@@ -226,10 +226,10 @@ def validate_tracks(tracks):
             result[clip][part]=sorted(rows)
     return result
 
-def update_motion(recipe,tracks,seam):
+def update_motion(recipe,tracks,seam,flex=None,sync_equipment=None):
     clean,_,_,_,valid,_=modular_rig.prepare(recipe)
     if not valid or not clean["rig"].get("fine_binding"):raise ValueError("Bind reviewed fine anatomy first")
     profile=clean["rig"];binding=profile["fine_binding"]
     if binding["signature"]!=binding_signature(profile):raise ValueError("Reviewed binding changed; rebind anatomy")
-    binding=validate_binding({**binding,"tracks":tracks,"seam":seam})
+    binding=validate_binding({**binding,"tracks":tracks,"seam":seam,"flex":binding["flex"] if flex is None else flex,"sync_equipment":binding["sync_equipment"] if sync_equipment is None else sync_equipment})
     return {**profile,"fine_binding":binding}
