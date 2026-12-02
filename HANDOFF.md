@@ -172,3 +172,7 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 
 ## Phase 70E handoff (2026-12-02 PHT)
 70D PR #257 CPU #605 passed and merged at cf563bc. 70E elevation and stair metadata on phase-70e-elevation; see docs/phases/PHASE70E.md. CPU and desktop pending. Next 70F integrated painter and persistence; physical stair movement deferred to 70I.
+
+
+## Phase 70F handoff (2026-12-02 PHT)
+70E #258 CPU #607 passed and merged at e99a877. 70F portable map persistence and editing tools on phase-70f-map-editor; see docs/phases/PHASE70F.md. CPU/desktop pending. Next 70G coordinated environment production.
