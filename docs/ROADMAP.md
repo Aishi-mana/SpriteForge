@@ -375,3 +375,6 @@ See [Phase 70 roadmap](phases/PHASE70_ROADMAP.md). True diamond projection, conf
 
 
 70I implementation: isometric character playtest, reusable frames, collision and stair rules, initial occlusion; see [70I](phases/PHASE70I.md). CPU/desktop pending.
+
+
+70J integration changes committed; see [70J](phases/PHASE70J.md). Phase 70 implementation coverage A–J, acceptance remains open: CPU for J, desktop/GPU, native import and deferred features.
