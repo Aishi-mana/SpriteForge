@@ -185,13 +185,16 @@ def validate_binding(value):
     if not isinstance(angles,dict) or any(k not in LOCAL_PARTS for k in angles):raise ValueError("Invalid local part angles")
     import math
     if any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or abs(v)>90 for v in angles.values()):raise ValueError("Local angles must be between -90 and 90 degrees")
-    return {"signature":signature,"radius":radius,"strokes":clean,"patches":patches,"angles":angles}
+    tracks=validate_tracks(value.get("tracks",{}))
+    seam=modular.integer(value.get("seam",0),0,12,"fine seam radius")
+    return {"signature":signature,"radius":radius,"strokes":clean,"patches":patches,"angles":angles,"tracks":tracks,"seam":seam}
 
 def bind(recipe,strokes=None,radius=0,patches=None,angles=None):
     clean,_,_,_,valid,_=modular_rig.prepare(recipe)
     if not valid:raise ValueError("Fit and save joints first")
     profile=clean["rig"]
-    binding=validate_binding({"signature":binding_signature(profile),"strokes":strokes or [],"radius":radius,"patches":patches or {},"angles":angles or {}})
+    prior=profile.get("fine_binding",{})
+    binding=validate_binding({"signature":binding_signature(profile),"strokes":strokes or [],"radius":radius,"patches":patches or {},"angles":angles or {},"tracks":prior.get("tracks",{}),"seam":prior.get("seam",0)})
     surfaces,manifest=bound_surfaces(recipe,binding)
     return {**profile,"fine_binding":binding},manifest
 
@@ -203,3 +206,30 @@ def bound_surfaces(recipe,binding):
     if m["missing"]:raise ValueError("Correct missing anatomical parts before binding: "+", ".join(m["missing"]))
     surfaces=[(row["id"],row["legacy_bone"],row["pivot"],rebuilt[row["id"]],binding["angles"].get(row["id"],0)) for row in m["parts"]]
     return surfaces,m
+
+
+def validate_tracks(tracks):
+    import math
+    if not isinstance(tracks,dict) or any(c not in rig.CLIPS for c in tracks):raise ValueError("Invalid fine animation clips")
+    result={}
+    for clip,parts in tracks.items():
+        if not isinstance(parts,dict) or any(p not in LOCAL_PARTS for p in parts):raise ValueError("Invalid fine animation parts")
+        result[clip]={}
+        for part,keys in parts.items():
+            if not isinstance(keys,list) or len(keys)>32:raise ValueError("At most 32 fine keys per track")
+            seen=set();rows=[]
+            for k in keys:
+                if not isinstance(k,list) or len(k)!=2:raise ValueError("Invalid fine key")
+                t,a=k
+                if any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) for v in k) or not 0<=t<=1 or abs(a)>90 or t in seen:raise ValueError("Invalid or duplicate fine key")
+                seen.add(t);rows.append([float(t),float(a)])
+            result[clip][part]=sorted(rows)
+    return result
+
+def update_motion(recipe,tracks,seam):
+    clean,_,_,_,valid,_=modular_rig.prepare(recipe)
+    if not valid or not clean["rig"].get("fine_binding"):raise ValueError("Bind reviewed fine anatomy first")
+    profile=clean["rig"];binding=profile["fine_binding"]
+    if binding["signature"]!=binding_signature(profile):raise ValueError("Reviewed binding changed; rebind anatomy")
+    binding=validate_binding({**binding,"tracks":tracks,"seam":seam})
+    return {**profile,"fine_binding":binding}
