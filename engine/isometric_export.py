@@ -49,6 +49,10 @@ def bundle(body):
             manifest["map"]={key:d[key] for key in ("width","height","height_step","levels","stairs","collision","cliff_color","terrain_labels")}
             manifest["map"]["origin"]=[d["height"]*w/2,0]
             manifest["map"]["projection"]="isometric"
+            manifest["map"]["cliff_mode"]=d["cliff_mode"]
+            manifest["map"]["cliff_asset"]=asset(d["cliff_texture"],"cliff_material") if d["cliff_texture"] else None
+            if d["cliff_mode"]=="auto":
+                manifest["map"]["cliff_material_by_ground"]={str(i):asset(src,"cliff_material") for i,src in zip(ids,d["tiles"])}
             manifest["map"].update(cells=[-1 if i<0 else ids[i] for i in d["cells"]],props=props)
             if d["terrain_kit"]:
                 t=d["terrain_kit"];manifest["terrain"]={"kind":t["kind"],"lookup":t["lookup"],"tiles":[asset(x["image"],"ground") for x in t["tiles"]],"base":asset(t["ground"],"ground"),"variants":[asset(x,"ground") for x in t["variants"]]}
@@ -80,5 +84,5 @@ def bundle(body):
             write_json("native-layout.json",isometric_native.native_layout(manifest))
             z.writestr("Editor/SpriteForgeImporter.cs",Path(__file__).with_name("unity_isometric_importer.cs").read_text(encoding="utf-8"))
         write_json("manifest.json",manifest)
-        z.writestr("README.txt","Individual PNG sprites and optional lossless WebP. Ground sprites are projected once; upright and source sprites retain original dimensions. Manifest anchors are defaults except explicit placed prop anchors. Terrain atlas and TSX contain projected tiles. Flat TMX is emitted only for maps without props, stairs or elevation; collision is in manifest only. Godot 4: extract package at project root and open spriteforge-map.tscn for visual placement. Godot includes static collision diamonds and stair markers. Unity: extract into a folder under Assets, select native-layout.json and use Assets/SpriteForge/Import isometric map. Elevation and stair links are metadata; custom traversal and engine acceptance remain pending. Editable JSON files retain source artwork.\n")
+        z.writestr("README.txt","Individual PNG sprites and optional lossless WebP. Ground sprites are projected once; upright and source sprites retain original dimensions. Manifest anchors are defaults except explicit placed prop anchors. Terrain atlas and TSX contain projected tiles. Flat TMX is emitted only for maps without props, stairs or elevation; collision is in manifest only. Godot 4: extract package at project root and open spriteforge-map.tscn for visual placement. Godot includes static collision diamonds and stair markers. Unity: extract into a folder under Assets, select native-layout.json and use Assets/SpriteForge/Import isometric map. Elevation and stair links are metadata; custom traversal and engine acceptance remain pending. Cliff material mode and independent side textures are included in the manifest; native engine adapters do not render cliff faces yet. Editable JSON files retain source artwork.\n")
     return buf.getvalue()
