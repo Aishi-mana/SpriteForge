@@ -1,0 +1,5 @@
+# Phase 72A — Modular guided workspace
+
+Modular defaults to a focused six-step interface: Create character, Automatic production, Prepare body, Hair & clothing, Animate, Save & export. The stage selector filters existing panels without unmounting their inputs. The recommended next action uses the existing character workflow state. Existing focus shortcuts reveal their destination stage. Manual production actions and batch export are collapsed; detailed deformation and occlusion controls remain under Show all tools. No generation algorithm or asset format changed.
+
+Acceptance: open Modular with an empty recipe; generate/import a base; review a candidate; fit joints; add hair and outfit; preview animation; export; restore production; switch to all tools and back without losing fields. Test on the target desktop and narrow window. This is the first UX pass, not a one-click generation rewrite. Automatic production still requires review gates. CPU regression added; desktop visual/usability acceptance pending.
