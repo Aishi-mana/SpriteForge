@@ -14,7 +14,12 @@ assert.equal(ag68Step(ready,false)[1],'parts');
 assert.equal(ag68Step({...ready,gear:0},true)[1],'dress');
 assert.equal(ag68Step(ready,true)[1],'animate');
 """
-res=subprocess.run(["node","-e",js],capture_output=True,text=True)
+import tempfile
+from pathlib import Path
+with tempfile.TemporaryDirectory() as tmp:
+    script=Path(tmp)/"workflow.cjs"
+    script.write_text(js,encoding="utf-8")
+    res=subprocess.run(["node",str(script)],capture_output=True,text=True,encoding="utf-8")
 ok(res.returncode==0,"guided next action: "+res.stderr[-500:])
 ok(ui.index('id="mp67Steps"')<ui.index('id="ai68Panel"'),"workflow before generator")
 for id in ("ag68Next","ag68Parts","ag68Hair","ag68Outfit","ag68Game"):

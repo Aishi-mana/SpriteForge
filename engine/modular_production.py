@@ -70,3 +70,54 @@ def appearance_task(description,task,notes="",style=""):
     prompt=instruction+(". "+notes.strip() if notes.strip() else "")+". Character design context: "+description[:300]
     return {"id":task,"route":route,"category":category,"profile":profile,"prompt":prompt[:900],
             "style_context":style.strip(),"review_required":True}
+
+
+def production_status(description,groups,recipe,identity_selected=False,base_reviewed=False):
+    """Derive actionable next step from actual saved recipe; never infer review from a plan."""
+    from . import modular_rig, anatomical_cutouts
+    p=plan(description,groups)
+    steps=[{"id":"identity","status":"ready" if identity_selected else "pending"},
+           {"id":"base","status":"ready" if base_reviewed else "pending"}]
+    if not identity_selected:return {"steps":steps,"next":"identity"}
+    if not base_reviewed:return {"steps":steps,"next":"base"}
+    try:
+        clean,body,key,joints,valid,_=modular_rig.prepare(recipe)
+    except ValueError:return {"steps":steps,"next":"base"}
+    steps.append({"id":"joints","status":"ready" if valid else "pending"})
+    if not valid:return {"steps":steps,"next":"joints"}
+    binding=clean["rig"].get("fine_binding")
+    bound=bool(binding and binding["signature"]==anatomical_cutouts.binding_signature(clean["rig"]))
+    steps.append({"id":"anatomy","status":"ready" if bound else "pending"})
+    if not bound:return {"steps":steps,"next":"anatomy"}
+    # Named explicit production outputs only; generic existing layers require manual review.
+    names={l["name"] for l in clean["layers"] if l["category"]!="body"}
+    for t in p["tasks"]:
+        if t["id"] in APPEARANCE_TASKS:
+            steps.append({"id":t["id"],"status":"ready" if "Production: "+t["id"] in names else "pending"})
+    pending=next((t["id"] for t in steps if t["status"]=="pending"),None)
+    return {"steps":steps,"next":pending or "assembly","body_key":key}
+
+
+def checkpoint(description,groups,recipe,identity,reviewed,completed=None):
+    """Portable checkpoint with validated recipe and explicit review provenance."""
+    from . import modular_rig
+    p=plan(description,groups)
+    clean,_=modular.validate(recipe)
+    if not isinstance(identity,dict) or identity.get("description")!=p["description"] or not isinstance(identity.get("image"),str):raise ValueError("Select identity before saving")
+    im=modular.decode(identity["image"])
+    if max(im.size)>2048:raise ValueError("Identity too large")
+    key=None
+    if reviewed:
+        _,_,key,_,_,_=modular_rig.prepare(clean)
+    allowed={t["id"] for t in p["tasks"] if t["id"] in APPEARANCE_TASKS}
+    completed=completed or {}
+    if not isinstance(completed,dict) or any(k not in allowed or not isinstance(v,str) for k,v in completed.items()):raise ValueError("Invalid completed tasks")
+    ids={l.get("id") for l in clean["layers"] if l["category"]!="body"}
+    completed={k:v for k,v in completed.items() if v in ids}
+    return {"version":1,"description":p["description"],"groups":p["groups"],"recipe":clean,"identity":{"image":identity["image"],"description":p["description"],"pixel":bool(identity.get("pixel"))},"body_key":key,"completed":completed}
+
+def restore_checkpoint(value):
+    if not isinstance(value,dict) or value.get("version")!=1:raise ValueError("Unsupported production checkpoint")
+    result=checkpoint(value.get("description"),value.get("groups"),value.get("recipe"),value.get("identity"),bool(value.get("body_key")),value.get("completed"))
+    if result["body_key"]!=value.get("body_key"):raise ValueError("Checkpoint body changed")
+    return result

@@ -1553,3 +1553,15 @@ PR #241 CPU passed and merged. Added fine-part SDXL inpainting using fitted over
 
 ### 69F-7 continuation — 2026-12-02 PHT
 PR #245 CPU passed and merged. Added optional 0–32 px radial hinge flex for waist/hands/feet using existing two-transform mesh rasterizer, opt-in rigid hand/foot/belt equipment synchronization for matching explicit slots and legacy bones, persisted settings, and automatic preview alpha diagnostics (empty frames, canvas edge, disconnected components, large silhouette changes and loop transitions). Diagnostics are heuristics rather than learned visual scores. Fine flex is not full-body skin weighting; auto/weighted/spring attachments and custom skeleton integration are not covered. CPU tests added; desktop visual acceptance pending.
+
+
+### 69F-8 initial — 2026-12-02 PHT
+Added review-gated next-stage runner using one description, real recipe rig state, identity/base generation, body preparation, joint fitting, cutout review, appearance generator handoff, explicit selected-layer task assignment, and standard animation preview. Session-only identity/base review and named layer tracking are not persistent workflow checkpoints. Appearance generation and acceptance remain manual; automatic batch execution and complete package export remain outstanding. PR #246 separately failed flex sampling regression; hinge grid fix pushed on its own branch. CPU and desktop validation pending.
+
+
+### 69F-8 continuation — 2026-12-02 PHT
+PR #246 merged after CPU success; #247 passed CPU but conflicted with #246, so its changes are carried forward onto main-based continuation. Added next appearance candidate generation with existing generators, retry and pause-after-request, validated portable JSON checkpoint containing recipe, identity, selected groups and reviewed body fingerprint, and restoration with confirmation. Accepted layer names track progress. Manual review/acceptance and task assignment remain necessary between requests; no unattended batch or automatic durable checkpoint storage. In-flight candidates are not checkpointed. CPU and desktop acceptance pending.
+
+
+### 69F-8 final implementation — 2026-12-02 16:22+08:00
+PR #248 validation #578 Linux passed, Windows failed because the older workspace regression passed oversized JS via node -e (WinError 206). Fixed by using a temporary script file. Added opt-in start/resume appearance queue, explicit approve-and-continue accepting existing generator candidates, automatic next candidate dispatch, pause/retry and failure stop, atomic latest local checkpoint with debounced automatic saving and confirmed recovery. Queue does not auto-approve assets, preserve in-flight GPU requests, or run with the app closed. Latest recovery slot is overwritten; portable JSON export remains available. Identity/base/joints/anatomy remain separate review gates. CPU revalidation and desktop/GPU acceptance pending.

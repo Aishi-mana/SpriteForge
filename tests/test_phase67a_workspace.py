@@ -1,6 +1,8 @@
 """Unified Modular workspace readiness and navigation regression, without GPU/browser."""
 from _common import *
 import subprocess
+import tempfile
+from pathlib import Path
 ui=(ROOT/"ui/index.html").read_text(encoding="utf-8")
 block=ui.split("/* MP67-WORKFLOW-START */")[1].split("/* MP67-WORKFLOW-END */")[0]
 js=block+"""
@@ -27,7 +29,10 @@ mp67Library('body');assert(picked==='modular'&&get('mdcategory').value==='body')
 MA.candidate={};mp67Asset('outfit');assert(get('maCategory').value==='hair_front'&&get('maCard').scrolled);
 MD.recipe.layers.push(body);mp67Refresh();assert(get('mp67MotionAction').disabled&&get('maGo').disabled);
 """
-result=subprocess.run(["node","-e",js],capture_output=True,text=True)
+with tempfile.TemporaryDirectory() as tmp:
+    script=Path(tmp)/"workspace.cjs"
+    script.write_text(js,encoding="utf-8")
+    result=subprocess.run(["node",str(script)],capture_output=True,text=True,encoding="utf-8")
 ok(result.returncode==0,"derived readiness and guided actions: "+result.stderr[-500:])
 for id in ("mp67Steps","mp67BasePanel","mp67ImportPanel","mp67AssetPanel","mp67AssetAdvanced","mp67Layers","mp67LayerExportPanel"):
     ok(ui.count('id="'+id+'"')==1,"unique workflow target "+id)

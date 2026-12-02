@@ -2134,6 +2134,36 @@ def modular_production_appearance_task(body: dict=Body(...)):
     try:return modular_production.appearance_task(body.get("description"),body.get("task"),body.get("notes",""),body.get("style",""))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
+@app.post("/api/modular/production/autosave")
+def modular_production_autosave(body: dict=Body(...)):
+    from . import production_checkpoint_store as S
+    try:return S.save(ROOT,body)
+    except (ValueError,TypeError,AttributeError,OSError) as e:raise HTTPException(400,str(e))
+
+@app.get("/api/modular/production/autosave")
+def modular_production_autoload():
+    from . import production_checkpoint_store as S
+    try:return {"checkpoint":S.load(ROOT)}
+    except (ValueError,TypeError,AttributeError,OSError) as e:raise HTTPException(400,str(e))
+
+@app.post("/api/modular/production/checkpoint")
+def modular_production_checkpoint(body: dict=Body(...)):
+    from . import modular_production as P
+    try:return P.checkpoint(body.get("description"),body.get("groups"),body.get("recipe"),body.get("identity"),body.get("reviewed") is True,body.get("completed"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+@app.post("/api/modular/production/restore")
+def modular_production_restore(body: dict=Body(...)):
+    from . import modular_production as P
+    try:return P.restore_checkpoint(body)
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+@app.post("/api/modular/production/status")
+def modular_production_status(body: dict=Body(...)):
+    from . import modular_production as P
+    try:return P.production_status(body.get("description"),body.get("groups"),body.get("recipe"),body.get("identity_selected") is True,body.get("base_reviewed") is True)
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/modular/production/plan")
 def modular_production_plan(body: dict=Body(...)):
     from . import modular_production
