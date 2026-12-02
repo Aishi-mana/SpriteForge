@@ -2076,14 +2076,14 @@ def modular_production_prepare_base(body: dict=Body(...)):
 @app.post("/api/modular/production/anatomy")
 def modular_production_anatomy(body: dict=Body(...)):
     from . import anatomical_cutouts
-    try:return anatomical_cutouts.preview(body.get("recipe"),body.get("strokes"),body.get("part","waist"))
+    try:return anatomical_cutouts.preview(body.get("recipe"),body.get("strokes"),body.get("part","waist"),body.get("radius",0))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 @app.post("/api/modular/production/anatomy/export")
 def modular_production_anatomy_export(body: dict=Body(...)):
     from . import anatomical_cutouts
     try:
-        data=anatomical_cutouts.bundle(body.get("recipe"),body.get("strokes"))
+        data=anatomical_cutouts.bundle(body.get("recipe"),body.get("strokes"),body.get("radius",0))
         return StreamingResponse(io.BytesIO(data),media_type="application/zip",headers={"Content-Disposition":"attachment; filename=anatomical_parts.zip"})
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
