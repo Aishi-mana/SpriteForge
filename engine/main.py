@@ -2134,6 +2134,18 @@ def modular_production_appearance_task(body: dict=Body(...)):
     try:return modular_production.appearance_task(body.get("description"),body.get("task"),body.get("notes",""),body.get("style",""))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
+@app.post("/api/modular/production/autosave")
+def modular_production_autosave(body: dict=Body(...)):
+    from . import production_checkpoint_store as S
+    try:return S.save(ROOT,body)
+    except (ValueError,TypeError,AttributeError,OSError) as e:raise HTTPException(400,str(e))
+
+@app.get("/api/modular/production/autosave")
+def modular_production_autoload():
+    from . import production_checkpoint_store as S
+    try:return {"checkpoint":S.load(ROOT)}
+    except (ValueError,TypeError,AttributeError,OSError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/modular/production/checkpoint")
 def modular_production_checkpoint(body: dict=Body(...)):
     from . import modular_production as P
