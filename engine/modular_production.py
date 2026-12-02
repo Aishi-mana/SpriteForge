@@ -43,3 +43,30 @@ def prepare_candidate(image,options=None):
     result=modular_prepare.prepare(image,options)
     result["warnings"].append("Review anatomy, identity and baked clothing/hair before accepting. Preparation does not remove garments or infer anatomy.")
     return result
+
+
+# Explicit routing to existing generation engines; the plan remains review-driven.
+APPEARANCE_TASKS={
+    "front_hair":("asset","hair_front","full_front_hair","Front hair and side locks only; preserve face opening"),
+    "back_hair":("asset","hair_back","long_hair","Rear hairstyle only; coordinate with front hair"),
+    "eyebrows":("face","eyebrows","","Neutral eyebrows matching the character"),
+    "eyes_open":("face","eyes","","Open eyes, preserve iris color and eye shape"),
+    "eyes_closed":("face","eyes","","Closed eyes matching the original eye shape"),
+    "mouth_neutral":("face","mouth","","Neutral relaxed mouth"),
+    "mouth_alt":("face","mouth","","Alternate expression, gentle smile"),
+    "underwear":("asset","outfit","underwear","Separate fitted base undergarment, no outerwear"),
+    "outfit":("garment","outfit","full_outfit","Coordinated outer outfit, excluding footwear and accessories"),
+    "footwear":("asset","footwear","boots","Matching footwear only"),
+    "equipment":("asset","accessory","auto","One detachable equipment item or accessory"),
+}
+
+def appearance_task(description,task,notes="",style=""):
+    description=plan(description,[])["description"]
+    if not isinstance(task,str) or task not in APPEARANCE_TASKS:raise ValueError("Unknown appearance task")
+    if not isinstance(notes,str) or len(notes)>600:raise ValueError("Asset notes must be at most 600 characters")
+    if not isinstance(style,str) or len(style)>300:raise ValueError("Style notes must be at most 300 characters")
+    route,category,profile,instruction=APPEARANCE_TASKS[task]
+    # Prioritize explicit asset notes; character description is contextual, not a request to draw the whole body.
+    prompt=instruction+(". "+notes.strip() if notes.strip() else "")+". Character design context: "+description[:300]
+    return {"id":task,"route":route,"category":category,"profile":profile,"prompt":prompt[:900],
+            "style_context":style.strip(),"review_required":True}
