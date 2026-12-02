@@ -1613,3 +1613,7 @@ Roadmap #253 CPU #597 passed and merged at e157323e. 70A #254 CPU still pending 
 
 ### 70G — 2026-12-02 PHT
 70F #259 CPU #609 in progress at initial check; stacked on 70F branch. Added deterministic ten-category environment production plan, frozen shared style/lighting/profile, editable tasks, sequential review queue, pause/retry, portable validated checkpoint and deduplicated tileset reuse plus ground/path terrain-kit handoff. Added Python/Node regressions and phase notes. Inference settings session-only, checkpoint save explicit, no unattended approval or semantic layout generation; CPU/GPU/desktop pending.
+
+
+### 70H — 2026-12-02 19:21 PHT (request time)
+70F #259 run #611 and 70G #260 run #612 failed legacy phase61 JS harness; dedicated 70F/70G tests passed. Prior correction accidentally corrupted harness source through replacement-string expansion. Restored original main harness with literal busy-state initialization on both branches (41182aa, 23aaaab); revalidation pending. Stacked 70H on corrected 70G. Added portable ZIP exporter, independent projected ground PNGs and upright originals, optional lossless WebP, ground atlas, manifest with placement/elevation/collision, TSX and flat-only TMX, editable source JSON, export controls and regressions. Native Godot/Unity adapters and actual engine imports not implemented; CPU/desktop pending.
