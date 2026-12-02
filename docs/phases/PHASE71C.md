@@ -1,0 +1,3 @@
+# 71C — Environmental occlusion
+
+Logical footprint depth remains primary; elevation breaks equal-depth ties. Interpolated character position and current animation frame bounds determine overlap with foreground props. Playtest-only foreground fade defaults to 35% opacity, adjustable 10–100%; disabling restores natural occlusion. Exported artwork remains opaque. Bounding-box detection is conservative, not pixel-perfect; cliff faces are not faded, and complex overlapping tall geometry still uses painter ordering. Regression tests cover ordering, multi-cell footprints and overlap. Desktop visual acceptance remains pending.
