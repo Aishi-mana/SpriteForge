@@ -333,3 +333,7 @@ PR #246 merged after CPU success; #247 passed CPU but conflicted with #246, so i
 
 ### 69F-8 final implementation — 2026-12-02 16:22+08:00
 PR #248 validation #578 Linux passed, Windows failed because the older workspace regression passed oversized JS via node -e (WinError 206). Fixed by using a temporary script file. Added opt-in start/resume appearance queue, explicit approve-and-continue accepting existing generator candidates, automatic next candidate dispatch, pause/retry and failure stop, atomic latest local checkpoint with debounced automatic saving and confirmed recovery. Queue does not auto-approve assets, preserve in-flight GPU requests, or run with the app closed. Latest recovery slot is overwritten; portable JSON export remains available. Identity/base/joints/anatomy remain separate review gates. CPU revalidation and desktop/GPU acceptance pending.
+
+
+### 69F-9 — 2026-12-02 PHT
+Added complete production ZIP from one or up to four saved reviewed checkpoints: identity, composite, editable recipe and checkpoint, rig, 15 registered anatomy PNGs with original visible parts and inferred masks, original and registered appearance layers, per-frame standard clips and quality diagnostics. Validates required appearance task names and reviewed binding; bounded atomic batch output, no fresh AI generation. Batch uses shared motion settings; per-character settings, batch generation orchestration, separate per-part animated sheets and desktop/GPU acceptance remain outstanding. PR #248 Windows workflow command length fix included as base dependency.
