@@ -246,6 +246,7 @@ def edit_asset(body,guide,model,ckpt,lora_dir,category,description,view,**settin
 
 # Profiles map to existing portable recipe categories, not a new recipe schema.
 PROFILES = {
+    "underwear": ("outfit", "fitted modest base undergarment only, no outerwear, no body or skin", "front", "torso"),
     "armor": ("outfit", "fitted armor plates, articulated joints, empty neck and limb openings", "front", "auto"),
     "full_outfit": ("outfit", "one coordinated clothing set with upper and lower garments and sleeves as described, no shoes, hair, skin, body or accessories; preserve the pose and limb openings", "front", "auto"),
     "long_hair": ("hair_back", "long flowing rear hair, no face, scalp or body", "behind", "head"),
@@ -290,11 +291,13 @@ def asset_profile(category,profile="auto",hand="right"):
 def specialized_guide(body,category,profile="auto",hand="right"):
     spec=asset_profile(category,profile,hand)
     rect,guide,marks=placement_guide(body,category)
-    if profile not in ("wings","cape","long_hair","weapon","full_front_hair","full_outfit"):
+    if profile not in ("wings","cape","long_hair","weapon","full_front_hair","full_outfit","underwear"):
         return rect,guide,marks
     W,H=body.size
     x,y,r,b=marks["body"]; h=b-y; w=r-x
-    if profile=="wings":
+    if profile=="underwear":
+        bounds=(x,marks["shoulders"][1],r,marks["legs"][3])
+    elif profile=="wings":
         bounds=(x-round(w*.75),marks["shoulders"][1]-round(h*.25),r+round(w*.75),marks["waist"][3]+round(h*.15))
     elif profile=="cape":
         bounds=(x-round(w*.25),marks["shoulders"][1],r+round(w*.25),b)
@@ -384,6 +387,8 @@ def character_guide(recipe,body,category,profile="auto",hand="right"):
             bottom=bottom+pad if category=="hair_front" else max(bottom,rect[3])
             if profile=="full_front_hair":bottom=max(bottom,rect[3])
             rect=(max(0,left-allowance),max(0,top-pad),min(w,right+allowance),min(h,bottom))
+    elif profile=="underwear":
+        rect=bounds(("l_shoulder","r_shoulder","pelvis","l_hip","r_hip"),bw*.08,bh*.08)
     elif category=="outfit":
         rect=bounds(("neck","l_shoulder","r_shoulder","l_elbow","r_elbow","l_wrist","r_wrist","pelvis","l_hip","r_hip","l_knee","r_knee","l_ankle","r_ankle"),bw*.1,bh*.02)
     elif category=="footwear":
