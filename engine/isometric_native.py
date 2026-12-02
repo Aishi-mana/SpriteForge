@@ -13,12 +13,12 @@ def native_layout(manifest):
     props=[dict(p,position=pos(p["x"]+p["fw"]/2,p["y"]+p["fh"]/2,p["level"])) for p in m["props"]]
     dirs={"east":1,"west":-1,"north":-m["width"],"south":m["width"]}
     stairs=[dict(source=int(i),target=int(i)+dirs[d],direction=d) for i,d in m.get("stairs",{}).items()]
-    return dict(tile_size=[w,h],height_step=m["height_step"],width=m["width"],height=m["height"],cells=cells,props=props,stairs=stairs)
+    return dict(tile_size=[w,h],height_step=m["height_step"],width=m["width"],height=m["height"],cells=cells,props=props,stairs=stairs,cliff_faces=m.get("cliff_faces",[]))
 
 def godot_scene(manifest):
     m=manifest["map"]; w,h=manifest["tile_size"]; origin=m["origin"]
     assets={a["id"]:a for a in manifest["assets"]}
-    used=set(i for i in m["cells"] if i>=0)|{p["asset"] for p in m["props"]}
+    used=set(i for i in m["cells"] if i>=0)|{p["asset"] for p in m["props"]}|{f["asset"] for f in m.get("cliff_faces",[])}
     lines=['[gd_scene load_steps=%d format=3]'%(len(used)+1)]
     for i in sorted(used):
         lines.append('[ext_resource type="Texture2D" path="res://%s" id="%s"]'%(assets[i]["png"],i+1))
@@ -30,7 +30,10 @@ def godot_scene(manifest):
         if scale is not None:lines.append('scale = Vector2(%s, %s)'%tuple(scale))
     def pos(x,y,level):
         return origin[0]+(x-y)*w/2,origin[1]+(x+y+1)*h/2-level*m["height_step"]
+    by_cell={}
+    for face in m.get("cliff_faces",[]):by_cell.setdefault(face["index"],[]).append(face)
     for n,i in sorted(enumerate(m["cells"]),key=lambda t:(t[0]%m["width"]+t[0]//m["width"],t[0])):
+        for j,face in enumerate(by_cell.get(n,[])):sprite("Cliff%d_%d"%(n,j),"Ground",face["asset"],*face["position"])
         if i>=0:sprite("Tile%d"%n,"Ground",i,*pos(n%m["width"],n//m["width"],m["levels"][n]))
     lines+=['','[node name="Props" type="Node2D" parent="."]','y_sort_enabled = true']
     for n,p in enumerate(m["props"]):
