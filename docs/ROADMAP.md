@@ -329,3 +329,7 @@ Added review-gated next-stage runner using one description, real recipe rig stat
 
 ### 69F-8 continuation — 2026-12-02 PHT
 PR #246 merged after CPU success; #247 passed CPU but conflicted with #246, so its changes are carried forward onto main-based continuation. Added next appearance candidate generation with existing generators, retry and pause-after-request, validated portable JSON checkpoint containing recipe, identity, selected groups and reviewed body fingerprint, and restoration with confirmation. Accepted layer names track progress. Manual review/acceptance and task assignment remain necessary between requests; no unattended batch or automatic durable checkpoint storage. In-flight candidates are not checkpointed. CPU and desktop acceptance pending.
+
+
+### 69F-8 final implementation — 2026-12-02 16:22+08:00
+PR #248 validation #578 Linux passed, Windows failed because the older workspace regression passed oversized JS via node -e (WinError 206). Fixed by using a temporary script file. Added opt-in start/resume appearance queue, explicit approve-and-continue accepting existing generator candidates, automatic next candidate dispatch, pause/retry and failure stop, atomic latest local checkpoint with debounced automatic saving and confirmed recovery. Queue does not auto-approve assets, preserve in-flight GPU requests, or run with the app closed. Latest recovery slot is overwritten; portable JSON export remains available. Identity/base/joints/anatomy remain separate review gates. CPU revalidation and desktop/GPU acceptance pending.
