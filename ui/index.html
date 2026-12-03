@@ -749,7 +749,7 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px soli
 <div class="card hide" id="qcard" style="max-width:none;margin-bottom:16px">
 <div class="row" style="align-items:center"><b style="flex:none;max-width:70px">Queue</b><span class="mut" id="qinfo" style="flex:1"></span><button class="sec" id="qpause" style="margin:0" onclick="qPause()">Pause</button><button class="sec" id="qcancelall" style="margin:0" onclick="qCancelAll()">Cancel waiting</button></div>
 <div id="qlist"></div>
-<div class="ds">History <span class="mut" id="hcount"></span></div>
+<div class="ds">History <span class="mut" id="hcount"></span></div><div class="row"><button class="sec" id="pr73Follow" onclick="pr73ResumeFollow()" hidden>Reconnect to last submitted job</button><span id="pr73RetryStatus" class="mut" role="status" aria-live="polite"></span></div>
 <div class="row" style="align-items:center"><input id="hq" placeholder="search prompt, model, note…" oninput="hDebounce()"><select id="hkind" onchange="hLoad(true)"><option value="">all kinds</option><option value="generate">Generate</option><option value="reference">Reference pose</option></select><label class="chk" style="margin:0"><input id="hfav" type="checkbox" onchange="hLoad(true)"><span>★ only</span></label><button class="sec" style="margin:0" onclick="hCompare()">Compare ticked</button><button class="sec" id="hclear" style="margin:0" onclick="hClear()">Clear history</button></div>
 <div class="grid" id="hgrid"></div><button class="sec hide" id="hmore" onclick="hLoad(false)">Load more</button>
 <div id="hdetail"></div>
@@ -3109,7 +3109,7 @@ async function pf8Batch(){
  if(!candidate)throw Error('No candidate returned; inspect generator status and retry.');
  PF8.review={task,stamp:candidateStamp,candidate,face,original:MA.original?.layer};
  $('pf8Status').textContent=PF8.paused?'Paused; review candidate if available.':'Review candidate for '+task+' in the opened editor. Approve candidate & continue queue, or review manually and assign.';
-  }catch(e){PF8.queue=false;$('pf8Status').textContent=e.message}finally{PF8.busy=false;pf8ScheduleSave();mg72ReviewRefresh()}
+  }catch(e){PF8.queue=false;PF8.paused=true;MG72C.paused=true;$('pf8Status').textContent='Production paused: '+e.message+' · Accepted assets retained. Generate / continue to retry the pending stage.'}finally{PF8.busy=false;pf8ScheduleSave();mg72ReviewRefresh()}
 }
 async function pf8StartQueue(){if(PF8.busy)return;PF8.queue=true;PF8.paused=false;if(PF8.review?.stamp===maStamp()){$('pf8Status').textContent='Approve the current candidate to continue.';return}await pf8Batch()}
 async function pf8AcceptNext(){
@@ -3979,17 +3979,26 @@ function qRenderList(){const l=$('qlist');$('qinfo').textContent=QS.storageError
  l.querySelectorAll('button').forEach(b=>b.onclick=async()=>{try{await api('/api/jobs/'+b.dataset.c+'/cancel',J);await qRefresh()}catch(e){$('status').className='err';$('status').textContent='Error: '+e.message}})}
 async function qPause(){try{await api('/api/queue/pause',{...J,body:JSON.stringify({paused:!QS.paused})});await qRefresh()}catch(e){$('status').textContent='Error: '+e.message}}
 async function qCancelAll(){try{const d=await api('/api/queue/cancel_all',J);$('status').className='';await qRefresh();$('status').textContent=`Cancelled ${d.cancelled} waiting job(s)`+(QS.storageError?' · '+QS.storageError:'');hLoad(true)}catch(e){$('status').textContent='Error: '+e.message}}
+/* PR73B-START */
+const PR73B={follow:null,following:false,retrying:new Set()};
+function pr73Retryable(status){return ['error','cancelled','interrupted'].includes(status)}
+function pr73RetryHint(j){if(j.persistence_pending)return 'Resolve history storage before retrying.';if(j.recovery?.hint)return j.recovery.hint;const e=String(j.error||'');if(/out of memory|cuda.*memory/i.test(e))return 'GPU memory exhausted. Release idle resources or use smaller settings before retrying.';if(/model|checkpoint|lora/i.test(e))return 'Check model and LoRA availability before retrying.';if(j.status==='interrupted')return 'Previous job interrupted. Retry from the saved request.';return 'Retry uses the original saved request, including reference inputs. A new seed is optional.'}
+function pr73FollowButton(){const b=$('pr73Follow');b.hidden=!PR73B.follow;b.disabled=PR73B.following}
+async function pr73Track(id,hint,origin){PR73B.follow={id,hint,origin};PR73B.following=true;pr73FollowButton();try{await qFollow(id,hint,origin);PR73B.follow=null}catch(e){if(e.jobTerminal)PR73B.follow=null;else $('pr73RetryStatus').textContent='Job tracking interrupted. Reconnect to the same job instead of submitting another.';throw e}finally{PR73B.following=false;pr73FollowButton()}}
+async function pr73ResumeFollow(){if(!PR73B.follow||PR73B.following)return;const {id,hint,origin}=PR73B.follow;try{await pr73Track(id,hint,origin);$('pr73RetryStatus').textContent='Job tracking completed. See history for results.';if(mode===9)await hLoad(true)}catch(e){$('pr73RetryStatus').textContent=e.message}}
+async function pr73RetryJob(j,newSeed){if(PR73B.retrying.has(j.id)||j.persistence_pending)return;PR73B.retrying.add(j.id);try{await api('/api/jobs/'+j.id+'/rerun',{...J,body:JSON.stringify({new_seed:!!newSeed})});$('status').textContent=newSeed?'Queued with a new seed':'Queued using saved generation settings';$('pr73RetryStatus').textContent=$('status').textContent;qPoll();try{await qRefresh()}catch(e){$('pr73RetryStatus').textContent='Retry submitted; queue connection unavailable. Do not submit again until reconnected.'}}finally{PR73B.retrying.delete(j.id)}}
+ /* PR73B-END */
 async function qFollow(id,hint,origin=mode){  // wait for one job and show its result exactly like a direct run
  for(;;){const q=await qRefresh(),i=q.jobs.findIndex(x=>x.id==id);
   if(i<0)break;const j=q.jobs[i];$('status').className='';$('status').textContent=j.status=='running'&&!j.progress&&hint?hint:qStatusText(j,i-(q.jobs[0].status=='running'?1:0));
   await new Promise(r=>setTimeout(r,1000))}
  const j=await api('/api/jobs/'+id);
  if(j.status=='done'){if(mode===origin)render(j.results);const cn=j.results[0]?.info?.controlnet;$('status').className='';$('status').textContent='Done'+(cn?' · ControlNet: '+cn:'')+' · saved in the Queue tab history'}
- else if(j.status=='error')throw new Error(j.error);
+ else if(j.status=='error'){const e=new Error(j.error);e.jobTerminal=true;throw e}
  else{$('status').className='';$('status').textContent=`Job ${j.status}${j.error?': '+j.error:''}`}}
-async function runQueued(){const b=$('go');b.disabled=true;$('status').className='';
+async function runQueued(){if(PR73B.follow&&!PR73B.following){$('status').textContent='Previous job tracking interrupted. Open Queue and reconnect to the last submitted job first.';tab(9);return}if(PR73B.following)return;const b=$('go');b.disabled=true;$('status').className='';
  const origin=mode,skel=mode==2&&$('useskel').checked;
- try{const j=await qEnqueue();qPoll();await qFollow(j.id,skel?'Generating with skeleton… first run downloads the IP-Adapter (~3 GB) and OpenPose ControlNet (~2.5 GB) unless already cached; with the skeleton each image takes 1-3 minutes on 8 GB (weights stream from RAM).':'Generating… first run loads the model (a minute or more)',origin)}
+ try{const j=await qEnqueue();qPoll();await pr73Track(j.id,skel?'Generating with skeleton… first run downloads the IP-Adapter (~3 GB) and OpenPose ControlNet (~2.5 GB) unless already cached; with the skeleton each image takes 1-3 minutes on 8 GB (weights stream from RAM).':'Generating… first run loads the model (a minute or more)',origin)}
  catch(e){$('status').className='err';$('status').textContent='Error: '+e.message}finally{b.disabled=false}}
 async function queueAdd(){if((mode>2&&mode!=10)||!checkModel())return;
  try{const j=await qEnqueue();$('status').className='';$('status').textContent=`Added to the queue (${QS.jobs.length+1} in line). Keep working: finished jobs appear in the Queue tab.`;qPoll();await qRefresh()}
@@ -4013,8 +4022,8 @@ function hParamRows(p){return Object.entries(p||{}).map(([k,v])=>`<tr><td class=
 async function hOpen(id){const ticket=QS.detailTicket=(QS.detailTicket||0)+1;try{const j=await api('/api/jobs/'+id);if(ticket!==QS.detailTicket||mode!==9)return;const d=$('hdetail'),seeds=(j.results||[]).map(r=>r.info&&r.info.seed).filter(s=>s!=null);
  d.innerHTML=`<div class="card" style="max-width:none"><div class="row" style="align-items:center"><b style="flex:none;max-width:none">${qEsc(qTitle({kind:j.kind,sub:j.params.kind,prompt:(j.params.prompt||j.params.character||j.params.pose||'').slice(0,80)}))}</b><span class="mut" style="flex:2">${qTime(j.created)} · ${j.status}${seeds.length?' · seeds '+seeds.join(', '):''}${j.started&&j.finished?` · ${Math.round(j.finished-j.started)} s`:''}${j.source?' · from '+qEsc(j.source.slice(9,15)):''}</span><button class="sec" data-a="x" style="margin:0;max-width:40px">✕</button></div>
  ${j.error?`<div class="err" style="margin-top:6px">${qEsc(j.error)}</div>`:''}
- ${j.recovery?`<div class="mut">${qEsc(j.recovery.hint)}</div>`:''}${j.persistence_pending?'<div class="err">History not saved to disk. Resolve storage issue and Resume before closing.</div>':''}
- <div class="row" style="margin-top:8px"><button class="sec" data-a="use">Use these settings</button><button class="sec" data-a="show">Show in ${H_TABNAME[hTab(j)]}</button><button class="sec" data-a="rerun">Re-run (same seed)</button><button class="sec" data-a="fork">Fork (new seed)</button><button class="sec" data-a="fav">${j.fav?'★ Unfavourite':'☆ Favourite'}</button><button class="sec" data-a="del">Delete</button></div>
+ ${pr73Retryable(j.status)?`<div class="mut">${qEsc(pr73RetryHint(j))}</div>`:j.recovery?`<div class="mut">${qEsc(j.recovery.hint)}</div>`:''}${j.persistence_pending?'<div class="err">History not saved to disk. Resolve storage issue and Resume before closing.</div>':''}
+ <div class="row" style="margin-top:8px"><button class="sec" data-a="use">Use these settings</button><button class="sec" data-a="show">Show in ${H_TABNAME[hTab(j)]}</button><button class="${pr73Retryable(j.status)?'':'sec'}" data-a="rerun" ${j.persistence_pending?'disabled':''}>${pr73Retryable(j.status)?'Retry saved settings':'Re-run (same seed)'}</button><button class="sec" data-a="fork" ${j.persistence_pending?'disabled':''}>Try new seed</button><button class="sec" data-a="fav">${j.fav?'★ Unfavourite':'☆ Favourite'}</button><button class="sec" data-a="del">Delete</button></div>
  <input id="hnote" placeholder="note (searchable)" value="${qEsc(j.note)}" style="margin-top:8px">
  <details><summary class="mut">Settings used</summary><table>${hParamRows(j.params)}</table></details>
  ${Object.keys(j.images||{}).length?`<div class="mut">Inputs:</div><div class="row" style="justify-content:flex-start;gap:12px">${Object.entries(j.images).map(([k,u])=>`<div style="flex:none"><div class="mut">${k=='ref'?'reference':'skeleton'}</div><img class="px dimg" style="max-height:120px;${k=='pose'?'image-rendering:auto':''}" src="${u}"></div>`).join('')}</div>`:''}
@@ -4024,7 +4033,7 @@ async function hOpen(id){const ticket=QS.detailTicket=(QS.detailTicket||0)+1;try
   if(a=='x'){QS.detailTicket++;d.innerHTML=''}
   else if(a=='use')hUse(j);
   else if(a=='show'){render(j.results);tab(hTab(j));$('status').className='';$('status').textContent='Shown from history'}
-  else if(a=='rerun'||a=='fork'){await api(`/api/jobs/${id}/rerun`,{...J,body:JSON.stringify({new_seed:a=='fork'})});$('status').textContent=a=='fork'?'Forked: queued with a new seed':'Queued again with the same seed';qPoll();await qRefresh()}
+  else if(a=='rerun'||a=='fork'){const buttons=[...d.querySelectorAll('[data-a=rerun],[data-a=fork]')];buttons.forEach(x=>x.disabled=true);try{await pr73RetryJob(j,a==='fork')}finally{buttons.forEach(x=>x.disabled=!!j.persistence_pending)}}
   else if(a=='fav'){await api(`/api/jobs/${id}/meta`,{...J,body:JSON.stringify({fav:!j.fav})});hLoad(true);hOpen(id)}
   else if(a=='del')armed(b,'delete',async()=>{try{await api('/api/jobs/'+id,{method:'DELETE'});QS.sel.delete(id);if(ticket===QS.detailTicket){QS.detailTicket++;d.innerHTML=''}await hLoad(true)}catch(e){$('status').className='err';$('status').textContent='Delete failed: '+e.message}})
  }catch(e){$('status').className='err';$('status').textContent='Error: '+e.message}}});
