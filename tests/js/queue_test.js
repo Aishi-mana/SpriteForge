@@ -1,7 +1,7 @@
 // Queue + history UI logic: runs the real /*QUEUE*/ block from ui/index.html against a fake DOM and a fake API.
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '../../ui/index.html'), 'utf8');
-const block = html.slice(html.indexOf('/*QUEUE*/'), html.indexOf('/*END QUEUE*/')) + html.slice(html.indexOf('/*TILES*/'), html.indexOf('/*END TILES*/')) + html.slice(html.indexOf('/*TERRAIN*/'), html.indexOf('/*END TERRAIN*/')) + html.slice(html.indexOf('/*TILEFX*/'), html.indexOf('/*END TILEFX*/'));
+const block = html.split('/* PR73C-START */')[1].split('/* PR73C-END */')[0] + html.slice(html.indexOf('/*QUEUE*/'), html.indexOf('/*END QUEUE*/')) + html.slice(html.indexOf('/*TILES*/'), html.indexOf('/*END TILES*/')) + html.slice(html.indexOf('/*TERRAIN*/'), html.indexOf('/*END TERRAIN*/')) + html.slice(html.indexOf('/*TILEFX*/'), html.indexOf('/*END TILEFX*/'));
 let fail = 0; const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m) } else console.log('ok  ', m) };
 ok(block.length > 3000, 'the queue block is present in the page');
 
