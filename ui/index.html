@@ -3068,16 +3068,16 @@ async function pf8Restore(input){
  const file=input.files?.[0];input.value='';if(!file||mg72ProductionBusy()||PF8.saving||MR.busy)return;
  if(file.size>100000000){$('pf8Status').textContent='Checkpoint exceeds 100 MB.';return}
  if(!confirm('Replace current modular recipe with saved checkpoint?'))return;
- PF8.busy=true;const stamp=maStamp(),epoch=MD.epoch;
+ clearTimeout(PF8.saveTimer);PF8.saveTimer=null;PF8.busy=true;PF8.restoring=true;const stamp=maStamp(),epoch=MD.epoch;
  try{
  const raw=JSON.parse(await file.text()),d=await api('/api/modular/production/restore',{...J,body:JSON.stringify(raw)});
  if(stamp!==maStamp()||epoch!==MD.epoch)throw Error('Recipe changed during restore.');
  mdLoad(d.recipe);$('pf69Prompt').value=d.description;
  for(const el of $('pf69Groups').querySelectorAll('input'))el.checked=d.groups.includes(el.value);
  pf69SelectIdentity(d.identity.image,d.identity.pixel);
- PF8.baseStamp=d.body_key?mrBodyStamp():null;PF8.description=d.description;PF8.identity=PB69.identity;PF8.task=null;PF8.review=null;PF8.queue=false;PF8.paused=true;MG72C.paused=true;MG72C.stage=null;MG72B.active=false;markDirty();
+ PF8.baseStamp=d.body_key?mrBodyStamp():null;PF8.description=d.description;PF8.identity=PB69.identity;PF8.task=null;PF8.review=null;PF8.queue=false;PF8.paused=true;mg72ResetRecoveredReview();markDirty();
  await pf8State();$('mg72SaveStatus').textContent='Checkpoint restored. Continue when ready.';
- }catch(e){$('pf8Status').textContent='Restore failed: '+e.message}finally{PF8.busy=false}
+ }catch(e){$('pf8Status').textContent='Restore failed: '+e.message;$('mg72SaveStatus').textContent='Restore failed: '+e.message}finally{PF8.busy=false;PF8.restoring=false;mg72SaveButtons()}
 }
 function pf8Pause(){PF8.queue=false;PF8.paused=true;$('pf8Status').textContent='Paused; current request may finish. Review candidate or retry.'}
 async function pf8Batch(){
@@ -3123,11 +3123,13 @@ async function pf8AcceptNext(){
  await pf8AutoSave();if(PF8.queue&&!PF8.paused){await pf8Batch()}else await pf8Refresh();mg72ReviewRefresh()
 }
 function pf8ScheduleSave(){
+ if(PF8.restoring)return;
  if(!$('pf8AutoSave')?.checked||!PB69.identity||PB69.identity.description!==$('pf69Prompt').value.trim())return;
  clearTimeout(PF8.saveTimer);$('mg72SaveStatus').textContent='Accepted changes awaiting checkpoint…';PF8.saveTimer=setTimeout(()=>{PF8.saveTimer=null;pf8AutoSave()},650);
 }
 async function pf8AutoSave(manual=false){
  if(PF8.saving){PF8.saveAgain=true;return}
+ if(PF8.restoring)return;
  if((!manual&&!$('pf8AutoSave').checked)||!PB69.identity||PB69.identity.description!==$('pf69Prompt').value.trim())return;
  PF8.saving=true; $('mg72SaveStatus').textContent='Saving accepted progress…';
  try{
@@ -3139,27 +3141,28 @@ async function pf8AutoSave(manual=false){
  }catch(e){$('pf8RecoveryStatus').textContent='Auto-save failed: '+e.message;$('mg72SaveStatus').textContent='Checkpoint save failed: '+e.message}finally{PF8.saving=false;mg72SaveButtons();if(PF8.saveAgain){PF8.saveAgain=false;pf8ScheduleSave()}}
 }
 async function pf8Recover(){
- if(PF8.busy||PF8.saving||PB69.busy||AI68.busy||slot67Busy()||FACE69AI.busy||AN69.busy)return;
+ if(mg72ProductionBusy()||PF8.saving||MR.busy)return;
  if(!confirm('Replace active character with latest local production checkpoint?'))return;
- clearTimeout(PF8.saveTimer);PF8.saveTimer=null;PF8.busy=true;const stamp=maStamp(),epoch=MD.epoch;
+ clearTimeout(PF8.saveTimer);PF8.saveTimer=null;PF8.busy=true;PF8.restoring=true;const stamp=maStamp(),epoch=MD.epoch;
  try{
  const r=await api('/api/modular/production/autosave'),d=r.checkpoint;
  if(!d)throw Error('No saved checkpoint');
  if(stamp!==maStamp()||epoch!==MD.epoch)throw Error('Character changed during recovery');
  mdLoad(d.recipe);$('pf69Prompt').value=d.description;
  for(const el of $('pf69Groups').querySelectorAll('input'))el.checked=d.groups.includes(el.value);
- pf69SelectIdentity(d.identity.image,d.identity.pixel);PF8.baseStamp=d.body_key?mrBodyStamp():null;PF8.description=d.description;PF8.identity=PB69.identity;PF8.review=null;PF8.queue=false;PF8.paused=true;MG72C.paused=true;MG72C.stage=null;MG72B.active=false;markDirty();await pf8State();$('mg72SaveStatus').textContent='Saved progress recovered. Continue when ready.';
- }catch(e){$('pf8RecoveryStatus').textContent=e.message;$('mg72SaveStatus').textContent='Recovery failed: '+e.message}finally{PF8.busy=false}
+ pf69SelectIdentity(d.identity.image,d.identity.pixel);PF8.baseStamp=d.body_key?mrBodyStamp():null;PF8.description=d.description;PF8.identity=PB69.identity;PF8.review=null;PF8.queue=false;PF8.paused=true;mg72ResetRecoveredReview();markDirty();await pf8State();$('mg72SaveStatus').textContent='Saved progress recovered. Continue when ready.';
+ }catch(e){$('pf8RecoveryStatus').textContent=e.message;$('mg72SaveStatus').textContent='Recovery failed: '+e.message}finally{PF8.busy=false;PF8.restoring=false;mg72SaveButtons()}
 }
 /* MG72F-START */
 const MG72F={available:false,checked:false,checking:false};
+function mg72ResetRecoveredReview(){Object.assign(MG72C,{paused:true,stage:null,selection:0,steps:[],signature:null,description:null,epoch:null,rev:null});MG72B.active=false;MG72B.next=null;PF8.task=null;PF8.review=null;}
 function mg72PersistentProgress(steps,next){
  const [done,total]=mg72ProgressCount(steps),p=$('mg72PersistentProgress');p.max=Math.max(1,total);p.value=done;
  $('mg72PersistentStatus').textContent=total?done+' / '+total+' stages complete · Next: '+String(next).replaceAll('_',' '):'No production plan loaded.';
 }
 function mg72SaveButtons(){
  if(!$('mg72SaveHub'))return;
- const identity=!!PB69.identity&&PB69.identity.description===$('pf69Prompt').value.trim(),busy=mg72ProductionBusy()||PF8.saving;
+ const identity=!!PB69.identity&&PB69.identity.description===$('pf69Prompt').value.trim(),busy=mg72ProductionBusy()||PF8.saving||MR.busy;
  $('mg72SaveNow').disabled=busy||!identity;
  $('mg72ExportPng').disabled=busy||!MD.preview||MD.previewRevision!==MD.revision;
  $('mg72ResumeSaved').disabled=busy||!MG72F.available;
@@ -3174,8 +3177,8 @@ async function mg72CheckRecovery(){
  finally{MG72F.checking=false;mg72SaveButtons()}
 }
 async function mg72SaveNow(){if($('mg72SaveNow').disabled)return;clearTimeout(PF8.saveTimer);PF8.saveTimer=null;await pf8AutoSave(true)}
-async function mg72ResumeSaved(){if($('mg72ResumeSaved').disabled)return;await pf8Recover();MG72B.next=null;mg72ProductionLabel();mg72ReviewRefresh();mg72SaveButtons()}
-async function mg72RestoreFile(input){await pf8Restore(input);MG72B.next=null;mg72ProductionLabel();mg72ReviewRefresh();mg72SaveButtons()}
+async function mg72ResumeSaved(){if($('mg72ResumeSaved').disabled)return;await pf8Recover();mg72ProductionLabel();mg72ReviewRefresh();mg72SaveButtons()}
+async function mg72RestoreFile(input){await pf8Restore(input);mg72ProductionLabel();mg72ReviewRefresh();mg72SaveButtons()}
  /* MG72F-END */
 async function pf8Refresh(){if(PF8.busy)return;try{await pf8State()}catch(e){$('pf8Status').textContent=e.message}}
 async function pf8Advance(){
