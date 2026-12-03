@@ -1,0 +1,3 @@
+# Phase 73B — Generation retry and recovery
+
+2026-12-03 — Added guarded retry actions in queue history using existing saved-job rerun endpoint, optional new seed, error-specific guidance, reconnect-to-known-job tracking after polling failure, and explicit pause/resume feedback for failed Modular appearance stages. No automatic resubmission of potentially active jobs. Approved assets remain intact. Retry uses the backend's stored job parameters and inputs; a seed that was never resolved cannot guarantee identical output. Reconnection tracking is session-local; after restart use durable Queue history. Modular resume recomputes pending tasks and uses current settings, not an immutable snapshot of all studio settings. CPU and actual desktop/GPU acceptance pending.
