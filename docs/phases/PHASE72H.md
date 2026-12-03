@@ -1,0 +1,3 @@
+# Phase 72H — Guided studios
+
+2026-12-03 — Added contextual start-here guides for Character, full-frame animation, World, isometric environment, VFX and System Asset workflows. Primary actions delegate to original buttons, setup links reveal existing controls, and advanced details can be collapsed or expanded without removing tools. Character dashboard routes to the existing artwork workspace. Isometric generation still requires a plan and explicit candidate approval. No automatic generation or destructive actions on studio entry. Added configuration and target wiring checks. Runtime desktop/GPU and CPU validation pending. Stacked on 72G; 72F corrections must be incorporated before final merge.
