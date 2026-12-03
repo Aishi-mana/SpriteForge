@@ -22,6 +22,8 @@ const nodes={};const get=id=>nodes[id]||(nodes[id]={disabled:false,value:'',tagN
 globalThis.$=get;globalThis.WS58={focus:false};globalThis.MD={recipe:mk([body]),selected:0,revision:1,previewRevision:0,preview:null};
 globalThis.H67={busy:false};globalThis.G67={busy:false};globalThis.MA={busy:false,candidate:null};globalThis.MR={busy:false,stamp:null};globalThis.BB61={busy:false,image:null};
 globalThis.document={querySelectorAll(){return []}};
+// The guided reveal hook uses DOM closest when available; this isolated harness has no DOM.
+
 globalThis.mi67ModularControls=()=>{};globalThis.maProfiles=()=>{};globalThis.libPickFor=t=>{globalThis.picked=t};
 mp67Refresh();assert(!get('mp67RigAction').disabled&&get('mp67UseDraft').disabled);H67.busy=true;mp67Refresh();assert(get('maGo').disabled);H67.busy=false;
 mp67Asset('hair_front');assert(get('maCategory').value==='hair_front'&&get('maDescription').focused);
@@ -33,7 +35,7 @@ with tempfile.TemporaryDirectory() as tmp:
     script=Path(tmp)/"workspace.cjs"
     script.write_text(js,encoding="utf-8")
     result=subprocess.run(["node",str(script)],capture_output=True,text=True,encoding="utf-8")
-ok(result.returncode==0,"derived readiness and guided actions: "+result.stderr[-500:])
+ok(result.returncode==0,"derived readiness and guided actions: "+result.stderr)
 for id in ("mp67Steps","mp67BasePanel","mp67ImportPanel","mp67AssetPanel","mp67AssetAdvanced","mp67Layers","mp67LayerExportPanel"):
     ok(ui.count('id="'+id+'"')==1,"unique workflow target "+id)
 ok(ui.index('id="mp67Steps"')<ui.index('id="mdlayers"'),"guide precedes layer editor")
