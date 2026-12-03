@@ -1,0 +1,3 @@
+# Phase 72I — UI consistency
+
+2026-12-03 — Added direct workspace navigation across all 20 tabs, standardized primary action styling and keyboard focus, a shared activity panel mirroring existing studio status messages, an indeterminate indicator for supported busy operations, and direct queue access. Moved duplicate Modular recovery/production controls into manual tools; retained legacy IDs and handlers for compatibility. No invented completion percentages. Specialized tools and generation settings remain unchanged. CPU and desktop validation pending; verify responsive layout, activity updates, navigation, and original action availability.
