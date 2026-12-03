@@ -2837,7 +2837,7 @@ function mp67Refresh(){
  $('mp67LayerAction').disabled=!s.hasLayers;
  $('mp67ReviewAction').disabled=!s.candidate;
  $('mp67SaveCharacter').disabled=busy||!s.hasLayers;
- $('mp67ExportLayers').disabled=busy||!s.bodyReady;mg72SaveButtons();
+ $('mp67ExportLayers').disabled=busy||!s.bodyReady;if(typeof mg72SaveButtons==='function')mg72SaveButtons();
 }
 /*MG72-GUIDED-START*/
 const MG72_STAGES={create:'Describe or import your character. Generate a base here, then choose the result you want to use.',auto:'Describe the whole character, build the production plan, then use Run next production stage. Review each result before continuing.',prepare:'Fit joints so body parts move together. Review anatomical cutouts only when needed.',dress:'Generate hair, clothing and equipment. Review the candidate before adding it to your character.',animate:'Choose a motion and preview it. Use Custom Rig for detailed animation editing.',export:'Save the editable character, recover production progress or export a game package.'};
