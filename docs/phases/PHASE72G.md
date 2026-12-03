@@ -1,0 +1,3 @@
+# Phase 72G — Shared generation settings
+
+2026-12-03 — Added a collapsible shared AI settings panel in the workspace header, mirroring the canonical Create controls without changing inference APIs. Model selection uses existing backend defaults and LoRA compatibility; advanced settings remain optional. Named presets store model, LoRA, steps, CFG, weight, seed and sampler in local browser storage (up to 30). Applying a preset validates availability and compatibility before changes. Dedicated video, cleanup and motion settings, existing queue snapshots and studio-specific settings are not overridden. CPU and desktop acceptance pending.
