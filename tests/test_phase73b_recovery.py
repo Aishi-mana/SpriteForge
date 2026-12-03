@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 ui=(ROOT/"ui/index.html").read_text(encoding="utf-8")
 block=ui.split("/* PR73B-START */")[1].split("/* PR73B-END */")[0]
-js=block+"""
+js=ui.split("/* PR73C-START */")[1].split("/* PR73C-END */")[0]+block+"""
 const assert=require('assert');
 const nodes={},calls=[];let mode=9,fail=true,terminal=false;
 function $(id){return nodes[id]||(nodes[id]={})}
