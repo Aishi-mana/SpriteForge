@@ -348,8 +348,26 @@ def _custom_pose(keys, t, rest, pad, ss):
     return np.eye(3), mats
 
 
+FINE_BONE_PART={"torso":"torso","head":"head"}
+for _side in ("l","r"):
+    FINE_BONE_PART.update({_side+"_arm_u":_side+"_upper_arm",_side+"_arm_l":_side+"_forearm",_side+"_leg_u":_side+"_thigh",_side+"_leg_l":_side+"_shin"})
+
+def fine_hierarchy(Wm,pivots,angles,pad,ss):
+    """Compose ancestor corrections in posed space while preserving standard clip transforms."""
+    out={}
+    for bone,_,_,parent,_,_ in BONES:
+        base=Wm[bone]
+        if parent is not None:
+            base=out[parent]@np.linalg.inv(Wm[parent])@base
+        part=FINE_BONE_PART[bone]
+        if part in pivots:
+            x,y=(np.asarray(pivots[part])+pad)*ss
+            base=base@_rot(x,y,angles.get(part,0))
+        out[bone]=base
+    return out
+
 def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", near="r", weapon="r", amp=1.0,
-           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None,reconstructed=None,fine_surfaces=None,fine_tracks=None,fine_seam=0,fine_flex=0,fine_equipment=None,part_sink=None):
+           pad=0, overlap=1, ss=4, secondary=None, view="side", keyframes=None, softness=0, attachments=None, force_hd=None, layer_sink=None, body_labels=None,reconstructed=None,fine_surfaces=None,fine_tracks=None,fine_seam=0,fine_flex=0,fine_equipment=None,part_sink=None,fine_hierarchical=False):
     sprite = sprite.convert("RGBA")
     W0, H0 = sprite.size
     if max(W0,H0)>1024 or not 1<=frames<=64 or not 0<=pad<=200 or not 1<=ss<=4 or not 0<=overlap<=12:
@@ -527,9 +545,16 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
     def fine_matrix(name,T,Wm,fi):
         bone,pivot,angle=fine_pivots[name]
         phase=fi/max(1,n-1) if anim in ONE_SHOT else fi/n
-        local=fine_angle(fine_tracks.get(name,[]),phase,anim not in ONE_SHOT,angle)
+        local=0 if fine_hierarchical and FINE_BONE_PART.get(bone)==name else fine_angle(fine_tracks.get(name,[]),phase,anim not in ONE_SHOT,angle)
         px_,py_=(np.asarray(pivot)+pad)*ss
         return T@Wm[bone]@_rot(px_,py_,local)
+    if fine_hierarchical and fine_pivots:
+        adjusted=[]
+        for fi,(T,Wm) in enumerate(poses):
+            phase=fi/max(1,n-1) if anim in ONE_SHOT else fi/n
+            angles={name:fine_angle(fine_tracks.get(name,[]),phase,anim not in ONE_SHOT,angle) for name,(bone,pivot,angle) in fine_pivots.items()}
+            adjusted.append((T,fine_hierarchy(Wm,{name:pivot for name,(_,pivot,_) in fine_pivots.items()},angles,pad,ss)))
+        poses=adjusted
     for attachment_index,entry in enumerate(attachments or []):
         asset,bone,behind=entry[:3]
         if len(entry)>5 and entry[5] is not None:attachment_tracks[attachment_index]=entry[5]
@@ -654,7 +679,7 @@ def render(sprite, joints, overrides, anim="walk", frames=8, facing="right", nea
             for name,bone,pivot,angle,surface,under,mesh in fine_layers:
                 px_,py_=(np.asarray(pivot)+pad)*ss
                 phase=fi/max(1,n-1) if anim in ONE_SHOT else fi/n
-                local=fine_angle(fine_tracks.get(name,[]),phase,anim not in ONE_SHOT,angle)
+                local=0 if fine_hierarchical and FINE_BONE_PART.get(bone)==name else fine_angle(fine_tracks.get(name,[]),phase,anim not in ONE_SHOT,angle)
                 M=T@Wm[bone]@_rot(px_,py_,local)
                 inv=np.linalg.inv(M)
                 tl=surface.transform(surface.size,Image.AFFINE,tuple(inv[:2].flatten()),resample=Image.Resampling.BICUBIC if hd else Image.Resampling.NEAREST)

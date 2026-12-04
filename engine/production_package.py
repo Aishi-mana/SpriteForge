@@ -53,7 +53,7 @@ def _write(z,prefix,prepared):
     _json(z,path("checkpoint.json"),c)
     _json(z,path("rig.json"),clean["rig"])
     _png(z,path("identity.png"),modular.decode(c["identity"]["image"]))
-    _png(z,path("character.png"),modular.composite(clean,images))
+    _png(z,path("character.png"),modular.replacement_composite(clean,images))
     body,visible,anatomy=A.extract(clean,binding["strokes"])
     rebuilt,masks=A.reconstruct(body,visible,anatomy,binding["radius"])
     A.apply_patches(visible,rebuilt,masks,anatomy,binding["patches"])
