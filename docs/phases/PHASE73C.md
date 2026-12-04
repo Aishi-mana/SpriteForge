@@ -1,0 +1,5 @@
+# Phase 73C — Asset persistence and repeat generation
+
+2026-12-03. Direct queued generation now captures a display revision at submission, preserves it through reconnect, and suppresses stale or empty results when the workspace has changed. Queue history remains the retrieval path. Submission is guarded before the first await and released in finally. Reference generation captures parameters before asynchronous pose encoding. Modular checkpoint completion rechecks character state after persistence; pending manual saves retain manual intent even when autosave is disabled. Existing approved layers are not cleared by these changes.
+
+Regression coverage: stale/empty completions, duplicate submissions, repeated submission after success and error, recovery compatibility, and checkpoint feedback assertions. The checkpoint API still stores a single latest local snapshot; this is not a versioned backup or a guarantee against power loss. Direct studio-specific generation paths outside the shared queue are not covered by the new display revision guard. Desktop/GPU acceptance and CPU CI remain pending.
