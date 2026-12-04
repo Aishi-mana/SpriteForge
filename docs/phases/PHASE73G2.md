@@ -1,0 +1,3 @@
+# Phase 73G continuation — Independent parts
+
+All 15 fine surfaces now accept local angle tracks. These are independent surface rotations at existing pivots, not hierarchical joint overrides; downstream joints do not follow a local surface angle. The Animate inspector exposes clickable saved keys and registered full-canvas PNG replacement/restoration. Replacements are stored separately from inferred overlap patches and used for bound animation and production package anatomy; original body remains unchanged. Static composite and legacy anatomy export are not replacement-aware. Manual alignment and visual seam review remain necessary. CPU validation and live desktop/GPU acceptance pending.

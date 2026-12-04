@@ -57,6 +57,7 @@ def _write(z,prefix,prepared):
     body,visible,anatomy=A.extract(clean,binding["strokes"])
     rebuilt,masks=A.reconstruct(body,visible,anatomy,binding["radius"])
     A.apply_patches(visible,rebuilt,masks,anatomy,binding["patches"])
+    A.apply_replacements(rebuilt,anatomy,binding.get("replacements",{}))
     if anatomy["missing"]:raise ValueError("Missing reviewed anatomy: "+", ".join(anatomy["missing"]))
     _png(z,path("anatomy/original.png"),body)
     for group,items in (("parts",rebuilt),("visible",visible),("inferred",masks)):
