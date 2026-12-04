@@ -2397,6 +2397,18 @@ def modular_game_export(body: dict = Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/asset-quality/inspect")
+def asset_quality_inspect(body: dict=Body(...)):
+    from . import asset_quality
+    try:return asset_quality.inspect(body.get("image"),body.get("kind","sprite"),body.get("reference"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+@app.post("/api/asset-quality/anatomy")
+def asset_quality_anatomy(body: dict=Body(...)):
+    from . import asset_quality
+    try:return asset_quality.anatomy(body.get("recipe"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/modular/render")
 def modular_render(body: dict = Body(...)):
     try:return {"sprite":modular.png_uri(modular.render(body))}
