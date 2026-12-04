@@ -171,16 +171,34 @@ def composite(recipe, images):
             canvas.alpha_composite(im.crop((l,t,r,b)),(x+l,y+t))
     return canvas
 
+def replacement_composite(clean,images):
+    binding=(clean.get("rig") or {}).get("fine_binding")
+    if not binding or not binding.get("replacements"):return composite(clean,images)
+    from . import modular_rig, anatomical_cutouts as A, rig
+    _,body,_,_,valid,_=modular_rig.prepare(clean)
+    if not valid or binding["signature"]!=A.binding_signature(clean["rig"]):
+        raise ValueError("Reviewed binding changed; rebind anatomy")
+    surfaces,_=A.bound_surfaces(clean,binding)
+    rank={name:i for i,name in enumerate(rig.z_order("r"))}
+    assembled=Image.new("RGBA",body.size)
+    for name,bone,pivot,im,angle in sorted(surfaces,key=lambda v:(rank[v[1]],0 if v[0]=="waist" else 2 if v[0].endswith(("_hand","_foot")) else 1)):
+        assembled.alpha_composite(im)
+    layers=[dict(l) for l in clean["layers"]];sources=list(images)
+    idx=next(i for i,l in enumerate(layers) if l["category"]=="body" and l["visible"] and l["opacity"])
+    layers[idx].update(x=0,y=0,scale=100,opacity=100,flip=False)
+    sources[idx]=assembled
+    return composite({**clean,"layers":layers},sources)
+
 def render(recipe):
     clean,images=validate(recipe)
-    return composite(clean,images)
+    return replacement_composite(clean,images)
 
 def bundle(recipe):
     clean,images=validate(recipe)
     buf=io.BytesIO()
     with zipfile.ZipFile(buf,"w",zipfile.ZIP_DEFLATED) as z:
         z.writestr("recipe.json",json.dumps(clean,ensure_ascii=False,indent=2))
-        im=composite(clean,images);b=io.BytesIO();im.save(b,"PNG")
+        im=replacement_composite(clean,images);b=io.BytesIO();im.save(b,"PNG")
         z.writestr("character.png",b.getvalue())
         manifest={**clean,"layers":[]}
         for i,(layer,source) in enumerate(zip(clean["layers"],images)):
