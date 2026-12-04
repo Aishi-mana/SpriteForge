@@ -59,6 +59,11 @@ def bundle(recipe,strokes=None,radius=0,patches=None):
     body,images,m=extract(recipe,strokes)
     rebuilt,masks=reconstruct(body,images,m,radius)
     apply_patches(images,rebuilt,masks,m,patches)
+    binding=(recipe.get("rig") or {}).get("fine_binding")
+    if binding and binding.get("replacements"):
+        if binding["signature"]!=binding_signature(recipe["rig"]) or (strokes or [])!=binding["strokes"] or radius!=binding["radius"]:
+            raise ValueError("Export saved binding to include replacements")
+        apply_replacements(rebuilt,m,binding["replacements"])
     out=io.BytesIO()
     with zipfile.ZipFile(out,"w",zipfile.ZIP_DEFLATED) as z:
         for path,im in [("original.png",body)]+[("parts/"+k+".png",v) for k,v in rebuilt.items()]+([("visible/"+k+".png",v) for k,v in images.items()]+[("inferred/"+k+".png",v) for k,v in masks.items()] if masks else []):
