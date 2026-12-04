@@ -159,7 +159,7 @@ def apply_patches(images,rebuilt,masks,m,patches):
 
 # Fine surfaces share the existing skeleton; terminal and waist offsets are
 # local rotations about registered pivots, not extra editable joint positions.
-LOCAL_PARTS=("waist","l_hand","r_hand","l_foot","r_foot")
+LOCAL_PARTS=tuple(PARTS)
 
 def binding_signature(profile):
     import hashlib
@@ -181,20 +181,23 @@ def validate_binding(value):
     patches=value.get("patches",{})
     if not isinstance(patches,dict) or any(k not in PARTS or not isinstance(v,str) or not v.startswith("data:image/png;base64,") for k,v in patches.items()) or sum(map(len,patches.values()))>24_000_000:
         raise ValueError("Invalid or oversized fine patches")
+    replacements=value.get("replacements",{})
+    if not isinstance(replacements,dict) or any(k not in PARTS or not isinstance(v,str) or not v.startswith("data:image/png;base64,") for k,v in replacements.items()) or sum(map(len,replacements.values()))>24_000_000:
+        raise ValueError("Invalid or oversized limb replacements")
     angles=value.get("angles",{})
     if not isinstance(angles,dict) or any(k not in LOCAL_PARTS for k in angles):raise ValueError("Invalid local part angles")
     import math
     if any(isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or abs(v)>90 for v in angles.values()):raise ValueError("Local angles must be between -90 and 90 degrees")
     tracks=validate_tracks(value.get("tracks",{}))
     seam=modular.integer(value.get("seam",0),0,12,"fine seam radius")
-    return {"signature":signature,"radius":radius,"strokes":clean,"patches":patches,"angles":angles,"tracks":tracks,"seam":seam,"flex":modular.integer(value.get("flex",0),0,32,"fine flex radius"),"sync_equipment":value.get("sync_equipment",False) is True}
+    return {"signature":signature,"radius":radius,"strokes":clean,"patches":patches,"replacements":replacements,"angles":angles,"tracks":tracks,"seam":seam,"flex":modular.integer(value.get("flex",0),0,32,"fine flex radius"),"sync_equipment":value.get("sync_equipment",False) is True}
 
 def bind(recipe,strokes=None,radius=0,patches=None,angles=None):
     clean,_,_,_,valid,_=modular_rig.prepare(recipe)
     if not valid:raise ValueError("Fit and save joints first")
     profile=clean["rig"]
     prior=profile.get("fine_binding",{})
-    binding=validate_binding({"signature":binding_signature(profile),"strokes":strokes or [],"radius":radius,"patches":patches or {},"angles":angles or {},"tracks":prior.get("tracks",{}),"seam":prior.get("seam",0),"flex":prior.get("flex",0),"sync_equipment":prior.get("sync_equipment",False)})
+    binding=validate_binding({"signature":binding_signature(profile),"strokes":strokes or [],"radius":radius,"patches":patches or {},"angles":angles or {},"replacements":prior.get("replacements",{}),"tracks":prior.get("tracks",{}),"seam":prior.get("seam",0),"flex":prior.get("flex",0),"sync_equipment":prior.get("sync_equipment",False)})
     surfaces,manifest=bound_surfaces(recipe,binding)
     return {**profile,"fine_binding":binding},manifest
 
@@ -204,6 +207,7 @@ def bound_surfaces(recipe,binding):
     rebuilt,masks=reconstruct(body,images,m,binding["radius"])
     apply_patches(images,rebuilt,masks,m,binding["patches"])
     if m["missing"]:raise ValueError("Correct missing anatomical parts before binding: "+", ".join(m["missing"]))
+    apply_replacements(rebuilt,m,binding.get("replacements",{}))
     surfaces=[(row["id"],row["legacy_bone"],row["pivot"],rebuilt[row["id"]],binding["angles"].get(row["id"],0)) for row in m["parts"]]
     return surfaces,m
 
@@ -232,4 +236,33 @@ def update_motion(recipe,tracks,seam,flex=None,sync_equipment=None):
     profile=clean["rig"];binding=profile["fine_binding"]
     if binding["signature"]!=binding_signature(profile):raise ValueError("Reviewed binding changed; rebind anatomy")
     binding=validate_binding({**binding,"tracks":tracks,"seam":seam,"flex":binding["flex"] if flex is None else flex,"sync_equipment":binding["sync_equipment"] if sync_equipment is None else sync_equipment})
+    return {**profile,"fine_binding":binding}
+
+
+def apply_replacements(rebuilt,manifest,replacements):
+    """Explicit user replacements are registered full-canvas PNGs, not overlap patches."""
+    for name,data in replacements.items():
+        try:
+            raw=base64.b64decode(data.split(",",1)[1],validate=True)
+            with Image.open(io.BytesIO(raw)) as source:
+                if source.format!="PNG" or source.size!=rebuilt[name].size:
+                    raise ValueError("Replacement must be a registered full-canvas PNG")
+                im=source.convert("RGBA")
+        except (OSError,ValueError,KeyError,IndexError) as e:
+            raise ValueError("Invalid registered replacement PNG") from e
+        if not im.getbbox():raise ValueError("Replacement cannot be empty")
+        rebuilt[name]=im
+        next(row for row in manifest["parts"] if row["id"]==name)["replacement"]=True
+
+def replace_part(recipe,part,image):
+    clean,_,_,_,valid,_=modular_rig.prepare(recipe)
+    if not valid or not clean["rig"].get("fine_binding"):raise ValueError("Bind reviewed anatomy first")
+    if part not in PARTS:raise ValueError("Unknown anatomical part")
+    profile=clean["rig"];binding=profile["fine_binding"]
+    if binding["signature"]!=binding_signature(profile):raise ValueError("Reviewed binding changed; rebind anatomy")
+    replacements=dict(binding.get("replacements",{}))
+    if image is None:replacements.pop(part,None)
+    else:replacements[part]=image
+    binding=validate_binding({**binding,"replacements":replacements})
+    bound_surfaces(clean,binding)
     return {**profile,"fine_binding":binding}
