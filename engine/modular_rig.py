@@ -104,7 +104,7 @@ def render(recipe,anim,count=8,facing="right",near="r",weapon="r",amp=1.,pad=0,o
             equipment=fine_equipment_map(clean,clip=anim,include_hidden=include_hidden)
         labels=None;reconstructed=None
     return rig.render(body,joints,[],anim,count,facing,near,weapon,amp,pad,overlap,ss,
-                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels,reconstructed=reconstructed,fine_surfaces=fine,fine_tracks=tracks,fine_seam=seam,fine_flex=flex,fine_equipment=equipment,part_sink=part_sink)
+                      softness=softness,attachments=attachments,force_hd=not clean["pixel"],layer_sink=layer_sink,body_labels=labels,reconstructed=reconstructed,fine_surfaces=fine,fine_tracks=tracks,fine_seam=seam,fine_flex=flex,fine_equipment=equipment,part_sink=part_sink,fine_hierarchical=fine is not None)
 
 
 def fine_equipment_map(clean,clip=None,include_hidden=False):
