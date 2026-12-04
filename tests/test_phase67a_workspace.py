@@ -24,7 +24,7 @@ globalThis.H67={busy:false};globalThis.G67={busy:false};globalThis.MA={busy:fals
 globalThis.document={querySelectorAll(){return []}};
 // The guided reveal hook uses DOM closest when available; this isolated harness has no DOM.
 
-globalThis.mi67ModularControls=()=>{};globalThis.maProfiles=()=>{};globalThis.libPickFor=t=>{globalThis.picked=t};
+globalThis.pr73fRefresh=()=>{};globalThis.mi67ModularControls=()=>{};globalThis.maProfiles=()=>{};globalThis.libPickFor=t=>{globalThis.picked=t};
 mp67Refresh();assert(!get('mp67RigAction').disabled&&get('mp67UseDraft').disabled);H67.busy=true;mp67Refresh();assert(get('maGo').disabled);H67.busy=false;
 mp67Asset('hair_front');assert(get('maCategory').value==='hair_front'&&get('maDescription').focused);
 mp67Library('body');assert(picked==='modular'&&get('mdcategory').value==='body');
