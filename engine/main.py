@@ -2397,6 +2397,12 @@ def modular_game_export(body: dict = Body(...)):
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 
+@app.post("/api/asset-quality/repair")
+def asset_quality_repair(body: dict=Body(...)):
+    from . import asset_repair
+    try:return asset_repair.repair(body.get("image"),body.get("kind","sprite"),body.get("background",False),body.get("stray",True),body.get("edge",True))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/asset-quality/inspect")
 def asset_quality_inspect(body: dict=Body(...)):
     from . import asset_quality
