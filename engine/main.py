@@ -2403,6 +2403,13 @@ def asset_quality_inspect(body: dict=Body(...)):
     try:return asset_quality.inspect(body.get("image"),body.get("kind","sprite"),body.get("reference"))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
+@app.post("/api/asset-quality/semantic")
+def asset_quality_semantic(body: dict=Body(...)):
+    from . import semantic_parts
+    try:return semantic_parts.infer(body.get("recipe"),cfg()["models_dir"],body.get("model"),body.get("device","cpu"),quality=True)
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except (RuntimeError,OSError,ImportError) as e:raise HTTPException(503,str(e))
+
 @app.post("/api/asset-quality/anatomy")
 def asset_quality_anatomy(body: dict=Body(...)):
     from . import asset_quality
