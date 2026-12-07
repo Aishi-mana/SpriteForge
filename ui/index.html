@@ -1087,9 +1087,19 @@ async function pr74cOpen(src,kind,apply=null,fresh=()=>true){
  q('apply').onclick=()=>{if(!candidate||!apply||!fresh()){q('status').textContent='Source changed; reopen repair.';return}if(!confirm('Apply this reviewed repair?'))return;apply(candidate.sprite);dlg.close()};
  q('download').onclick=()=>{if(!candidate)return;const a=document.createElement('a');a.href=candidate.sprite;a.download='repaired.png';a.click()};q('close').onclick=()=>dlg.close();dlg.addEventListener('close',()=>{ticket++;dlg.remove()});dlg.showModal();q('preview').click()
 }
+let pr74eReference=null;
+function pr74eAttach(container,src,reference,fresh){
+ const box=document.createElement('details'),summary=document.createElement('summary'),status=document.createElement('div'),preview=document.createElement('img'),select=document.createElement('select'),save=document.createElement('button'),run=document.createElement('button');
+ summary.textContent='Appearance consistency (optional)';status.className='mut';preview.style.cssText='max-width:120px;max-height:160px';preview.hidden=true;preview.alt='Comparison reference';
+ for(const k of ['character','face','hair','outfit','part']){const o=document.createElement('option');o.value=k;o.textContent=k;select.append(o)}
+ save.type=run.type='button';save.className=run.className='sec';save.textContent='Use this image as appearance reference';run.textContent='Compare with reference';
+ save.onclick=()=>{if(!fresh())return;pr74eReference=src;status.textContent='Session reference selected. Compare a matching view or region.';preview.src=src;preview.hidden=false};
+ run.onclick=async()=>{const ref=pr74eReference||reference;if(!ref){status.textContent='Choose a reference from another result first.';return}if(!fresh())return;run.disabled=true;preview.src=ref;preview.hidden=false;status.textContent='Comparing appearance…';try{const d=await api('/api/asset-quality/appearance',{...J,body:JSON.stringify({image:src,reference:ref,kind:select.value})});if(!box.isConnected||!fresh())return;status.textContent='Palette '+d.palette_similarity+'% · Silhouette '+d.shape_similarity+'% · '+(d.warnings.join(' • ')||'No measured mismatch.')+' '+d.limitations}catch(e){status.textContent=e.message}finally{run.disabled=false}};
+ box.append(summary,select,save,run,preview,status);container.append(box);
+}
 function pr74aAttach(container,src,kind,reference=null,apply=null,fresh=()=>true){
  if(typeof src!=='string'||!src.startsWith('data:image/'))return;
- const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div');details.className='sf-fold';summary.textContent='Checking technical quality…';body.className='mut';details.append(summary,body);if(kind!=='artwork'){const repair=document.createElement('button');repair.type='button';repair.className='sec';repair.textContent='Preview automatic repair';repair.onclick=()=>pr74cOpen(src,kind,apply,fresh);details.append(repair)}container.append(details);
+ const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div');details.className='sf-fold';summary.textContent='Checking technical quality…';body.className='mut';details.append(summary,body);if(kind!=='artwork'){const repair=document.createElement('button');repair.type='button';repair.className='sec';repair.textContent='Preview automatic repair';repair.onclick=()=>pr74cOpen(src,kind,apply,fresh);details.append(repair)}container.append(details);pr74eAttach(container,src,reference,fresh);
  pr74aReport(src,kind,reference).then(d=>{if(!details.isConnected)return;summary.textContent=pr74aQualityText(d);body.textContent=d.issues.map(x=>x.message).join(' • ')+(d.issues.length?' • ':'')+'Advisory only. '+d.limitations}).catch(e=>{if(details.isConnected){summary.textContent='Quality check unavailable';body.textContent=e.message+' — artwork can still be used.'}})
 }
 function render(results,target){if(!target||target===$('out'))pr73Invalidate();const o=target||$('out');o.innerHTML='';results.forEach((d,i)=>{const c=document.createElement('div');c.className='card';
