@@ -2431,6 +2431,12 @@ def asset_quality_inspect(body: dict=Body(...)):
     try:return asset_quality.inspect(body.get("image"),body.get("kind","sprite"),body.get("reference"))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
+@app.post("/api/asset-quality/appearance")
+def asset_quality_appearance(body: dict=Body(...)):
+    from . import appearance_quality
+    try:return appearance_quality.compare(body.get("image"),body.get("reference"),body.get("kind","character"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/asset-quality/semantic")
 def asset_quality_semantic(body: dict=Body(...)):
     from . import semantic_parts
