@@ -31,10 +31,9 @@ def map_predictions(ids,scores,names):
         conf[sel]=np.rint(np.clip(scores[sel],0,1)*255).astype(np.uint8)
     return out,conf
 
-def infer(recipe,root,model,device="cpu",face=False,quality=False):
+def predict_images(images,root,model,device="cpu"):
     if not isinstance(model,str) or model not in readiness(root)["models"]:raise ValueError("Install a local semantic segmentation checkpoint and select it")
     if device not in ("cpu","cuda"):raise ValueError("Choose CPU or CUDA")
-    _,body,key,_,_,_=modular_rig.prepare(recipe)
     from . import generate as gen
     if not gen._lock.acquire(blocking=False):raise RuntimeError("Generation busy; retry after current job")
     try:
@@ -44,23 +43,32 @@ def infer(recipe,root,model,device="cpu",face=False,quality=False):
         path=str(Path(root)/FOLDER/model)
         processor=AutoImageProcessor.from_pretrained(path,local_files_only=True,trust_remote_code=False)
         net=AutoModelForSemanticSegmentation.from_pretrained(path,local_files_only=True,trust_remote_code=False,use_safetensors=True).to(device).eval()
-        rgb=Image.new("RGB",body.size,(127,127,127));rgb.paste(body.convert("RGB"),mask=body.getchannel("A"))
-        inputs=processor(images=rgb,return_tensors="pt")
-        with torch.inference_mode():
-            logits=net(**{k:v.to(device) for k,v in inputs.items()}).logits
-            logits=torch.nn.functional.interpolate(logits,size=(body.height,body.width),mode="bilinear",align_corners=False)
-            scores,ids=logits.softmax(dim=1).max(dim=1)
-        if quality:
-            from . import anatomy_quality
-            return anatomy_quality.inspect(body,ids[0].cpu().numpy(),scores[0].cpu().numpy(),net.config.id2label,model)
-        if face:
-            from . import face_generation
-            parts=face_generation.cutouts(body,ids[0].cpu().numpy(),scores[0].cpu().numpy(),net.config.id2label)
-            if not parts:raise ValueError("No facial features detected; install a face-parsing checkpoint")
-            return {"body_key":key,"parts":parts,"model":model}
-        labels,confidence=map_predictions(ids[0].cpu().numpy(),scores[0].cpu().numpy(),net.config.id2label)
-        confidence[np.asarray(body)[...,3]==0]=0
-        if not confidence.any():raise ValueError("Model returned no recognized character classes; choose a human-parsing model")
-        return {"body_key":key,"detected":{"model":model,"palette":list(P.PARTS),"mask":P.encode_semantic_mask(labels,confidence)}}
+        results=[]
+        for body in images:
+            rgb=Image.new("RGB",body.size,(127,127,127));rgb.paste(body.convert("RGB"),mask=body.getchannel("A"))
+            inputs=processor(images=rgb,return_tensors="pt")
+            with torch.inference_mode():
+                logits=net(**{k:v.to(device) for k,v in inputs.items()}).logits
+                logits=torch.nn.functional.interpolate(logits,size=(body.height,body.width),mode="bilinear",align_corners=False)
+                scores,ids=logits.softmax(dim=1).max(dim=1)
+            results.append((ids[0].cpu().numpy(),scores[0].cpu().numpy(),dict(net.config.id2label)))
+        return results
     finally:
         gen._lock.release()
+
+def infer(recipe,root,model,device="cpu",face=False,quality=False):
+    _,body,key,_,_,_=modular_rig.prepare(recipe)
+    ids,scores,names=predict_images([body],root,model,device)[0]
+    if quality:
+        from . import anatomy_quality
+        return anatomy_quality.inspect(body,ids,scores,names,model)
+    if face:
+        from . import face_generation
+        parts=face_generation.cutouts(body,ids,scores,names)
+        if not parts:raise ValueError("No facial features detected; install a face-parsing checkpoint")
+        return {"body_key":key,"parts":parts,"model":model}
+    labels,confidence=map_predictions(ids,scores,names)
+    confidence[np.asarray(body)[...,3]==0]=0
+    if not confidence.any():raise ValueError("Model returned no recognized character classes; choose a human-parsing model")
+    return {"body_key":key,"detected":{"model":model,"palette":list(P.PARTS),"mask":P.encode_semantic_mask(labels,confidence)}}
+
