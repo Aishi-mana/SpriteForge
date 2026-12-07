@@ -33,3 +33,34 @@ def compare(image,reference,kind="character"):
     return {"kind":kind,"palette_similarity":round(100*color),"shape_similarity":round(100*shape),
             "palette":ap,"reference_palette":bp,"warnings":warnings,
             "limitations":"Compare matching views and matching regions only. Pose, lighting, expression and intentional outfit changes can alter scores. These are visual heuristics, not AI face recognition or proof of identity."}
+
+def regions(image):
+    """Approximate upper-body bands for upright full-body sprites, not semantic masks."""
+    im=modular.decode(image).convert("RGBA")
+    box=im.getchannel("A").point(lambda x:255 if x>=128 else 0).getbbox()
+    if not box:raise ValueError("No visible artwork")
+    x,y,r,b=box
+    h=b-y; w=r-x
+    result={}
+    for name,(x0,y0,x1,y1) in {"hair":(.15,0,.85,.15),"face":(.25,.10,.75,.28),"outfit":(.05,.30,.95,.75)}.items():
+        crop=im.crop((x+int(w*x0),y+int(h*y0),x+max(1,int(w*x1)),y+max(1,int(h*y1))))
+        if crop.getchannel("A").point(lambda v:255 if v>=128 else 0).getbbox():
+            result[name]=modular.png_uri(crop)
+    return result
+
+def compare_regions(image,reference):
+    a,b=regions(image),regions(reference)
+    return {k:compare(a[k],b[k],k) for k in a.keys() & b.keys()}
+
+def correct_palette(image,reference,strength=.35):
+    if isinstance(strength,bool) or not isinstance(strength,(int,float)) or not 0<=strength<=1:
+        raise ValueError("Strength must be between zero and one")
+    a=np.array(modular.decode(image).convert("RGBA"))
+    b=np.asarray(modular.decode(reference).convert("RGBA"))
+    am=a[...,3]>=128; bm=b[...,3]>=128
+    if not am.any() or not bm.any():raise ValueError("No visible artwork")
+    # Bounded global RGB offset; preserves shading differences, alpha and hidden RGB.
+    delta=np.clip(np.median(b[bm,:3],axis=0)-np.median(a[am,:3],axis=0),-48,48)
+    out=a.copy()
+    out[am,:3]=np.rint(np.clip(a[am,:3].astype(float)+strength*delta,0,255)).astype(np.uint8)
+    return modular.png_uri(Image.fromarray(out,"RGBA"))
