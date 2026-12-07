@@ -2188,6 +2188,28 @@ def anatomy_ai_reconstruct(body: dict=Body(...)):
     except RuntimeError as e:raise HTTPException(500,"Reconstruction failed: "+str(e))
 
 
+@app.post("/api/modular/production/anatomy/repair")
+def anatomy_local_repair(body: dict=Body(...)):
+    from . import limb_repair as R
+    from .custom_skeleton import number
+    try:
+        source,mask,clean=R.prepare(body.get("recipe"),body.get("part"),body.get("mode","joint"),body.get("radius",8),body.get("region"))
+        if body.get("preview",False) is True:return R.report(source,mask)
+        ckpt,lora_dir=_paths(body.get("checkpoint"))
+        model=mf.describe(ckpt)
+        if model["family"]!="sdxl" or model.get("backend"):raise ValueError("Choose an SDXL inpainting-compatible checkpoint")
+        lora=body.get("lora","")
+        if not isinstance(lora,str):raise ValueError("Invalid LoRA")
+        mf.check_lora(ckpt,lora_dir,lora)
+        prompt=body.get("prompt","")
+        if not isinstance(prompt,str) or len(prompt)>1800:raise ValueError("Invalid repair instruction")
+        pixel=clean["pixel"]
+        gen.set_sampler(body.get("sampler","euler_a"))
+        candidate,info=custom_cleanup.cleanup(source,mask,{"alpha_lock":True,"palette_lock":pixel},gen.inpaint,ckpt,lora,number(body.get("lora_weight",1),0,2,"LoRA weight"),lora_dir,"repair selected anatomical detail or joint seam of same character; preserve identity, color, linework, pose and registration; "+prompt,"",number(body.get("strength",.35),.15,.65,"strength"),20,5,modular.integer(body.get("seed",0),0,2**31-1,"seed"),768,pixel,"pixel" if pixel else "custom")
+        return {**R.report(source,mask,R.preserve(source,candidate,mask)),"info":info}
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except RuntimeError as e:raise HTTPException(500,str(e))
+
 @app.post("/api/modular/production/anatomy/replace")
 def modular_production_anatomy_replace(body: dict=Body(...)):
     from . import anatomical_cutouts as A
