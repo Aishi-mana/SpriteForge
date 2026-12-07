@@ -64,3 +64,57 @@ def correct_palette(image,reference,strength=.35):
     out=a.copy()
     out[am,:3]=np.rint(np.clip(a[am,:3].astype(float)+strength*delta,0,255)).astype(np.uint8)
     return modular.png_uri(Image.fromarray(out,"RGBA"))
+
+SEMANTIC_GROUPS={
+    "face":("face","skin","facial skin","nose","mouth","lip","lips","upper lip","lower lip","u lip","l lip","eye","eyes","left eye","right eye","l eye","r eye","eyebrow","left eyebrow","right eyebrow","l brow","r brow"),
+    "hair":("hair","head hair"),
+    "outfit":("upper clothes","upper clothing","shirt","dress","pants","skirt","coat","clothing","jacket","trousers","lower clothes"),
+    "eyes":("eye","eyes","left eye","right eye","l eye","r eye"),
+    "mouth":("mouth","lip","lips","upper lip","lower lip","u lip","l lip"),
+}
+def semantic_masks(im,ids,scores,names):
+    ids=np.asarray(ids);scores=np.asarray(scores)
+    if ids.shape!=(im.height,im.width) or scores.shape!=ids.shape or not np.isfinite(scores).all():
+        raise ValueError("Invalid appearance predictions")
+    visible=np.asarray(im.convert("RGBA"))[...,3]>=128
+    names={int(k):str(v).lower().replace("_"," ").replace("-"," ").strip() for k,v in names.items()}
+    # Generic skin can cover limbs; only accept explicit facial labels.
+    result={}
+    for group,aliases in SEMANTIC_GROUPS.items():
+        classes=[k for k,v in names.items() if v in aliases and v!="skin"]
+        if classes:
+            mask=np.isin(ids,classes)&visible&(scores>=.65)
+            if mask.any():result[group]=mask
+    return result
+
+def masked_uri(im,mask):
+    a=np.array(im.convert("RGBA"))
+    a[~mask]=0
+    return modular.png_uri(Image.fromarray(a,"RGBA"))
+
+def masked_palette(im,ref,mask,refmask,strength=.35):
+    if isinstance(strength,bool) or not isinstance(strength,(int,float)) or not 0<=strength<=1:
+        raise ValueError("Strength must be between zero and one")
+    a=np.array(im.convert("RGBA"));b=np.asarray(ref.convert("RGBA"))
+    if mask.shape!=a.shape[:2] or refmask.shape!=b.shape[:2]:raise ValueError("Mask dimensions differ")
+    mask=mask&(a[...,3]>=128);refmask=refmask&(b[...,3]>=128)
+    if not mask.any() or not refmask.any():raise ValueError("No confident matching region")
+    delta=np.clip(np.median(b[refmask,:3],axis=0)-np.median(a[mask,:3],axis=0),-48,48)
+    a[mask,:3]=np.rint(np.clip(a[mask,:3].astype(float)+strength*delta,0,255)).astype(np.uint8)
+    return modular.png_uri(Image.fromarray(a,"RGBA"))
+
+def semantic_compare(image,reference,root,model,device="cpu",region=None,strength=.35):
+    from . import semantic_parts
+    a,b=[modular.decode(u).convert("RGBA") for u in (image,reference)]
+    pa,pb=semantic_parts.predict_images([a,b],root,model,device)
+    am,bm=semantic_masks(a,*pa),semantic_masks(b,*pb)
+    shared=am.keys() & bm.keys()
+    reports={}
+    for k in sorted(shared):
+        au,bu=masked_uri(a,am[k]),masked_uri(b,bm[k])
+        reports[k]={**compare(au,bu,k if k in ("face","hair","outfit") else "part"),"image":au,"reference":bu}
+    out={"regions":reports,"unavailable":sorted(SEMANTIC_GROUPS.keys()-shared),"model":model,"method":"local semantic parser; confidence >= 0.65","limitations":"Model labels and stylized artwork affect detection; scores are not identity recognition."}
+    if region is not None:
+        if region not in shared:raise ValueError("No confident matching region for correction")
+        out["corrected"]=masked_palette(a,b,am[region],bm[region],strength)
+    return out
