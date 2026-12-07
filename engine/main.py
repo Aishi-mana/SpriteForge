@@ -2442,6 +2442,14 @@ def asset_quality_appearance(body: dict=Body(...)):
         return result
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
+@app.post("/api/asset-quality/appearance/semantic")
+def asset_quality_appearance_semantic(body: dict=Body(...)):
+    from . import appearance_quality
+    try:
+        return appearance_quality.semantic_compare(body.get("image"),body.get("reference"),cfg()["models_dir"],body.get("model"),body.get("device","cpu"),body.get("region"),body.get("strength",.35))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except (RuntimeError,OSError,ImportError) as e:raise HTTPException(503,str(e))
+
 @app.post("/api/asset-quality/semantic")
 def asset_quality_semantic(body: dict=Body(...)):
     from . import semantic_parts
