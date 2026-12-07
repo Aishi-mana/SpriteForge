@@ -27,4 +27,23 @@ ok(np.array_equal(before[...,3],after[...,3]),"correction preserves alpha")
 ok(np.array_equal(before[before[...,3]==0],after[before[...,3]==0]),"transparent pixels preserved")
 ok(np.max(np.abs(before.astype(int)-after.astype(int)))<=48,"bounded correction")
 ok(np.array_equal(before,np.asarray(modular.decode(A.correct_palette(a,a,0)))),"zero strength unchanged")
+im=Image.new("RGBA",(8,8),(100,100,100,255))
+ref=Image.new("RGBA",(8,8),(140,120,80,255))
+ids=np.zeros((8,8),int);ids[:2]=1;ids[2:4]=2;ids[4:]=3
+confidence=np.ones((8,8));confidence[0,0]=.2
+masks=A.semantic_masks(im,ids,confidence,{0:"background",1:"hair",2:"face",3:"upper-clothes"})
+ok(set(masks)=={"hair","face","outfit"},"explicit semantic region aliases")
+ok(not masks["hair"][0,0] and not masks["hair"][2,0],"confidence and region isolation")
+out=np.asarray(modular.decode(A.masked_palette(im,ref,masks["hair"],masks["hair"],1)))
+original=np.asarray(im)
+ok(np.array_equal(out[~masks["hair"]],original[~masks["hair"]]),"outside semantic mask preserved exactly")
+ok(np.array_equal(out[...,3],original[...,3]),"semantic correction preserves alpha")
+ok(np.all(out[masks["hair"],:3]==[140,120,80]),"masked palette adjustment")
+ok(not A.semantic_masks(im,ids,confidence,{1:"skin"}),"generic skin is not mislabeled as face")
+from engine import semantic_parts
+from unittest.mock import patch
+with patch.object(semantic_parts,"predict_images",return_value=[(ids,confidence,{1:"hair",2:"face",3:"shirt"})]*2):
+    report=A.semantic_compare(modular.png_uri(im),modular.png_uri(ref),"unused","mock",region="outfit")
+    ok(set(report["regions"])=={"hair","face","outfit"} and "corrected" in report,"paired semantic report and correction")
+    ok("eyes" in report["unavailable"],"unsupported regions explicitly reported")
 done("test_phase74e_appearance")
