@@ -44,9 +44,10 @@ def inspect(images,loop=True,subtle=False):
     seam=distance(a[-1],a[0]) if loop else None
     if seam is not None and seam>max(.06,baseline*1.8):warnings.append("Loop boundary differs more than typical transitions")
     score=None if seam is None else round(100*(1-min(1.,max(0.,seam-baseline)*3)))
-    return {"frames":rows,"transition_distances":[round(x,4) for x in steps],"loop_score":score,"loop_distance":seam,"warnings":warnings,"limitations":"Advisory pixel and centroid metrics; intended motion, camera movement and effects can trigger warnings. No semantic motion recognition."}
+    regional=regional_report(a,loop,subtle)
+    return {"regions":regional,"suggestions":suggestions(rows,regional,seam,baseline,loop),"frames":rows,"transition_distances":[round(x,4) for x in steps],"loop_score":score,"loop_distance":seam,"warnings":warnings,"limitations":"Advisory pixel and centroid metrics; intended motion, camera movement and effects can trigger warnings. No semantic motion recognition."}
 
-def refine(images,index,region,strength=.5,loop=False):
+def refine(images,index,region,strength=.5,loop=False,motion_aware=False):
     a=frames(images);n=len(a)
     if type(index) is not int or not 0<=index<n:raise ValueError("Invalid frame index")
     if n<3 or (not loop and index in (0,n-1)):raise ValueError("Select a frame with two neighbors")
@@ -55,6 +56,9 @@ def refine(images,index,region,strength=.5,loop=False):
     if x<0 or y<0 or w<1 or h<1 or x+w>W or y+h>H:raise ValueError("Region outside canvas")
     if isinstance(strength,bool) or not isinstance(strength,(int,float)) or not 0<=strength<=1:raise ValueError("Strength must be 0–1")
     p,c,q=a[(index-1)%n],a[index],a[(index+1)%n]
+    if motion_aware:
+        p,ps=align_neighbor(p,c)
+        q,qs=align_neighbor(q,c)
     # Only stable opaque neighboring pixels; never blend silhouettes or dissimilar moving edges.
     mask=np.zeros((H,W),bool);mask[y:y+h,x:x+w]=True
     mask&=(p[...,3]==255)&(c[...,3]==255)&(q[...,3]==255)
@@ -63,4 +67,63 @@ def refine(images,index,region,strength=.5,loop=False):
     target=(p[mask,:3].astype(float)+q[mask,:3])/2
     delta=np.clip(target-c[mask,:3],-48,48)
     out[mask,:3]=np.rint(c[mask,:3]+strength*delta).clip(0,255).astype("uint8")
-    return {"image":modular.png_uri(Image.fromarray(out,"RGBA")),"changed_pixels":int(np.any(out!=c,axis=2).sum())}
+    return {"image":modular.png_uri(Image.fromarray(out,"RGBA")),"changed_pixels":int(np.any(out!=c,axis=2).sum()),"alignment": [ps,qs] if motion_aware else None}
+
+def shift(a,dx,dy):
+    h,w=a.shape[:2];out=np.zeros_like(a)
+    if abs(dx)>=w or abs(dy)>=h:return out
+    x0=max(0,dx);x1=min(w,w+dx);y0=max(0,dy);y1=min(h,h+dy)
+    out[y0:y1,x0:x1]=a[y0-dy:y1-dy,x0-dx:x1-dx]
+    return out
+
+def align_neighbor(a,target):
+    # Bounded whole-character translation estimated from opaque centroid.
+    ca,cb=center(a),center(target)
+    if ca is None or cb is None:return a,[0,0]
+    dx,dy=np.rint(cb-ca).astype(int)
+    if max(abs(dx),abs(dy))>8:return a,[0,0]
+    moved=shift(a,dx,dy)
+    # Require a better silhouette match before accepting alignment.
+    def mismatch(x):return np.count_nonzero((x[...,3]>=128)!=(target[...,3]>=128))
+    if mismatch(moved)>=mismatch(a):return a,[0,0]
+    return moved,[int(dx),int(dy)]
+
+def region_boxes(a):
+    y,x=np.where(a[...,3]>=128)
+    if not len(x):return {}
+    l,t,r,b=int(x.min()),int(y.min()),int(x.max()+1),int(y.max()+1)
+    w,h=r-l,b-t
+    bands={"head":(.15,0,.85,.30),"eyes":(.25,.10,.75,.19),"mouth":(.30,.19,.70,.28),"torso":(.15,.30,.85,.65),"lower body":(0,.65,1,1)}
+    result={}
+    for k,(x0,y0,x1,y1) in bands.items():
+        X,Y=l+int(w*x0),t+int(h*y0)
+        R,B=max(X+1,l+int(w*x1)),max(Y+1,t+int(h*y1))
+        result[k]=[X,Y,R-X,B-Y]
+    return result
+
+def regional_report(a,loop,subtle):
+    boxes=region_boxes(a[0]);result=[]
+    for i,c in enumerate(a):
+        aligned,offset=align_neighbor(c,a[0])
+        for name,(x,y,w,h) in boxes.items():
+            base=a[0][y:y+h,x:x+w];crop=aligned[y:y+h,x:x+w]
+            if not ((base[...,3]>=128).any() and (crop[...,3]>=128).any()):continue
+            change=distance(base,crop)
+            # Map reference rectangle back to the current frame coordinates.
+            X,Y=x-offset[0],y-offset[1]
+            H,W=c.shape[:2];R,B=min(W,X+w),min(H,Y+h);X,Y=max(0,X),max(0,Y)
+            if R<=X or B<=Y:continue
+            result.append({"index":i,"region":name,"rectangle":[X,Y,R-X,B-Y],"change":round(change,4),"warning":bool(subtle and change>(.07 if name in ("eyes","mouth") else .12))})
+    return result
+
+def suggestions(rows,regional,seam,baseline,loop):
+    out=[]
+    for row in rows:
+        if row["flicker"] is not None and row["flicker"]>.045:
+            out.append({"index":row["index"],"message":"Review transient flicker; preview motion-aware color correction on a selected rectangle."})
+    for row in regional:
+        if row["warning"]:
+            out.append({"index":row["index"],"rectangle":row["rectangle"],"message":"Review possible excess "+row["region"]+" change in approximate region."})
+    if loop and seam is not None and seam>max(.06,baseline*1.8):
+        out.append({"index":len(rows)-1,"message":"Inspect loop boundary; preview a localized endpoint correction using wrapped neighbors."})
+    return out[:64]
