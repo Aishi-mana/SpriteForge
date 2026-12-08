@@ -2431,6 +2431,19 @@ def animation_quality_inspect(body: dict=Body(...)):
     try:return animation_quality.inspect(body.get("frames"),body.get("loop") is True,body.get("subtle") is True)
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
+@app.post("/api/asset-quality/animation/semantic")
+def animation_quality_semantic(body: dict=Body(...)):
+    from . import animation_quality
+    try:return animation_quality.semantic_report(body.get("frames"),cfg()["models_dir"],body.get("model"),body.get("device","cpu"),body.get("subtle") is True)
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except (RuntimeError,OSError,ImportError) as e:raise HTTPException(503,str(e))
+
+@app.post("/api/asset-quality/animation/compare-repairs")
+def animation_quality_compare_repairs(body: dict=Body(...)):
+    from . import animation_quality
+    try:return animation_quality.repair_comparison(body.get("frames"),body.get("index"),body.get("region"),body.get("loop") is True,body.get("motion_aware") is True)
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/asset-quality/animation/refine")
 def animation_quality_refine(body: dict=Body(...)):
     from . import animation_quality
