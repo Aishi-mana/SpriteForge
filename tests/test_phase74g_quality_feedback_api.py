@@ -1,3 +1,4 @@
+from PIL import Image, ImageDraw
 from _common import *
 install_fastapi_stubs()
 from engine import jobs, main as M
