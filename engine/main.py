@@ -2450,6 +2450,24 @@ def animation_quality_refine(body: dict=Body(...)):
     try:return animation_quality.refine(body.get("frames"),body.get("index"),body.get("region"),body.get("strength",.5),body.get("loop") is True,body.get("motion_aware") is True)
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
+@app.post("/api/asset-quality/rank")
+def asset_quality_rank(body: dict=Body(...)):
+    from . import candidate_ranking
+    try:return candidate_ranking.rank(body.get("images"),body.get("kind","sprite"),body.get("reference"))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+@app.post("/api/asset-quality/recommend")
+def asset_quality_recommend(body: dict=Body(...)):
+    from . import candidate_ranking
+    try:return candidate_ranking.recommendations(body.get("candidate") or {},body.get("params") or {})
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+@app.post("/api/asset-quality/retry-plan")
+def asset_quality_retry_plan(body: dict=Body(...)):
+    from . import candidate_ranking
+    try:return candidate_ranking.retry_plan(body.get("candidate") or {},body.get("params") or {},body.get("attempt",1))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/asset-quality/inspect")
 def asset_quality_inspect(body: dict=Body(...)):
     from . import asset_quality
