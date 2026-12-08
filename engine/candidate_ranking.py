@@ -53,27 +53,36 @@ PROMPT_GUIDANCE={
  "reference_color_shift":" Match the approved reference's palette, lighting, and dominant colors.",
  "detached_regions":" Keep anatomy coherent and connected; retain only explicitly requested detached accessories.",
 }
-def recommendations(row,params):
-    if not isinstance(params,dict):raise ValueError("Generation parameters must be an object")
-    out={"parameters":{},"prompt_additions":[],"negative_additions":[],"reasons":[]}
-    codes={x.get("code") for x in row.get("issues",[])}
-    for code in codes:
+def recommendations(row,params,learning=None):
+    if not isinstance(row,dict) or not isinstance(params,dict):raise ValueError("Candidate and generation parameters must be objects")
+    out={"parameters":{},"prompt_additions":[],"negative_additions":[],"reasons":[],"learned":[]}
+    codes={x.get("code") for x in row.get("issues",[]) if isinstance(x,dict) and isinstance(x.get("code"),str)}
+    # Aggregate parameter deltas so issue iteration order cannot change advice.
+    deltas={"gen_size":0,"steps":0,"cfg":0.0}
+    for code in sorted(codes):
         guidance=PARAMETER_GUIDANCE.get(code)
         if guidance:
-            if "gen_size" in guidance:
-                current=int(params.get("gen_size",768));out["parameters"]["gen_size"]=min(1024,max(512,current+guidance["gen_size"]))
-            if "steps" in guidance:
-                current=int(params.get("steps",25));out["parameters"]["steps"]=min(40,max(15,current+guidance["steps"]))
-            if "cfg" in guidance:
-                current=float(params.get("cfg",7));out["parameters"]["cfg"]=round(min(12,max(3,current+guidance["cfg"])),2)
+            for key in deltas:deltas[key]+=guidance.get(key,0)
             out["reasons"].append(guidance["note"])
         if code in PROMPT_GUIDANCE:out["prompt_additions"].append(PROMPT_GUIDANCE[code])
+    if deltas["gen_size"]:
+        out["parameters"]["gen_size"]=min(1024,max(512,int(params.get("gen_size",768))+deltas["gen_size"]))
+    if deltas["steps"]:
+        out["parameters"]["steps"]=min(40,max(15,int(params.get("steps",25))+deltas["steps"]))
+    if deltas["cfg"]:
+        out["parameters"]["cfg"]=round(min(12,max(3,float(params.get("cfg",7))+deltas["cfg"])),2)
     if codes & {"stray_pixels","soft_alpha"}:out["negative_additions"].append(" stray pixels, detached speckles, blurry transparent edges")
+    if learning:
+        trends={x["issue"]:x for x in learning.get("trends",[])}
+        for code in sorted(codes):
+            trend=trends.get(code)
+            if trend and trend["samples"]>=3:
+                out["learned"].append({"issue":code,"samples":trend["samples"],"acceptance_rate":trend["acceptance_rate"],"evidence":trend["evidence"],"guidance":"Review this issue against prior explicit feedback; historical outcomes are advisory only."})
     out["prompt_additions"]=list(dict.fromkeys(out["prompt_additions"]))
     out["reasons"]=list(dict.fromkeys(out["reasons"]))
     return out
 
-def retry_plan(row,params,attempt=1):
+def retry_plan(row,params,attempt=1,learning=None):
     if not 1<=int(attempt)<=3:raise ValueError("Retry attempt must be 1–3")
-    suggestion=recommendations(row,params)
+    suggestion=recommendations(row,params,learning)
     return {"attempt":int(attempt),"strategy":"targeted-adjustment" if suggestion["prompt_additions"] or suggestion["parameters"] else "fresh-seed-review","suggestion":suggestion,"automatic_changes":False,"note":"Review and apply suggested prompt/settings changes before starting a new generation. Preserve the original candidate and record the new result separately."}
