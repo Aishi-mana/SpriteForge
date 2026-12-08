@@ -2434,7 +2434,7 @@ def animation_quality_inspect(body: dict=Body(...)):
 @app.post("/api/asset-quality/animation/refine")
 def animation_quality_refine(body: dict=Body(...)):
     from . import animation_quality
-    try:return animation_quality.refine(body.get("frames"),body.get("index"),body.get("region"),body.get("strength",.5),body.get("loop") is True)
+    try:return animation_quality.refine(body.get("frames"),body.get("index"),body.get("region"),body.get("strength",.5),body.get("loop") is True,body.get("motion_aware") is True)
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 @app.post("/api/asset-quality/inspect")
