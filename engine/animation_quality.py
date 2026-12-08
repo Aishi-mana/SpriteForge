@@ -127,3 +127,46 @@ def suggestions(rows,regional,seam,baseline,loop):
     if loop and seam is not None and seam>max(.06,baseline*1.8):
         out.append({"index":len(rows)-1,"message":"Inspect loop boundary; preview a localized endpoint correction using wrapped neighbors."})
     return out[:64]
+
+def semantic_report(images,root,model,device="cpu",subtle=False):
+    from . import semantic_parts, appearance_quality as A
+    arrays=frames(images)
+    if len(arrays)>16:raise ValueError("Semantic review supports up to 16 frames at a time")
+    ims=[Image.fromarray(a,"RGBA") for a in arrays]
+    predictions=semantic_parts.predict_images(ims,root,model,device)
+    masks=[A.semantic_masks(im,*p) for im,p in zip(ims,predictions)]
+    rows=[]
+    for i,(im,regions) in enumerate(zip(ims,masks)):
+        for name in A.SEMANTIC_GROUPS:
+            if name not in regions or name not in masks[0]:
+                rows.append({"index":i,"region":name,"available":False})
+                continue
+            m,base=regions[name],masks[0][name]
+            y,x=np.where(m);by,bx=np.where(base)
+            c,bc=center(arrays[i]),center(arrays[0])
+            delta=np.array([x.mean()-bx.mean(),y.mean()-by.mean()])
+            if c is not None and bc is not None:delta-=c-bc
+            drift=float(np.linalg.norm(delta))
+            report=A.compare(A.masked_uri(im,m),A.masked_uri(ims[0],base),"part")
+            ratio=float(m.sum()/base.sum())
+            warning=bool(subtle and (drift>2 or ratio<.7 or ratio>1.4 or report["shape_similarity"]<65 or report["palette_similarity"]<55))
+            rows.append({"index":i,"region":name,"available":True,"rectangle":[int(x.min()),int(y.min()),int(x.max()-x.min()+1),int(y.max()-y.min()+1)],"relative_drift":round(drift,2),"area_ratio":round(ratio,3),"palette_similarity":report["palette_similarity"],"shape_similarity":report["shape_similarity"],"warning":warning})
+    return {"model":model,"regions":rows,"limitations":"Local parser detections relative to frame one; missing detections are unknown, not defects. Intentional expressions and poses can trigger warnings."}
+
+def repair_comparison(images,index,region,loop=False,motion_aware=True):
+    a=frames(images)
+    def metrics(seq):
+        p,c,q=seq[(index-1)%len(seq)],seq[index],seq[(index+1)%len(seq)]
+        x,y,w,h=region
+        raw=max(0.,min(distance(p,c),distance(c,q))-distance(p,q))
+        if motion_aware:p,_=align_neighbor(p,c);q,_=align_neighbor(q,c)
+        p,c,q=[v[y:y+h,x:x+w] for v in (p,c,q)]
+        local=max(0.,min(distance(p,c),distance(c,q))-distance(p,q))
+        return {"local_flicker":round(local,4),"global_flicker":round(raw,4),"loop_distance":round(distance(seq[-1],seq[0]),4) if loop else None}
+    candidates=[]
+    for strength in (.25,.5,.75):
+        result=refine(images,index,region,strength,loop,motion_aware)
+        seq=list(a);seq[index]=np.asarray(modular.decode(result["image"]))
+        before=metrics(a);after=metrics(seq)
+        candidates.append({**result,"strength":strength,"before":before,"after":after,"improved":after["local_flicker"]<before["local_flicker"] and after["global_flicker"]<=before["global_flicker"] and (not loop or after["loop_distance"]<=before["loop_distance"])})
+    return {"candidates":candidates,"limitations":"Measured flicker reduction is not proof of better motion; review original and candidate before accepting."}
