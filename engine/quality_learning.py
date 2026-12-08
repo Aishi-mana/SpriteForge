@@ -12,7 +12,7 @@ class QualityLearning:
   with self.lock:
    try:
     d=json.loads(self.path.read_text(encoding="utf-8"))
-    if d.get("schema")==1 and isinstance(d.get("events"),list):
+    if isinstance(d,dict) and d.get("schema")==1 and isinstance(d.get("events"),list):
      self.events=[x for x in d["events"] if isinstance(x,dict) and isinstance(x.get("job_id"),str) and x.get("outcome") in OUTCOMES][-MAX_EVENTS:]
    except (OSError,ValueError,TypeError):self.events=[]
  def _write(self,events):
