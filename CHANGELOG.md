@@ -334,3 +334,7 @@ Eight procedural effect presets, bounded seeded emitters, color/size/timing/dept
 
 ## Phase 48 — Batch character production
 Production tab, reusable character recipe JSON, sequential single-worker generation jobs with resolved seeds, persistent grouped status/retry and new-project creation, sequential non-destructive batch animation export with retarget review gates. CPU CI pending.
+
+
+## Phase 74G final — Persistent quality learning and feedback loops
+Persistent, atomic, bounded (1,000-event) quality feedback history survives application restarts. Completed generation jobs accept explicit accepted/rejected/needs-work feedback with optional 0–100 quality scores, validated issue tags and notes. Cross-session issue trends include sample counts, acceptance rates and evidence levels; advisory recommendations can reference established history without changing technical ranking scores or generation settings. Regeneration lineage can compare parent and child feedback scores when both have explicit ratings. Original jobs and generated candidates remain separate; no automatic approval, replacement or parameter mutation. Added deterministic combined parameter guidance and CPU regression coverage.

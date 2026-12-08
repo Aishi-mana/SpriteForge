@@ -13,6 +13,7 @@ import hashlib
 from fastapi import Body
 import atexit
 import threading
+from . import quality_learning
 from . import video_jobs
 from . import generate as gen, pixelize as px, rig, refine as refiner, projects, exporter, llm, portrait, diag, palettes, templates, directions, jobs, tiles, terrain
 
@@ -2459,13 +2460,13 @@ def asset_quality_rank(body: dict=Body(...)):
 @app.post("/api/asset-quality/recommend")
 def asset_quality_recommend(body: dict=Body(...)):
     from . import candidate_ranking
-    try:return candidate_ranking.recommendations(body.get("candidate") or {},body.get("params") or {})
+    try:return candidate_ranking.recommendations(body.get("candidate") or {},body.get("params") or {},_quality_learning().summary())
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 @app.post("/api/asset-quality/retry-plan")
 def asset_quality_retry_plan(body: dict=Body(...)):
     from . import candidate_ranking
-    try:return candidate_ranking.retry_plan(body.get("candidate") or {},body.get("params") or {},body.get("attempt",1))
+    try:return candidate_ranking.retry_plan(body.get("candidate") or {},body.get("params") or {},body.get("attempt",1),_quality_learning().summary())
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
 @app.post("/api/asset-quality/inspect")
@@ -3750,6 +3751,44 @@ def queue_cancel_all():
 def job_cancel(jid: str):
     return _job(_jobmgr().cancel, jid)
 
+
+
+_QUALITY_LEARNING = None
+_QUALITY_LEARNING_LOCK = threading.Lock()
+
+def _quality_learning():
+    global _QUALITY_LEARNING
+    with _QUALITY_LEARNING_LOCK:
+        if _QUALITY_LEARNING is None or _QUALITY_LEARNING.path.parent != Path(ROOT):
+            _QUALITY_LEARNING = quality_learning.QualityLearning(ROOT)
+        return _QUALITY_LEARNING
+
+@app.post("/api/jobs/{jid}/quality-feedback")
+def job_quality_feedback(jid: str, body: dict=Body(...)):
+    try:
+        job = _jobmgr().get(jid)
+        if job["status"] != "done" or not job.get("results"):
+            raise ValueError("Quality feedback requires a completed job with results")
+        return _quality_learning().record(jid, job["kind"], body.get("outcome"),
+                                          body.get("score"), body.get("issues"), body.get("note", ""))
+    except (ValueError, TypeError, AttributeError) as e:
+        raise HTTPException(400, str(e))
+
+@app.get("/api/quality-learning")
+def quality_learning_summary(kind: str = ""):
+    if kind and kind not in ("generate", "reference"):
+        raise HTTPException(400, "Unknown job kind")
+    return _quality_learning().summary(kind or None)
+
+@app.get("/api/jobs/{jid}/quality-comparison")
+def job_quality_comparison(jid: str):
+    job = _job(_jobmgr().get, jid)
+    source = job.get("source")
+    if not source:
+        return {"job_id": jid, "source_id": None, "before": None, "after": None,
+                "score_delta": None, "improved": None,
+                "limitations": "This job has no regeneration parent."}
+    return _quality_learning().compare(jid, source)
 
 @app.get("/api/history")
 def history_list(limit: int = 40, offset: int = 0, fav: bool = False, q: str = "", kind: str = ""):
