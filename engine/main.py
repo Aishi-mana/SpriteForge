@@ -2431,6 +2431,25 @@ def asset_quality_inspect(body: dict=Body(...)):
     try:return asset_quality.inspect(body.get("image"),body.get("kind","sprite"),body.get("reference"))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
+@app.post("/api/asset-quality/appearance")
+def asset_quality_appearance(body: dict=Body(...)):
+    from . import appearance_quality
+    try:
+        image,reference=body.get("image"),body.get("reference")
+        result=appearance_quality.compare(image,reference,body.get("kind","character"))
+        if body.get("regions") is True:result["regions"]=appearance_quality.compare_regions(image,reference)
+        if body.get("correct") is True:result["corrected"]=appearance_quality.correct_palette(image,reference,body.get("strength",.35))
+        return result
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+@app.post("/api/asset-quality/appearance/semantic")
+def asset_quality_appearance_semantic(body: dict=Body(...)):
+    from . import appearance_quality
+    try:
+        return appearance_quality.semantic_compare(body.get("image"),body.get("reference"),cfg()["models_dir"],body.get("model"),body.get("device","cpu"),body.get("region"),body.get("strength",.35))
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+    except (RuntimeError,OSError,ImportError) as e:raise HTTPException(503,str(e))
+
 @app.post("/api/asset-quality/semantic")
 def asset_quality_semantic(body: dict=Body(...)):
     from . import semantic_parts
