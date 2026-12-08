@@ -56,7 +56,7 @@ PROMPT_GUIDANCE={
 def recommendations(row,params,learning=None):
     if not isinstance(row,dict) or not isinstance(params,dict):raise ValueError("Candidate and generation parameters must be objects")
     out={"parameters":{},"prompt_additions":[],"negative_additions":[],"reasons":[],"learned":[]}
-    codes={x.get("code") for x in row.get("issues",[]) if isinstance(x,dict)}
+    codes={x.get("code") for x in row.get("issues",[]) if isinstance(x,dict) and isinstance(x.get("code"),str)}
     # Aggregate parameter deltas so issue iteration order cannot change advice.
     deltas={"gen_size":0,"steps":0,"cfg":0.0}
     for code in sorted(codes):
