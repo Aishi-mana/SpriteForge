@@ -2425,6 +2425,18 @@ def asset_quality_repair(body: dict=Body(...)):
     try:return asset_repair.repair(body.get("image"),body.get("kind","sprite"),body.get("background",False),body.get("stray",True),body.get("edge",True))
     except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
 
+@app.post("/api/asset-quality/animation")
+def animation_quality_inspect(body: dict=Body(...)):
+    from . import animation_quality
+    try:return animation_quality.inspect(body.get("frames"),body.get("loop") is True,body.get("subtle") is True)
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
+@app.post("/api/asset-quality/animation/refine")
+def animation_quality_refine(body: dict=Body(...)):
+    from . import animation_quality
+    try:return animation_quality.refine(body.get("frames"),body.get("index"),body.get("region"),body.get("strength",.5),body.get("loop") is True)
+    except (ValueError,TypeError,AttributeError) as e:raise HTTPException(400,str(e))
+
 @app.post("/api/asset-quality/inspect")
 def asset_quality_inspect(body: dict=Body(...)):
     from . import asset_quality
