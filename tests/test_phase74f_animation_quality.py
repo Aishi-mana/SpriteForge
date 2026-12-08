@@ -42,4 +42,20 @@ out=A.refine([frame(x=7),flash,frame(x=7)],1,[5,5,4,4],1,False,True)
 ok(out["alignment"]==[[-3,0],[-3,0]],"motion-aware neighbor offsets")
 ok(np.array_equal(np.asarray(modular.decode(out["image"]))[~mask],a[~mask]),"motion-aware correction preserves outside region")
 ok(A.refine([flash,normal,normal],0,[5,5,4,4],1,True,True)["changed_pixels"]==16,"wrapped endpoint correction")
+from engine import semantic_parts
+from unittest.mock import patch
+ids=np.zeros((24,24),int);ids[5:7,7:10]=1
+moved_ids=np.zeros_like(ids);moved_ids[10:12,7:10]=1
+confidence=np.ones_like(ids,dtype=float)
+with patch.object(semantic_parts,"predict_images",return_value=[(ids,confidence,{1:"mouth"}),(moved_ids,confidence,{1:"mouth"})]):
+    semantic=A.semantic_report([normal,normal],"unused","mock",subtle=True)
+    mouth=next(r for r in semantic["regions"] if r["index"]==1 and r["region"]=="mouth")
+    ok(mouth["relative_drift"]==5 and mouth["warning"],"semantic mouth drift detected")
+    ok(any(not r["available"] for r in semantic["regions"] if r["region"]=="eyes"),"missing labels not treated as defects")
+repairs=A.repair_comparison([normal,flash,normal],1,[5,5,4,4])
+ok(len(repairs["candidates"])==3,"three repair strengths")
+ok(all(c["after"]["local_flicker"]<c["before"]["local_flicker"] for c in repairs["candidates"]),"measured local flicker reduction")
+for c in repairs["candidates"]:
+    restored=np.asarray(modular.decode(c["image"]))
+    ok(np.array_equal(restored[~mask],a[~mask]) and np.array_equal(restored[...,3],a[...,3]),"candidate preserves outside region and alpha")
 done("test_phase74f_animation_quality")
