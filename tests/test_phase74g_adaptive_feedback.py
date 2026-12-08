@@ -4,8 +4,8 @@ params={"gen_size":768,"steps":25,"cfg":7.0}
 row={"issues":[{"code":"edge_contact"},{"code":"stray_pixels"},{"code":"reference_color_shift"}]}
 d=R.recommendations(row,params)
 ok(d["parameters"]["gen_size"]==832,"size recommendation bounded increment")
-ok(d["parameters"]["steps"]==30,"steps recommendation bounded")
-ok(d["parameters"]["cfg"]==6.2,"cfg recommendation")
+ok(d["parameters"]["steps"]==30,"combined steps deltas are deterministic")
+ok(d["parameters"]["cfg"]==6.2,"combined cfg deltas are deterministic")
 ok(len(d["prompt_additions"])==3,"targeted prompt guidance")
 ok(params=={"gen_size":768,"steps":25,"cfg":7.0},"input params immutable")
 plan=R.retry_plan(row,params,2)
