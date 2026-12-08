@@ -36,3 +36,44 @@ def rank(images,kind="sprite",reference=None):
     best=rows[0] if rows[0]["eligible"] else None
     tied=bool(best and sum(x["eligible"] and x["score"]==best["score"] for x in rows)>1)
     return {"ranked":rows,"recommended":None if tied or best is None else best["index"],"tie":tied,"limitations":"Technical heuristics only; compare matching asset types and views. Does not judge artistic merit, prompt adherence or identity. No automatic approval."}
+
+PARAMETER_GUIDANCE={
+ "edge_contact":{"gen_size":64,"steps":3,"cfg":0.0,"note":"Increase generation size one supported step and request more canvas padding."},
+ "tiny_subject":{"gen_size":64,"steps":2,"cfg":0.0,"note":"Increase generation size and explicitly request a larger centered subject."},
+ "stray_pixels":{"steps":2,"cfg":-0.3,"note":"Try a modestly longer inference and cleaner isolated edges."},
+ "soft_alpha":{"steps":0,"cfg":0.0,"note":"Review background-removal and alpha cleanup settings before changing inference."},
+ "reference_color_shift":{"steps":0,"cfg":-0.5,"note":"Strengthen reference palette and lighting language; verify reference conditioning."},
+ "detached_regions":{"steps":2,"cfg":-0.2,"note":"Clarify connected anatomy and specify which accessories should remain attached."},
+}
+PROMPT_GUIDANCE={
+ "edge_contact":" Keep the complete subject fully inside the canvas with generous empty padding; do not crop.",
+ "tiny_subject":" Make the subject large, centered, and clearly readable, filling most of the available canvas.",
+ "stray_pixels":" Use clean isolated edges with no stray marks or detached speckles.",
+ "soft_alpha":" Use crisp, clean silhouette boundaries and consistent opaque artwork.",
+ "reference_color_shift":" Match the approved reference's palette, lighting, and dominant colors.",
+ "detached_regions":" Keep anatomy coherent and connected; retain only explicitly requested detached accessories.",
+}
+def recommendations(row,params):
+    if not isinstance(params,dict):raise ValueError("Generation parameters must be an object")
+    out={"parameters":{},"prompt_additions":[],"negative_additions":[],"reasons":[]}
+    codes={x.get("code") for x in row.get("issues",[])}
+    for code in codes:
+        guidance=PARAMETER_GUIDANCE.get(code)
+        if guidance:
+            if "gen_size" in guidance:
+                current=int(params.get("gen_size",768));out["parameters"]["gen_size"]=min(1024,max(512,current+guidance["gen_size"]))
+            if "steps" in guidance:
+                current=int(params.get("steps",25));out["parameters"]["steps"]=min(40,max(15,current+guidance["steps"]))
+            if "cfg" in guidance:
+                current=float(params.get("cfg",7));out["parameters"]["cfg"]=round(min(12,max(3,current+guidance["cfg"])),2)
+            out["reasons"].append(guidance["note"])
+        if code in PROMPT_GUIDANCE:out["prompt_additions"].append(PROMPT_GUIDANCE[code])
+    if codes & {"stray_pixels","soft_alpha"}:out["negative_additions"].append(" stray pixels, detached speckles, blurry transparent edges")
+    out["prompt_additions"]=list(dict.fromkeys(out["prompt_additions"]))
+    out["reasons"]=list(dict.fromkeys(out["reasons"]))
+    return out
+
+def retry_plan(row,params,attempt=1):
+    if not 1<=int(attempt)<=3:raise ValueError("Retry attempt must be 1–3")
+    suggestion=recommendations(row,params)
+    return {"attempt":int(attempt),"strategy":"targeted-adjustment" if suggestion["prompt_additions"] or suggestion["parameters"] else "fresh-seed-review","suggestion":suggestion,"automatic_changes":False,"note":"Review and apply suggested prompt/settings changes before starting a new generation. Preserve the original candidate and record the new result separately."}
