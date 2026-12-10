@@ -3790,6 +3790,14 @@ def job_quality_comparison(jid: str):
                 "limitations": "This job has no regeneration parent."}
     return _quality_learning().compare(jid, source)
 
+@app.post("/api/asset-quality/gate")
+def asset_quality_gate(body: dict=Body(...)):
+    from . import quality_gate
+    try:
+        return quality_gate.evaluate(body.get("ranked"), body.get("policy"))
+    except (ValueError, TypeError, AttributeError) as e:
+        raise HTTPException(400, str(e))
+
 @app.get("/api/history")
 def history_list(limit: int = 40, offset: int = 0, fav: bool = False, q: str = "", kind: str = ""):
     return _jobmgr().history(limit, offset, fav, q, kind)
