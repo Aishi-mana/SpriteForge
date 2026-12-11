@@ -1630,3 +1630,7 @@ Roadmap #253 CPU #597 passed and merged at e157323e. 70A #254 CPU still pending 
 
 ### 74H — 2026-12-10 10:33 PHT
 Started Phase 74H on `phase-74h-quality-gated-workflows`, based on 74G final. Added deterministic quality-gate policy evaluation (pass/review/retry), configurable thresholds and critical issue handling, per-candidate reason trails, aggregate counts and a History UI action that ranks saved job results before evaluating them. Gate passes remain advisory and require explicit human approval; no automatic retry, prompt/parameter mutation, deletion or replacement. Added CPU regression coverage and phase notes. Validation, PR and desktop/GPU acceptance pending.
+
+
+### 74H integration refinement — 2026-12-11
+Verified the first CPU CI run on Windows and Ubuntu. Refined the History quality-gate panel with configurable thresholds and visible per-candidate explanations; added API-level regression tests for pass/review/retry, approval guard, custom policy and invalid request handling. Follow-up CI required. Desktop/GPU acceptance remains outstanding.
