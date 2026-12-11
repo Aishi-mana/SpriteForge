@@ -343,3 +343,6 @@ Persistent, atomic, bounded (1,000-event) quality feedback history survives appl
 ## Phase 74H — Quality-gated production workflows
 
 Added deterministic pass/review/retry classification after candidate ranking, configurable score and issue thresholds, critical issue handling, per-candidate explanations, aggregate counts, and a History action to run the gate. Technical pass remains advisory and requires explicit human approval; no automatic retries, mutation, deletion or replacement. CPU regression coverage added.
+
+
+74H validation follow-up: exposed pass-score, allowed-issue and review-margin controls in History; detailed per-candidate status and explanations are shown after evaluation. Added direct API regression coverage for response shape, policy overrides and HTTP 400 validation.
