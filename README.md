@@ -155,3 +155,8 @@ Phase 68G: the Modular guide starts with actual AI artwork and directs the next 
 
 ## Modular production (69F)
 69F-1 through 69F-9 merged; real desktop/GPU acceptance remains open. See [69F-10 desktop acceptance](docs/phases/PHASE69F10.md) for the end-to-end validation protocol.
+
+
+## Phase 74H — Quality-gated production workflows
+
+The History review panel can run a configurable technical quality gate over completed generation results. Candidates are classified as pass, review or retry with explanations and aggregate counts. A pass is never an automatic approval; original results remain intact. See [Phase 74H](docs/phases/PHASE74H.md). PR #298 CPU validation pending; desktop/GPU acceptance remains outstanding.

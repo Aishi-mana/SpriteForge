@@ -192,3 +192,8 @@ See [Repository workflow](docs/REPOSITORY_WORKFLOW.md) for a follow-up cleanup p
 
 ## Phase 70J handoff (2026-12-02 PHT)
 70I #262 CPU #619 passed and merged d8585a3. 70J integration fixes and synthetic end-to-end regression on phase-70j-integration. Follow docs/phases/PHASE70J.md for real desktop/GPU and native import acceptance; do not mark acceptance complete from CPU alone.
+
+
+## Phase 74H handoff (2026-12-10 PHT)
+
+74H quality-gated candidate decisions implemented on `phase-74h-quality-gated-workflows`, PR #298 stacked on 74G final PR #297. Added deterministic pass/review/retry policy, thresholds, critical issue validation, reasons/counts and History action. Explicit human approval remains mandatory. CI run #731 is in progress at handoff; desktop/GPU acceptance not performed. Merge order must preserve the 74G dependencies.

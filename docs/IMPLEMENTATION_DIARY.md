@@ -1625,3 +1625,12 @@ Roadmap #253 CPU #597 passed and merged at e157323e. 70A #254 CPU still pending 
 
 ### 70J — 2026-12-02 PHT
 70I #262 CPU #619 passed and merged d8585a3. Audited generation approval, map restoration, playtest and portable export. Added validation before accepting candidates, save/open busy guards, stale imported brush reset, four distinct key directions, canvas reuse and 30 Hz redraw cap, logical origin and atlas dimension guard. Added synthetic integration regression across pixel/anime grid settings and portable map/kit roundtrip. CPU pending; no GPU, desktop, native engine imports or measured performance verified. See PHASE70J acceptance protocol.
+
+
+
+### 74H — 2026-12-10 10:33 PHT
+Started Phase 74H on `phase-74h-quality-gated-workflows`, based on 74G final. Added deterministic quality-gate policy evaluation (pass/review/retry), configurable thresholds and critical issue handling, per-candidate reason trails, aggregate counts and a History UI action that ranks saved job results before evaluating them. Gate passes remain advisory and require explicit human approval; no automatic retry, prompt/parameter mutation, deletion or replacement. Added CPU regression coverage and phase notes. Validation, PR and desktop/GPU acceptance pending.
+
+
+### 74H integration refinement — 2026-12-11
+Verified the first CPU CI run on Windows and Ubuntu. Refined the History quality-gate panel with configurable thresholds and visible per-candidate explanations; added API-level regression tests for pass/review/retry, approval guard, custom policy and invalid request handling. Follow-up CI required. Desktop/GPU acceptance remains outstanding.

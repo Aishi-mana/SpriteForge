@@ -338,3 +338,11 @@ Production tab, reusable character recipe JSON, sequential single-worker generat
 
 ## Phase 74G final — Persistent quality learning and feedback loops
 Persistent, atomic, bounded (1,000-event) quality feedback history survives application restarts. Completed generation jobs accept explicit accepted/rejected/needs-work feedback with optional 0–100 quality scores, validated issue tags and notes. Cross-session issue trends include sample counts, acceptance rates and evidence levels; advisory recommendations can reference established history without changing technical ranking scores or generation settings. Regeneration lineage can compare parent and child feedback scores when both have explicit ratings. Original jobs and generated candidates remain separate; no automatic approval, replacement or parameter mutation. Added deterministic combined parameter guidance and CPU regression coverage.
+
+
+## Phase 74H — Quality-gated production workflows
+
+Added deterministic pass/review/retry classification after candidate ranking, configurable score and issue thresholds, critical issue handling, per-candidate explanations, aggregate counts, and a History action to run the gate. Technical pass remains advisory and requires explicit human approval; no automatic retries, mutation, deletion or replacement. CPU regression coverage added.
+
+
+74H validation follow-up: exposed pass-score, allowed-issue and review-margin controls in History; detailed per-candidate status and explanations are shown after evaluation. Added direct API regression coverage for response shape, policy overrides and HTTP 400 validation.

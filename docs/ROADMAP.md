@@ -378,3 +378,8 @@ See [Phase 70 roadmap](phases/PHASE70_ROADMAP.md). True diamond projection, conf
 
 
 70J integration changes committed; see [70J](phases/PHASE70J.md). Phase 70 implementation coverage A–J, acceptance remains open: CPU for J, desktop/GPU, native import and deferred features.
+
+
+## Phase 74H — Quality-gated production workflows
+
+Implemented on `phase-74h-quality-gated-workflows` (PR #298, stacked on PR #297): deterministic pass/review/retry decisions after candidate ranking, configurable score and issue thresholds, critical issue handling, per-candidate explanations and History UI integration. The gate is advisory and always requires explicit human approval. CPU validation is running; desktop/GPU and visual acceptance remain outstanding.
